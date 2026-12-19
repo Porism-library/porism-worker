@@ -77,6 +77,9 @@ The skill's instructions are in its `SKILL.md`, in the folder named in `job.yml`
      by the glyph's shape, zoomed, compared with a place where the typeface prints both
      (the conventions file may name one). If the shape does not settle it, list it in the
      notes for the reviewer, with its PDF page.
+   - Quotation marks are markup, never typed characters, in titles as in text: `<q>` for
+     double quotes, `<sq>` for single, so that every output sets proper opening and closing
+     marks. Likewise `<mdash/>`, `<ndash/>` where PreTeXt has an element for a character.
    - **An apparent misprint is usually an OCR error.** Before recording anything as "looks
      wrong in the original", zoom into it and confirm that the page prints it that way.
      "cquation" for "equation", "scq." for "seq.", "tbat" for "that" are the OCR's, not the
