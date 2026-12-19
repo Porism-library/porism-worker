@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from importlib import resources
 from pathlib import Path
 
-from theon import __version__, agent, skill, tesseract
+from theon import __version__, agent, skill, tesseract, tools
 from theon.catalog import Job, load_yaml, read_file
 from theon.checks import PROSE_WORD
 from theon.config import Config
@@ -275,10 +275,12 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         subprocess.run(["tar", "-x", "-C", str(work)], input=archive.stdout, check=True)
     _link_scan(scan_project, work)
     jobdir = work / "transcription" / "entries" / eid
-    (jobdir / "zoom").mkdir(parents=True, exist_ok=True)
     py = skill.python(cfg)
-    pdftool = f"{py} {cfg.skill}/scripts/pdftool.py"
     validate = f"bash {cfg.skill}/scripts/validate.sh"
+    scan = tools.install_scan(work, py, cfg.skill, pdf="transcription/original.pdf",
+                              text="transcription/original.txt",
+                              zoom_dir=f"transcription/entries/{eid}/zoom",
+                              assets=f"assets/{eid}", validate=f"{validate} .")
     neighbour = lambda e: e and {"id": str(e["id"]), "title": str(e.get("title")), "pdf_pages": str(e.get("pdf_pages"))}
     (jobdir / "job.yml").write_text(json.dumps({
         "job_id": job.job_id, "book_id": job.book_id, "book_title": job.title, "language": job.language,
@@ -289,11 +291,13 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         "entry_after": neighbour(entries[idx + 1] if idx + 1 < len(entries) else None),
         "skill": str(cfg.skill),
         "commands": {
-            "zoom": f"{pdftool} zoom transcription/original.pdf N LEFT TOP WIDTH HEIGHT "
-                    f"transcription/entries/{eid}/zoom/NAME.png",
-            "fonts": f"{pdftool} fonts transcription/original.pdf N",
-            "crop": f"{pdftool} crop transcription/original.pdf N X Y WIDTH HEIGHT assets/{eid}-figure-K",
-            "validate": f"{validate} .",
+            "pagetext": "./scan pagetext FIRST [LAST]   (OCR text of PDF pages, each headed)",
+            "zoom": f"./scan zoom N LEFT TOP WIDTH HEIGHT NAME [--dpi D]   "
+                    f"(writes transcription/entries/{eid}/zoom/NAME.png, at most 1300 px)",
+            "lines": "./scan lines N",
+            "fonts": "./scan fonts N",
+            "crop": f"./scan crop N X Y WIDTH HEIGHT K   (writes assets/{eid}-figure-K.pdf and .svg)",
+            "validate": "./scan validate",
         },
     }, indent=2, ensure_ascii=False) + "\n")
 
@@ -333,8 +337,7 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         res = agent.run(instructions, work, logfile, readable=[cfg.skill],
                         writable=[f"source/entries/{eid}.ptx", "source/main.ptx", f"assets/{eid}-*",
                                   f"transcription/entries/{eid}/**"],
-                        commands=[f"{pdftool} zoom", f"{pdftool} fonts", f"{pdftool} crop", f"{pdftool} lines",
-                                  validate],
+                        commands=[scan, validate],
                         model=model, max_usd=max_usd)
         if pacer is not None:
             from theon.pacer import readings_from_event

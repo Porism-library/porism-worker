@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from importlib import resources
 from pathlib import Path
 
-from theon import __version__, agent, skill, tesseract
+from theon import __version__, agent, skill, tesseract, tools
 from theon.catalog import Job
 from theon.checks import Report, check_survey, ocr_quality
 from theon.config import Config
@@ -102,10 +102,12 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     t = project / "transcription"
     (t / "catalog-record.yml").write_text(dumps(job.record))
     py = skill.python(cfg)
-    zoom = f"{py} {cfg.skill}/scripts/pdftool.py zoom"
+    scan = tools.install_scan(project, py, cfg.skill, pdf="transcription/original.pdf",
+                              text="transcription/original.txt", zoom_dir="transcription/zoom")
     (t / "job.yml").write_text(dumps({"job_id": job.job_id, "book_id": job.book_id, "title": job.title,
-                                      "language": job.language, "pdf_pages": n, "zoom_command": zoom}))
-    (t / "zoom").mkdir(exist_ok=True)
+                                      "language": job.language, "pdf_pages": n,
+                                      "commands": {"pagetext": "./scan pagetext FIRST [LAST]",
+                                                   "zoom": "./scan zoom N LEFT TOP WIDTH HEIGHT NAME"}}))
     out = t / "survey.yml"
 
     existing_ids = {str(e["id"]) for e in (job.record.get("contents") or [])}
@@ -134,7 +136,7 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         log(f"agent: attempt {attempt}, log {logfile}")
         res = agent.run(instructions, project, logfile,
                         readable=[cfg.skill], writable=["transcription/survey.yml", "transcription/zoom/**"],
-                        commands=[zoom], model=model, max_usd=max_usd)
+                        commands=[scan], model=model, max_usd=max_usd)
         if pacer is not None:
             from theon.pacer import readings_from_event
             pacer.record([r for e in res.rate_limit_events or [] for r in readings_from_event(e, e["observed_at"])])

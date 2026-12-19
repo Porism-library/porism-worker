@@ -3,8 +3,9 @@
 What the agent can do is decided here, not by the volunteer's own Claude Code settings:
   - it works in the job's folder, and may read the skill's folder;
   - it may write only the files the job names;
-  - the only command it may run is the skill's pdftool.py (to zoom into a page), inside
-    Claude Code's Bash sandbox, which may not fall back to running unsandboxed;
+  - the only commands it may run are the ones the job names (./scan, theon/tools, and for
+    entries the skill's validate.sh), inside Claude Code's Bash sandbox, which may not
+    fall back to running unsandboxed;
   - no web tools and no MCP servers; the scan is already on disk;
   - the GitHub login stays outside: GitHub tokens are removed from its environment, and
     the worker, not the agent, does every push and comment.

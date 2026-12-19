@@ -30,11 +30,25 @@ The skill's instructions are in its `SKILL.md`, in the folder named in `job.yml`
   checked against the page image; mathematics from the page image, zoomed where it is
   dense; never paraphrase, never correct the author, never guess (`<!-- UNREADABLE: PDF
   page N, ... -->` and a line in your notes).
-- Pass 3 is validation of the whole book with the `validate` command of `job.yml`: it must
+- Pass 3 is validation of the whole book with `./scan validate`: it must
   be clean. You do not build HTML or PDF; the worker and the reviewer do that.
 - Write `transcription/entries/ENTRY/notes.md` at the end: what you did, what you could
   not settle, what looks wrong in the original (kept as printed), and every judgment a
   reviewer should check, each with its PDF page.
+
+## Commands and images
+
+All your commands are `./scan ...`, listed in `job.yml`; run each as a single command from
+the working directory, exactly in that form: no `cd`, no shell variables, no pipes, heredocs
+or inline scripts (they are refused, and each refusal costs a turn).
+
+- `./scan pagetext FIRST LAST` prints the OCR text of your PDF pages, page by page. Use it
+  instead of reading or splitting `transcription/original.txt`.
+- The 150-dpi page images are in `transcription/pages/`. Look at each page once for its
+  layout, then work from zooms: `./scan zoom N LEFT TOP WIDTH HEIGHT NAME`, with the box in
+  the page image's pixels. Zoom into a paragraph or a display, not a whole page; a zoom is
+  kept under 1300 px, so a big box gets no more detail than the page image. Keep track of
+  what you have already settled instead of opening the same image again.
 
 ## Rules for an entry inside a book
 
@@ -57,8 +71,8 @@ The skill's instructions are in its `SKILL.md`, in the folder named in `job.yml`
 5. **Macros.** You may add macros the entry needs to `docinfo/macros` in
    `source/main.ptx`, one per line. Change nothing else in that file, and never change or
    remove a macro that is already there; reuse it where it fits.
-6. **Figures.** Crop each figure from the scan with the `crop` command of `job.yml`, to
-   `assets/ENTRY-figure-N` (it makes a `.pdf` and an `.svg`), and use it with
+6. **Figures.** Crop each figure from the scan with `./scan crop N X Y WIDTH HEIGHT K`
+   (box in points; it makes `assets/ENTRY-figure-K.pdf` and `.svg`), and use it with
    `<image source="ENTRY-figure-N">` inside a `figure` with the original's caption and a
    `description`. Redrawing figures is a later job: do not redraw.
 7. **The book's conventions.** If `transcription/conventions.md` exists, it is the book's
