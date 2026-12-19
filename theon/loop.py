@@ -122,9 +122,10 @@ def pick(cfg: Config, jobs: list[catalog.Job], *, dry_run: bool, book: str | Non
         return mine[0]
     usable = [j for j in candidates if j.claim.status == "open"
               and (j.scan is None or j.scan.fetch == "auto" or fetch.cached(cfg, j.scan))]
-    # Finish books one at a time: prefer a book whose scan is already here.  Scouting,
-    # which finds new books, comes after all the work on books already in the catalog.
-    usable.sort(key=lambda j: (j.kind == "scout", j.scan is None or fetch.cached(cfg, j.scan) is None))
+    # The catalog's priority wins: a still-cited scout batch (priority 1) goes before work on an
+    # unranked book (0), and ordinary scouting (-1) comes last.  At equal priority, finish books
+    # one at a time: prefer a book whose scan is already here, and books before scouting.
+    usable.sort(key=lambda j: (-j.priority, j.kind == "scout", j.scan is None or fetch.cached(cfg, j.scan) is None))
     return usable[0] if usable else None
 
 

@@ -6,7 +6,7 @@ def issue(n, job_id, kind, priority=None, extra=""):
     return {"number": n, "title": job_id, "body": body, "labels": [{"name": "job"}, {"name": f"job:{kind}"}]}
 
 
-def test_jobs_of_a_kind_come_highest_priority_first(monkeypatch):
+def test_jobs_come_highest_priority_first_across_kinds(monkeypatch):
     issues = [
         issue(1, "scout/a", "scout", -1, "<!-- porism-scout: a b -->"),
         issue(2, "scout/c", "scout", 1, "<!-- porism-scout: c -->"),
@@ -21,5 +21,5 @@ def test_jobs_of_a_kind_come_highest_priority_first(monkeypatch):
     monkeypatch.setattr(catalog, "load_yaml", lambda text: {"internet-archive": {"fetch": "auto", "item_url": "u/{id}"}}
                         if "item_url" in text else record)
     jobs = catalog.list_jobs("o/r", with_claims=False)
-    assert [j.job_id for j in jobs] == ["cited/survey", "old/survey", "scout/c", "scout/a"]
-    assert jobs[0].priority == 500 and jobs[1].priority == 0
+    assert [j.job_id for j in jobs] == ["cited/survey", "scout/c", "old/survey", "scout/a"]
+    assert jobs[0].priority == 500 and jobs[2].priority == 0
