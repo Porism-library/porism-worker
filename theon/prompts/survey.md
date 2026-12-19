@@ -61,7 +61,22 @@ You have no network access and need none.
    label and caption. `./scan pagetext` can confirm a label ("Fig. 3") without an image.
    Never open every page image: each image you open stays in your context and makes
    every later step dearer.
-6. Record every place you were not sure, with the PDF page.
+6. **Glyph census.** Entries are transcribed separately, often by different agents, and
+   they must read every glyph the same way. List the look-alike glyphs this book's
+   typeface sets, and settle each one by shape:
+   - Latin and Greek look-alikes as they occur here: italic a and α, v and ν, u and υ,
+     o and σ, x and χ, w and ω, ε and ∈, k and κ; and relation signs that differ by a
+     stroke (< ≺ ≼ ≤ ⩽, > ≻ ≽ ≥ ⩾, ∼ ≃ ≍, barred or slanted forms).
+   - For each pair that appears, find a place where the book prints both close together
+     (use `./scan pagetext` to find candidate lines, then zoom), and describe the
+     difference you can see ("a has the longer, more italic tail; α is rounder, upright").
+     Give one or two PDF pages where both are seen.
+   - Also each unusual sign (old-style surds, special brackets, Fraktur letters), with
+     how it should be written in LaTeX.
+   - When you cannot tell the two apart at the scan's resolution, say so (`settled:
+     false`): a reviewer decides. Never guess.
+   Keep it to what this book actually prints; zoom at most a few dozen places.
+7. Record every place you were not sure, with the PDF page.
 
 ## What to write
 
@@ -87,6 +102,9 @@ contents:            # in order through the volume
     note: "..."      # optional
 notation:
   - "..."
+conventions:         # the glyph census
+  - {glyphs: "a / α", rule: "a has the longer, more italic tail; α is rounder", latex: "a, \\alpha",
+     reference_pdf_pages: [56], settled: true}
 figures:
   - {entry: ch1, pdf_page: 10, label: "Fig. 1", caption: "..."}
 scan_problems:
