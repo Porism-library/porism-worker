@@ -14,7 +14,8 @@ into the library.
 ## What it does
 
 `theon work --loop` takes one job per round until you stop it; `--once` does one job.
-Only **survey** jobs (one per volume) so far. A round:
+Two kinds of job so far: **survey** (one per volume) and **scout** (a batch of
+Internet Archive items from the catalog's backlog). A round:
 
 1. Renews the lease on any job this worker holds (every 6 hours, also while a job runs).
 2. Resumes a job it holds; otherwise takes the next open job it can do, preferring a book
@@ -48,6 +49,24 @@ A survey job:
    Then comments `/submit <PR>`. On any failure it comments `/release` with the reason.
 
 When the pull request is merged the catalog queues one job per entry.
+
+A scout job (`theon/jobs/scout.py`) proposes new volumes; it never adds them itself:
+
+1. Claims the job like any other. Its items are 10 rows of the catalog's `backlog.csv`.
+2. For each item, reads the archive.org metadata and turns it back if it is not a text,
+   is lending-library or access-restricted, has no PDF, or is already in the catalog.
+3. Downloads the PDF, renders the first 16 pages and their OCR text.
+4. Runs Claude Code once over all the items (`theon/prompts/scout.md`). The agent reads
+   the title page and its back, and records the publication year, place, publisher,
+   edition, authors and every date it sees. It cannot run commands.
+5. The worker, not the agent, applies the rights rule: a volume is proposed only if the
+   scan itself shows it published in 1930 or earlier and shows no later printing,
+   reprint, edition, translation or copyright date. Archive.org's date is never trusted;
+   when it disagrees with the title page the record carries a warning.
+6. Opens one pull request with a `scan-ready` record per proposed volume (rights basis
+   `us-published-before-1931`, evidence citing the PDF pages, marked as needing a
+   person's confirmation) and the backlog rows updated to proposed, rejected or
+   duplicate with the reason. Merging the pull request is the approval.
 
 ## Install and run
 

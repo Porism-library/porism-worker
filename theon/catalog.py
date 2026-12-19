@@ -19,8 +19,9 @@ from theon import gh
 from theon.claims import ClaimState, bot_state, parse_time, replay
 
 JOB_MARKER = re.compile(r"<!-- porism-job: (\S+) -->")
+SCOUT_MARKER = re.compile(r"<!-- porism-scout: ([^>]*?) -->")
 # The order a round takes work in (the worker plan's cascade; later kinds come later).
-KIND_ORDER = ["review", "fix", "entry", "figures", "survey"]
+KIND_ORDER = ["review", "fix", "entry", "figures", "survey", "scout"]
 
 
 @dataclass
@@ -45,6 +46,7 @@ class Job:
     record: dict = field(repr=False, default_factory=dict)
     claim: ClaimState = field(default_factory=ClaimState)
     entry_id: str | None = None
+    items: list[str] = field(default_factory=list)       # scout jobs: Internet Archive ids
 
     @property
     def slug(self) -> str:
@@ -55,7 +57,9 @@ def read_file(repo: str, path: str, ref: str | None = None) -> str:
     q = f"?ref={ref}" if ref else ""
     res = gh.api(f"repos/{repo}/contents/{path}{q}")
     assert isinstance(res, dict)
-    return base64.b64decode(res["content"]).decode("utf-8")
+    if res.get("encoding") == "base64" and res.get("content"):
+        return base64.b64decode(res["content"]).decode("utf-8")
+    return gh.raw(f"repos/{repo}/contents/{path}{q}")          # files over 1 MB
 
 
 def load_yaml(text: str):
@@ -88,6 +92,15 @@ def list_jobs(repo: str, with_claims: bool = True) -> list[Job]:
         job_id = m.group(1)
         labels = [l["name"] for l in issue["labels"]]
         kind = next((l.split(":", 1)[1] for l in labels if l.startswith("job:")), job_id.split("/")[-1])
+        if kind == "scout":
+            sm = SCOUT_MARKER.search(issue.get("body") or "")
+            job = Job(job_id=job_id, kind=kind, issue=issue["number"], book_id="", title=issue["title"],
+                      language="", rights_basis=None, scan=None,
+                      items=sm.group(1).split() if sm else [])
+            if with_claims:
+                job.claim, _ = replay([c for c in gh.issue_comments(repo, job.issue) if not c["is_bot"]])
+            jobs.append(job)
+            continue
         book_id = job_id.split("/")[0]
         if book_id not in records:
             records[book_id] = load_yaml(read_file(repo, f"books/{book_id}.yml"))
