@@ -11,7 +11,11 @@ from difflib import SequenceMatcher
 
 ID = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 KINDS = {"chapter", "article", "part", "appendix", "front-matter"}
-RANGE = re.compile(r"^\s*([0-9ivxlcdm]+)\s*[-–]\s*([0-9ivxlcdm]+)\s*$", re.I)
+# A printed page is arabic or roman; one the page does not print but its place implies is
+# bracketed, as bibliographers do: [v], [v]-[viii].
+PAGE = r"\[?[0-9ivxlcdm]+\]?"
+RANGE = re.compile(rf"^\s*({PAGE})\s*[-–]\s*({PAGE})\s*$", re.I)
+SINGLE = re.compile(rf"^\s*({PAGE})\s*$", re.I)
 ROMAN = {"i": 1, "v": 5, "x": 10, "l": 50, "c": 100, "d": 500, "m": 1000}
 
 
@@ -48,8 +52,9 @@ def parse_range(s) -> tuple[str, str] | None:
     m = RANGE.match(str(s))
     if m:
         return m.group(1), m.group(2)
-    if re.fullmatch(r"\s*[0-9ivxlcdm]+\s*", str(s), re.I):
-        return str(s).strip(), str(s).strip()
+    m = SINGLE.match(str(s))
+    if m:
+        return m.group(1), m.group(1)
     return None
 
 
@@ -57,12 +62,14 @@ def printed_number(page_map: list[dict], pdf_page: int) -> str | None:
     for seg in page_map:
         if seg["pdf_first"] <= pdf_page <= seg["pdf_last"]:
             off = pdf_page - seg["pdf_first"]
-            first = str(seg["printed_first"])
-            if seg.get("style", "arabic") == "roman":
-                return int_to_roman(roman_to_int(first) + off)
+            first = str(seg["printed_first"]).strip("[]")
             if seg.get("style") == "none":
                 return None
-            return str(int(first) + off)
+            if seg.get("style", "arabic") == "roman":
+                n = int_to_roman(roman_to_int(first) + off)
+            else:
+                n = str(int(first) + off)
+            return f"[{n}]" if seg.get("inferred") else n
     return None
 
 
@@ -106,7 +113,7 @@ def check_survey(s: dict, pdf_pages: int, page_texts: list[str] | None = None,
         try:
             a, b = int(seg["pdf_first"]), int(seg["pdf_last"])
             style = seg.get("style", "arabic")
-            first = str(seg["printed_first"])
+            first = str(seg["printed_first"]).strip("[]")
         except (KeyError, TypeError, ValueError):
             r.errors.append(f"page_map[{i}] needs pdf_first, pdf_last, printed_first")
             continue
@@ -193,8 +200,8 @@ def check_survey(s: dict, pdf_pages: int, page_texts: list[str] | None = None,
         misses: list[int] = []
         for p in range(1, min(pdf_pages, len(page_texts)) + 1):
             num = printed_number(page_map, p)
-            if num is None:
-                continue
+            if num is None or num.startswith("["):
+                continue                     # unprinted, or inferred: nothing to find
             tried += 1
             if number_on_page(num, page_texts[p - 1]):
                 hit += 1

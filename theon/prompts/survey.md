@@ -33,8 +33,12 @@ You have no network access and need none.
    text layer.
 2. Work out the page map: which printed page number each PDF page carries. Front matter
    is often numbered in roman numerals or not at all; plates and blank leaves often carry
-   no number. Check the map by opening page images spread through the volume (at least
-   one in every twenty pages, and every page where the numbering changes), and note any
+   no number. When the front matter prints no numbers, count its pages from the
+   half-title as i and give that segment `inferred: true`: its numbers are then written
+   in brackets wherever they appear, as bibliographers do ("[v]", "[v]-[viii]"). Leaves
+   that are not part of the book (covers, a wrapper, library leaves) belong to no
+   segment. Check the map by opening page images spread through the volume (at least one
+   in every twenty pages, and every page where the numbering changes), and note any
    missing, doubled or out-of-order page in `scan_problems`.
 3. For every entry in the contents (each chapter, each article; appendices, the preface
    and the index count as entries of kind `front-matter` or `appendix` when they are
@@ -60,16 +64,16 @@ book_id: <from job.yml>
 pdf_pages: <from job.yml>
 title_page: <PDF page of the title page>
 contents_pages: [<PDF pages of the table of contents>]
-page_map:            # every PDF page falls in at most one segment; pages in none have no printed number
-  - {pdf_first: 9, pdf_last: 16, printed_first: "1", style: arabic}
-  - {pdf_first: 1, pdf_last: 8, printed_first: "i", style: roman}
+page_map:            # every PDF page falls in at most one segment; pages in none have no number
+  - {pdf_first: 3, pdf_last: 10, printed_first: "i", style: roman, inferred: true}
+  - {pdf_first: 11, pdf_last: 74, printed_first: "1", style: arabic}
 contents:            # in order through the volume
   - id: ch1          # lowercase words and digits joined by hyphens
     kind: chapter    # chapter | article | part | appendix | front-matter
     number: "I"      # as printed, if any
     title: "Introduction"   # as printed in the heading (not the running head), in ordinary case
     authors: ["..."] # articles only
-    pages: "1-4"     # printed first-last
+    pages: "1-4"     # printed first-last; inferred numbers in brackets: "[v]", "[v]-[viii]"
     pdf_pages: "9-12"
     note: "..."      # optional
 notation:
