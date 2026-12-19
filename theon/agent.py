@@ -1,4 +1,7 @@
-"""Running one agent phase with Claude Code, locked down.
+"""Running one agent phase, locked down: Claude Code here, Codex in theon/codex.py.
+
+`run(..., backend="claude" | "codex")` picks the agent; the volunteer chooses it with
+`theon work --agent` or THEON_AGENT.  For Claude Code:
 
 What the agent can do is decided here, not by the volunteer's own Claude Code settings:
   - it works in the job's folder, and may read the skill's folder;
@@ -38,6 +41,32 @@ class AgentResult:
     model: str | None = None
     claude_version: str | None = None
     rate_limit_events: list | None = None
+    agent: str | None = None          # "Claude Code 2.1.332", "Codex 0.179.0": the program that ran
+
+
+AGENTS = ("claude", "codex")
+
+
+def run(prompt: str, workdir: Path, log: Path, *, backend: str = "claude", **kw) -> AgentResult:
+    if backend == "codex":
+        from theon import codex
+        return codex.run(prompt, workdir, log, **kw)
+    if backend != "claude":
+        raise ValueError(f"unknown agent {backend!r}: say claude or codex")
+    return run_claude(prompt, workdir, log, **kw)
+
+
+def tokens(runs: list[dict]) -> int | None:
+    """Input and output tokens of the runs that report no cost (Codex's), or None."""
+    total = sum(int((r.get("usage") or {}).get("input_tokens") or 0) + int((r.get("usage") or {}).get("output_tokens") or 0)
+                for r in runs if r.get("cost_usd") is None)
+    return total or None
+
+
+def label(run: dict) -> str:
+    """The agent of a recorded run, for provenance (runs recorded before `agent` existed were
+    all Claude Code)."""
+    return run.get("agent") or f"Claude Code {run.get('claude_version') or ''}".strip()
 
 
 def settings(workdir: Path, readable: list[Path], writable: list[str], commands: list[str]) -> dict:
@@ -69,7 +98,7 @@ def settings(workdir: Path, readable: list[Path], writable: list[str], commands:
     }
 
 
-def run(prompt: str, workdir: Path, log: Path, *, readable: list[Path], writable: list[str],
+def run_claude(prompt: str, workdir: Path, log: Path, *, readable: list[Path], writable: list[str],
         commands: list[str], model: str | None = None, max_usd: float | None = None,
         claude: str | None = None) -> AgentResult:
     claude = claude or os.environ.get("THEON_CLAUDE", "claude")
@@ -135,4 +164,5 @@ def run(prompt: str, workdir: Path, log: Path, *, readable: list[Path], writable
         model=init.get("model"),
         claude_version=init.get("claude_code_version"),
         rate_limit_events=rate_events,
+        agent=f"Claude Code {init.get('claude_code_version') or ''}".strip(),
     )

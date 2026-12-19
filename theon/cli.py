@@ -40,7 +40,8 @@ def doctor(cfg: Config, args) -> int:
         mark = "ok  " if good else ("MISSING" if required else "absent ")
         print(f"  {mark:8} {what}{': ' + detail if detail else ''}")
     print(f"theon {__version__}; state in {cfg.state}; catalog {cfg.catalog}")
-    for prog, need in (("git", True), ("gh", True), ("claude", True), ("tesseract", True), ("jing", False),
+    print(f"agent: {cfg.agent} (choose with --agent or THEON_AGENT)")
+    for prog, need in (("git", True), ("gh", True), (cfg.agent, True), ("tesseract", True), ("jing", False),
                        ("xelatex", False)):
         if prog == "jing":      # prints no version; only needed for entry jobs (offline validation)
             good = shutil.which(prog) is not None
@@ -57,9 +58,12 @@ def doctor(cfg: Config, args) -> int:
             f"; missing {', '.join(miss)}: jobs in those languages are skipped; "
             + tesseract.install_hint(*miss) if miss else ""), required=False)
         line("eng" in have, "Tesseract English", "" if "eng" in have else tesseract.missing_message("eng"))
-    if platform.system() == "Linux":
+    if platform.system() == "Linux" and cfg.agent == "claude":
         for prog in ("bwrap", "socat"):
             line(shutil.which(prog) is not None, prog, "needed by Claude Code's sandbox on Linux")
+    if cfg.agent == "codex" and shutil.which("codex"):
+        good, detail = _run(["codex", "login", "status"])
+        line(good, "Codex login", detail or "run `codex login`")
     try:
         line(True, "GitHub login", gh.login())
         repo = gh.api(f"repos/{cfg.catalog}")
@@ -67,10 +71,12 @@ def doctor(cfg: Config, args) -> int:
     except gh.GitHubError as e:
         line(False, "GitHub login", f"run `gh auth login` ({e})")
     from theon import pacer
-    p = pacer.Pacer(cfg.state, pacer.flat(50))
-    got = p.probe() if shutil.which("claude") else []
+    p = pacer.Pacer(cfg.state, pacer.flat(50), agent=cfg.agent)
+    got = p.probe() if shutil.which(cfg.agent) else []
     line(bool(got), "plan usage readable", ", ".join(f"{r.window} {r.used:.0f}%" for r in got)
-         or "`claude -p /usage` gave no reading; the worker will rely on its agents' rate-limit events",
+         or ("`codex app-server` gave no reading; the worker will not start jobs until it does"
+             if cfg.agent == "codex" else
+             "`claude -p /usage` gave no reading; the worker will rely on its agents' rate-limit events"),
          required=False)
     skill_ok = (cfg.skill / "SKILL.md").exists()
     line(skill_ok, "pdf-to-pretext skill", str(cfg.skill) if skill_ok else "run `theon setup`", required=False)
@@ -104,7 +110,7 @@ def _find(cfg: Config, job_id: str) -> catalog.Job:
 def make_pacer(cfg: Config, args):
     from theon import pacer
     curve = pacer.parse_curve(args.pace) if args.pace else pacer.flat(args.max)
-    return pacer.Pacer(cfg.state, curve, margin=args.margin)
+    return pacer.Pacer(cfg.state, curve, margin=args.margin, agent=cfg.agent)
 
 
 def work(cfg: Config, args) -> int:
@@ -171,10 +177,15 @@ def main(argv: list[str] | None = None) -> None:
     w.add_argument("--dry-run", action="store_true", help="no claim, no pull request, no comments")
     w.add_argument("--job", help="a job id or issue number")
     w.add_argument("--book", help="only jobs of this book")
-    w.add_argument("--model", help="the model for the agent (default: Claude Code's own default)")
-    w.add_argument("--max-usd", type=float, help="stop the agent past this cost (API-key users)")
+    w.add_argument("--model", help="the model for the agent (default: the agent's own default; with "
+                                   "Codex choose a strong one: a light model misreads look-alike symbols)")
+    w.add_argument("--max-usd", type=float, help="stop the agent past this cost (Claude Code with an API key)")
     w.set_defaults(fn=work)
-    for parser in (w, u := sub.add_parser("usage", help="plan usage, and whether a job would start")):
+    d = sub.choices["doctor"]
+    for parser in (w, u := sub.add_parser("usage", help="plan usage, and whether a job would start"), d):
+        parser.add_argument("--agent", choices=("claude", "codex"),
+                            help="the agent that does the work (default: THEON_AGENT, else claude)")
+    for parser in (w, u):
         parser.add_argument("--max", type=float, default=50.0,
                             help="never let any usage window pass this percent (default 50)")
         parser.add_argument("--pace", help="a budget curve instead, time:budget points, e.g. 0:10,50:40,100:60")
@@ -194,4 +205,9 @@ def main(argv: list[str] | None = None) -> None:
     a.add_argument("--certify", required=True, help="who supplies it and on what rights basis")
     a.set_defaults(fn=add_scan)
     args = p.parse_args(argv)
-    sys.exit(args.fn(Config(), args))
+    cfg = Config()
+    if getattr(args, "agent", None):
+        cfg.agent = args.agent
+    if cfg.agent not in ("claude", "codex"):
+        sys.exit(f"THEON_AGENT is {cfg.agent!r}: say claude or codex")
+    sys.exit(args.fn(cfg, args))

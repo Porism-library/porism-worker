@@ -85,7 +85,7 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     log(f"scan in cache: {pdf} ({scan['bytes'] // 1024} KB)")
 
     skill.ensure(cfg, update_pretext=False)
-    project = prepare(cfg, job, pdf, model or "claude-code-default")
+    project = prepare(cfg, job, pdf, model or f"{cfg.agent}-default")
     n = pdf_page_count(project)
     texts = page_texts(project)
     library = page_texts(project, "library.txt")
@@ -139,13 +139,13 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         log(f"agent: attempt {attempt}, log {logfile}")
         res = agent.run(instructions, project, logfile,
                         readable=[cfg.skill], writable=["transcription/survey.yml", "transcription/zoom/**"],
-                        commands=[scan_cmd], model=model, max_usd=max_usd)
+                        commands=[scan_cmd], model=model, max_usd=max_usd, backend=cfg.agent)
         if pacer is not None:
             from theon.pacer import readings_from_event
             pacer.record([r for e in res.rate_limit_events or [] for r in readings_from_event(e, e["observed_at"])])
         results.append({**dataclasses.asdict(res), "log": str(res.log), "finished": _now()})
         runs_file.write_text(json.dumps(results, indent=2))
-        log(f"agent: ok={res.ok} turns={res.turns} {res.seconds}s cost=${res.cost_usd}")
+        log(f"agent: ok={res.ok} turns={res.turns} {res.seconds}s " + (f"cost=${res.cost_usd}" if res.cost_usd is not None else f"tokens={res.usage}"))
         if not out.exists():
             report = Report(errors=["the agent wrote no transcription/survey.yml"])
             if not res.ok:
@@ -170,9 +170,9 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         "book_id": job.book_id,
         "surveyed": _now(),
         "made_with": {"worker": f"porism-worker {__version__}", "skill": f"pdf-to-pretext {skill.commit(cfg)}",
-                      "agent": f"Claude Code {last.get('claude_version') or ''}".strip(),
+                      "agent": agent.label(last),
                       "model": last.get("model"), "agent_runs": len(results),
-                      "cost_usd": round(sum(spent), 2) if spent else None,
+                      "cost_usd": round(sum(spent), 2) if spent else None, "tokens": agent.tokens(results),
                       "minutes": round(sum(r.get("seconds") or 0 for r in results) / 60, 1)},
         "scan": {"provider": job.scan.provider, "provider_id": job.scan.provider_id, "file": scan["file"],
                  "sha256": scan["sha256"], "bytes": scan["bytes"], "url": scan.get("url")},

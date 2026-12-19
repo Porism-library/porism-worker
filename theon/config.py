@@ -5,6 +5,7 @@ Everything is read from the environment so that one command line needs no config
   THEON_CATALOG      the catalog repository (default porism-library/porism-catalog)
   THEON_STATE        local state: scan cache, job folders, logs (default ~/.local/state/theon)
   THEON_SKILL        a pdf-to-pretext checkout to use instead of the pinned one
+  THEON_AGENT        the agent that does the work: claude (Claude Code, the default) or codex
 """
 from __future__ import annotations
 
@@ -39,6 +40,7 @@ class Config:
     state: Path = field(default_factory=lambda: Path(os.environ.get(
         "THEON_STATE", Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "theon")))
     skill_override: str | None = field(default_factory=lambda: os.environ.get("THEON_SKILL"))
+    agent: str = field(default_factory=lambda: os.environ.get("THEON_AGENT", "claude"))
 
     @property
     def scans(self) -> Path:
