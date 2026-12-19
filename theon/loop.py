@@ -20,7 +20,7 @@ from datetime import datetime
 from theon import __version__, catalog, gh
 from theon.config import Config
 
-SUPPORTED = ("survey",)
+SUPPORTED = ("survey", "scout")
 IDLE_SLEEP_S = (10 * 60, 20 * 60, 40 * 60, 60 * 60)
 
 
@@ -99,22 +99,24 @@ def pick(cfg: Config, jobs: list[catalog.Job], *, dry_run: bool, book: str | Non
          only: tuple[str, ...] = SUPPORTED) -> catalog.Job | None:
     from theon.sources import fetch
     me = None if dry_run else gh.login()
-    candidates = [j for j in jobs if j.kind in only and j.rights_basis and j.scan]
+    candidates = [j for j in jobs if j.kind in only and (j.kind == "scout" or (j.rights_basis and j.scan))]
     if book:
         candidates = [j for j in candidates if j.book_id == book]
     mine = [j for j in candidates if me and j.claim.status == "claimed" and j.claim.by == me]
     if mine:
         return mine[0]
     usable = [j for j in candidates if j.claim.status == "open"
-              and (j.scan.fetch == "auto" or fetch.cached(cfg, j.scan))]
-    # Finish books one at a time: prefer a book whose scan is already here.
-    usable.sort(key=lambda j: fetch.cached(cfg, j.scan) is None)
+              and (j.scan is None or j.scan.fetch == "auto" or fetch.cached(cfg, j.scan))]
+    # Finish books one at a time: prefer a book whose scan is already here.  Scouting,
+    # which finds new books, comes after all the work on books already in the catalog.
+    usable.sort(key=lambda j: (j.kind == "scout", j.scan is None or fetch.cached(cfg, j.scan) is None))
     return usable[0] if usable else None
 
 
 def do_job(cfg: Config, job: catalog.Job, *, model=None, dry_run=False, max_usd=None, pacer=None) -> bool:
     """Claim, run, and submit or release one job.  True when it was submitted (or dry-run ok)."""
-    from theon.jobs import survey
+    from theon.jobs import scout, survey
+    runner = {"survey": survey.run, "scout": scout.run}[job.kind]
     log(f"job {job.job_id} (#{job.issue}): {job.title}")
     if not dry_run:
         try:
@@ -125,10 +127,10 @@ def do_job(cfg: Config, job: catalog.Job, *, model=None, dry_run=False, max_usd=
         log(f"claimed #{job.issue}")
     try:
         if dry_run:
-            out = survey.run(cfg, job, model=model, dry_run=True, max_usd=max_usd, log=log, pacer=pacer)
+            out = runner(cfg, job, model=model, dry_run=True, max_usd=max_usd, log=log, pacer=pacer)
         else:
             with LeaseKeeper(cfg, job):
-                out = survey.run(cfg, job, model=model, dry_run=False, max_usd=max_usd, log=log, pacer=pacer)
+                out = runner(cfg, job, model=model, dry_run=False, max_usd=max_usd, log=log, pacer=pacer)
     except KeyboardInterrupt:
         if not dry_run:
             catalog.release(cfg.catalog, job, "Stopped by the volunteer before finishing; nothing submitted. "
@@ -144,10 +146,13 @@ def do_job(cfg: Config, job: catalog.Job, *, model=None, dry_run=False, max_usd=
     if dry_run:
         return out.ok
     if out.ok and out.pr:
-        facts = out.report.facts if out.report else {}
-        catalog.submit(cfg.catalog, job, out.pr,
-                       f"Survey done by porism-worker {__version__}: {facts.get('entries')} entries, "
-                       f"{facts.get('figures')} figures, {facts.get('uncertain')} doubts noted for the reviewer.")
+        if job.kind == "survey":
+            facts = out.report.facts if out.report else {}
+            note = (f"Survey done by porism-worker {__version__}: {facts.get('entries')} entries, "
+                    f"{facts.get('figures')} figures, {facts.get('uncertain')} doubts noted for the reviewer.")
+        else:
+            note = f"Scouted by porism-worker {__version__}: {out.message.split(';')[0]}."
+        catalog.submit(cfg.catalog, job, out.pr, note)
         log(f"submitted on #{job.issue}")
         return True
     catalog.release(cfg.catalog, job, out.message[:1500])

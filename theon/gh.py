@@ -25,6 +25,15 @@ def api(path: str, method: str = "GET", body: dict | None = None) -> object:
     return json.loads(res.stdout) if res.stdout.strip() else None
 
 
+def raw(path: str) -> str:
+    """A file's raw content through the contents API (works past the 1 MB JSON limit)."""
+    res = subprocess.run(["gh", "api", path, "-H", "Accept: application/vnd.github.raw"],
+                         capture_output=True, text=True)
+    if res.returncode != 0:
+        raise GitHubError(f"gh api {path}: {res.stderr.strip()}")
+    return res.stdout
+
+
 def api_all(path: str) -> list:
     """Pages with per_page=100&page=N until a short page comes back."""
     out: list = []

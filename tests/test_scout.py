@@ -1,0 +1,69 @@
+from theon.jobs.scout import judge, order_record, record_id
+from theon.record import dumps
+
+SUMMARY = {"ia_id": "cu31924086163726", "date": "1897", "contributor": "Cornell University Library", "oclc": None}
+MSC = {"20", "01"}
+
+
+def item(**kw):
+    it = {"ia_id": "cu31924086163726", "decision": "propose", "reason": "Dated 1897 on the title page (PDF p. 7).",
+          "type": "book", "title": "Theory of Groups of Finite Order", "authors": ["W. Burnside"],
+          "published": {"year": 1897, "place": "Cambridge", "publisher": "Cambridge University Press"},
+          "language": "en", "subjects": ["20", "99"], "title_page": 7, "imprint_page": 8,
+          "dates_seen": [{"year": 1897, "pdf_page": 7, "of": "publication"},
+                         {"year": 1952, "pdf_page": 2, "of": "stamp"}]}
+    it.update(kw)
+    return it
+
+
+def j(it, taken=None):
+    return judge(it, SUMMARY, set(), taken if taken is not None else set(), MSC, "a" * 64, 420, "porism-worker test")
+
+
+def test_proposal_becomes_a_record():
+    d = j(item())
+    assert d.propose and d.record_id == "burnside-theory-groups-finite-1897"
+    r = d.record
+    assert r["status"] == "scan-ready" and r["subjects"] == ["20"]
+    assert r["scans"][0] == {"provider": "internet-archive", "provider_id": "cu31924086163726", "sha256": "a" * 64,
+                             "pages": 420, "note": "Cornell University Library copy."}
+    text = dumps(order_record(r))
+    assert 'title: "Theory of Groups of Finite Order"' in text and "published: {year: 1897" in text
+
+
+def test_later_reprint_is_turned_back_even_if_proposed():
+    d = j(item(dates_seen=[{"year": 1897, "pdf_page": 7, "of": "publication"},
+                           {"year": 1955, "pdf_page": 8, "of": "reprint"}]))
+    assert not d.propose and "reprint date 1955" in d.reason
+
+
+def test_library_stamp_after_1930_is_ignored():
+    assert j(item()).propose
+
+
+def test_published_after_1930():
+    d = j(item(published={"year": 1931}))
+    assert not d.propose and "published 1931" in d.reason
+
+
+def test_missing_facts():
+    d = j(item(authors=[], title_page=None, language="English"))
+    assert not d.propose
+    assert "no author" in d.reason and "title page" in d.reason and "ISO 639-1" in d.reason
+
+
+def test_rejection_keeps_the_scouts_reason():
+    d = j({"ia_id": "x", "decision": "reject", "reason": "a school arithmetic primer"})
+    assert not d.propose and d.reason == "a school arithmetic primer"
+
+
+def test_ids_unique_and_ascii():
+    taken = {"burnside-theory-groups-finite-1897"}
+    assert record_id(["W. Burnside"], "Theory of Groups of Finite Order", 1897, taken) == "burnside-theory-groups-finite-1897-2"
+    assert record_id(["Richard Dedekind"], "Stetigkeit und irrationale Zahlen", 1872, set()) == "dedekind-stetigkeit-irrationale-zahlen-1872"
+    assert record_id(["H. Lebesgue"], "Leçons sur l'intégration", 1904, set()) == "lebesgue-lecons-integration-1904"
+
+
+def test_ia_year_mismatch_is_a_warning():
+    d = judge(item(), {**SUMMARY, "date": "1911"}, set(), set(), MSC, "a" * 64, 420, "t")
+    assert d.propose and any("1911" in w for w in d.warnings)
