@@ -41,7 +41,7 @@ class AgentResult:
 
 def settings(workdir: Path, readable: list[Path], writable: list[str], commands: list[str]) -> dict:
     allow = ["Read(./**)", "Glob", "Grep"]
-    allow += [f"Read({p}/**)" for p in readable]
+    allow += [f"Read(/{Path(p).resolve()}/**)" for p in readable]     # "//" = absolute path
     allow += [f"Edit(./{w})" for w in writable]          # Edit rules cover Write too
     # The same files by absolute path ("//" starts an absolute path in a rule): agents often
     # write to the full path, and the relative rule alone does not match that.

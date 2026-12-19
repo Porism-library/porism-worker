@@ -48,8 +48,8 @@ def prompt_text() -> str:
     return resources.files("theon").joinpath("prompts/survey.md").read_text()
 
 
-def prepare(cfg: Config, job: Job, pdf: Path, model_label: str) -> Path:
-    project = cfg.work / job.slug / "project"
+def prepare(cfg: Config, job: Job, pdf: Path, model_label: str, project: Path | None = None) -> Path:
+    project = project or cfg.work / job.slug / "project"
     if not (project / "transcription" / "original.pdf").exists():
         if project.exists():
             shutil.rmtree(project)              # a half-made project from an interrupted run

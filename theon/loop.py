@@ -12,6 +12,7 @@ Ctrl-C stops at once, gives the job back with /release, and exits.
 """
 from __future__ import annotations
 
+import shutil
 import signal
 import threading
 import time
@@ -20,7 +21,7 @@ from datetime import datetime
 from theon import __version__, catalog, gh
 from theon.config import Config
 
-SUPPORTED = ("survey", "scout")
+SUPPORTED = ("entry", "survey", "scout")
 MAX_FAILURES_IN_A_ROW = 3          # then stop: something is wrong with this machine, not the jobs
 IDLE_SLEEP_S = (10 * 60, 20 * 60, 40 * 60, 60 * 60)
 
@@ -130,10 +131,13 @@ def pick(cfg: Config, jobs: list[catalog.Job], *, dry_run: bool, book: str | Non
 def precheck(job: catalog.Job) -> str | None:
     """Why this machine cannot do the job, checked before claiming it; None if it can."""
     from theon import tesseract
-    if job.kind == "survey":
+    if job.kind in ("survey", "entry"):
         lang = tesseract.lang_for(job.language)
         if not tesseract.has(lang):
             return tesseract.missing_message(lang)
+    if job.kind == "entry" and not shutil.which("jing"):
+        return ("entry jobs validate PreTeXt offline with jing, which is not installed; "
+                "on macOS: `brew install jing-trang`")
     return None
 
 
@@ -141,8 +145,8 @@ def do_job(cfg: Config, job: catalog.Job, *, model=None, dry_run=False, max_usd=
     """Claim, run, and submit or release one job.  Returns "done" (submitted, or a dry run that
     passed), "declined" (the job's own outcome said no, e.g. a poor scan; released with a note),
     "skipped" (not claimed) or "error" (the worker failed; released)."""
-    from theon.jobs import scout, survey
-    runner = {"survey": survey.run, "scout": scout.run}[job.kind]
+    from theon.jobs import entry, scout, survey
+    runner = {"entry": entry.run, "survey": survey.run, "scout": scout.run}[job.kind]
     log(f"job {job.job_id} (#{job.issue}): {job.title}")
     why = precheck(job)
     if why:
@@ -183,7 +187,12 @@ def do_job(cfg: Config, job: catalog.Job, *, model=None, dry_run=False, max_usd=
     if dry_run:
         return "done" if out.ok else "declined"
     if out.ok and out.pr:
-        if job.kind == "survey":
+        if job.kind == "entry":
+            facts = out.report.facts if out.report else {}
+            cov = (facts.get("coverage") or {}).get("overall")
+            note = (f"Transcribed by porism-worker {__version__}; validation {facts.get('validation')}"
+                    + (f", {cov:.0%} of the scan's prose words found" if cov is not None else "") + ".")
+        elif job.kind == "survey":
             facts = out.report.facts if out.report else {}
             note = (f"Survey done by porism-worker {__version__}: {facts.get('entries')} entries, "
                     f"{facts.get('figures')} figures, {facts.get('uncertain')} doubts noted for the reviewer.")
