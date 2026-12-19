@@ -60,6 +60,9 @@ def contact_sheet(pymupdf, pdf: str, first: int, last: int, out: str, width_px: 
 
 
 def page_texts(path: str) -> list[str]:
+    if not os.path.exists(path):
+        sys.exit(f"{path} is missing: the scan's text was not extracted.  Read the page images "
+                 "instead, and say so in your notes.")
     with open(path, encoding="utf-8", errors="replace") as f:
         return f.read().split("\f")
 

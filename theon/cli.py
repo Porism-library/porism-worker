@@ -41,9 +41,16 @@ def doctor(cfg: Config, args) -> int:
         print(f"  {mark:8} {what}{': ' + detail if detail else ''}")
     print(f"theon {__version__}; state in {cfg.state}; catalog {cfg.catalog}")
     print(f"agent: {cfg.agent} (choose with --agent or THEON_AGENT)")
+    from theon import codex
+    codex_path = codex.find() if cfg.agent == "codex" else None
     for prog, need in (("git", True), ("gh", True), (cfg.agent, True), ("tesseract", True), ("jing", False),
                        ("xelatex", False)):
-        if prog == "jing":      # prints no version; only needed for entry jobs (offline validation)
+        if prog == "codex":     # may be the copy inside the Codex or ChatGPT app
+            good, detail = _run([codex_path, "--version"]) if codex_path else (
+                False, "not found: `npm i -g @openai/codex`, or set THEON_CODEX to the app's copy")
+            if good and codex_path != shutil.which("codex"):
+                detail += f" ({codex_path})"
+        elif prog == "jing":      # prints no version; only needed for entry jobs (offline validation)
             good = shutil.which(prog) is not None
             detail = "for entry jobs" if good else "entry jobs need it: `brew install jing-trang` on macOS"
         else:
@@ -61,8 +68,8 @@ def doctor(cfg: Config, args) -> int:
     if platform.system() == "Linux" and cfg.agent == "claude":
         for prog in ("bwrap", "socat"):
             line(shutil.which(prog) is not None, prog, "needed by Claude Code's sandbox on Linux")
-    if cfg.agent == "codex" and shutil.which("codex"):
-        good, detail = _run(["codex", "login", "status"])
+    if codex_path:
+        good, detail = _run([codex_path, "login", "status"])
         line(good, "Codex login", detail or "run `codex login`")
     try:
         line(True, "GitHub login", gh.login())
@@ -72,7 +79,7 @@ def doctor(cfg: Config, args) -> int:
         line(False, "GitHub login", f"run `gh auth login` ({e})")
     from theon import pacer
     p = pacer.Pacer(cfg.state, pacer.flat(50), agent=cfg.agent)
-    got = p.probe() if shutil.which(cfg.agent) else []
+    got = p.probe() if (codex_path if cfg.agent == "codex" else shutil.which("claude")) else []
     line(bool(got), "plan usage readable", ", ".join(f"{r.window} {r.used:.0f}%" for r in got)
          or ("`codex app-server` gave no reading; the worker will not start jobs until it does"
              if cfg.agent == "codex" else

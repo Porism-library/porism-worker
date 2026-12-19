@@ -32,12 +32,16 @@ from theon.agent import SECRET_ENV, AgentResult
 # Prepended to every job prompt.  The prompts were written for Claude Code; these lines say
 # what Codex does differently, and what the trials on Hardy's Orders of Infinity showed it needs.
 PREAMBLE = """\
-You are running in Codex. Open page images and zooms (PNG files) with `view_image`; reading
-an image's bytes with a command shows you nothing. Commands run in a sandbox with no network,
-which you do not need. Where these instructions say a command or a file is refused, treat it
-as forbidden all the same: the worker checks afterwards which files changed, and a change to
-any file it did not ask for fails the job. Work through to the end of the task without
-stopping to ask; anything you cannot settle goes into the notes for the reviewer.
+You are running in Codex. These instructions were written for Claude Code, which has its own
+tools for reading files; you have only the shell. So, besides the `./scan` commands they name,
+read files with plain read-only commands: `cat`, `sed -n`, `head`, `ls`, `rg`, `wc`. Where they
+say "all your commands are ./scan", read it as: the only commands that change anything are
+`./scan` and your edits to the files the job names. Open page images and zooms (PNG files) with
+`view_image`; reading an image's bytes with a command shows you nothing. Commands run in a
+sandbox with no network, which you do not need. The worker checks afterwards which files
+changed, and a change to any file the job does not name fails the job. Work through to the end
+of the task without stopping to ask; anything you cannot settle goes into the notes for the
+reviewer.
 
 """
 
@@ -49,11 +53,9 @@ OVERRIDES = [
     'approval_policy="never"',
     'sandbox_workspace_write.network_access=false',
     'web_search="disabled"',
-    'agents.enabled=false',
     'features.multi_agent=false',
     'features.multi_agent_v2=false',
     'features.hooks=false',
-    'features.codex_hooks=false',
     'features.memories=false',
 ]
 
@@ -61,7 +63,7 @@ OVERRIDES = [
 def command(prompt: str, workdir: Path, last_message: Path, model: str | None, codex: str) -> list[str]:
     cmd = [codex, "exec", "--json", "--cd", str(workdir), "--sandbox", "workspace-write",
            "--skip-git-repo-check", "--ignore-user-config", "--ignore-rules",
-           "--output-last-message", str(last_message)]
+           "--no-subagents", "--output-last-message", str(last_message)]
     for o in OVERRIDES:
         cmd += ["-c", o]
     if model:
@@ -100,6 +102,27 @@ def outside_writes(before: dict, after: dict, writable: list[str]) -> list[str]:
     return sorted(p for p in touched if not _matches(p, writable + BY_PRODUCTS))
 
 
+# Where Codex's command line is when it is not on PATH: the Codex and ChatGPT apps carry one.
+BUNDLED = ("/Applications/Codex.app/Contents/Resources/codex-cli/bin/codex",
+           "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex")
+
+
+def find() -> str | None:
+    """The codex program: THEON_CODEX, else `codex` on PATH, else one bundled with an app."""
+    import shutil
+    named = os.environ.get("THEON_CODEX")
+    if named:
+        return named
+    on_path = shutil.which("codex")
+    if on_path:
+        return on_path
+    home = os.path.expanduser("~")
+    for p in BUNDLED + tuple(home + b for b in BUNDLED):
+        if os.access(p, os.X_OK):
+            return p
+    return None
+
+
 def version(codex: str = "codex") -> str | None:
     try:
         out = subprocess.run([codex, "--version"], capture_output=True, text=True, timeout=30).stdout.strip()
@@ -114,7 +137,7 @@ def run(prompt: str, workdir: Path, log: Path, *, readable: list[Path], writable
     """`readable` and `commands` are what the job allows; Codex cannot hold the agent to them
     (it reads broadly and runs any command in its sandbox), so they shape only the prompt,
     which names them.  `max_usd` has no Codex counterpart and is ignored."""
-    codex = codex or os.environ.get("THEON_CODEX", "codex")
+    codex = codex or find() or "codex"
     env = {k: v for k, v in os.environ.items()
            if k not in SECRET_ENV and not k.startswith("CODEX_THREAD") and k not in ("CODEX_SANDBOX", "CODEX_CI")}
     log.parent.mkdir(parents=True, exist_ok=True)
@@ -188,7 +211,7 @@ def run(prompt: str, workdir: Path, log: Path, *, readable: list[Path], writable
 def read_rate_limits(codex: str | None = None, timeout: float = 60) -> dict | None:
     """The plan's usage, from `codex app-server`'s `account/rateLimits/read` (JSON-RPC, one
     message per line on stdin/stdout).  Returns the response's result, or None."""
-    codex = codex or os.environ.get("THEON_CODEX", "codex")
+    codex = codex or find() or "codex"
     msgs = [
         {"id": 1, "method": "initialize",
          "params": {"clientInfo": {"name": "theon", "title": "Porism worker", "version": "0.1"}}},
