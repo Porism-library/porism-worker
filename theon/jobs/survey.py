@@ -50,6 +50,16 @@ def prompt_text() -> str:
 
 def prepare(cfg: Config, job: Job, pdf: Path, model_label: str, project: Path | None = None) -> Path:
     project = project or cfg.work / job.slug / "project"
+    # Two workers on this machine may lay out the same book's scan at once (two entries of
+    # one book): the second waits for the first, then finds the layout made.
+    import fcntl
+    project.parent.mkdir(parents=True, exist_ok=True)
+    with open(project.parent / f".{project.name}.lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        return _prepare(cfg, job, pdf, model_label, project)
+
+
+def _prepare(cfg: Config, job: Job, pdf: Path, model_label: str, project: Path) -> Path:
     # original.txt is the last file new-transcription.sh writes before the notes (after the
     # OCR and the page images), so a project without it was interrupted and is made again.
     if not (project / "transcription" / "original.txt").exists():

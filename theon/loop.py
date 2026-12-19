@@ -12,6 +12,7 @@ Ctrl-C stops at once, gives the job back with /release, and exits.
 """
 from __future__ import annotations
 
+import os
 import shutil
 import signal
 import threading
@@ -97,6 +98,59 @@ class LeaseKeeper:
         self._stop.set()
 
 
+def _alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def locked_here(cfg: Config, job: catalog.Job) -> bool:
+    """Whether another worker process on this machine is doing the job (same GitHub login, so
+    the claim alone cannot tell two of our own workers apart)."""
+    f = cfg.work / f"{job.slug}.lock"
+    try:
+        return _alive(int(f.read_text().strip()))
+    except (OSError, ValueError):
+        return False
+
+
+class JobLock:
+    """One worker process per job on this machine: an O_EXCL lock file holding our pid."""
+
+    def __init__(self, cfg: Config, job: catalog.Job):
+        self.path = cfg.work / f"{job.slug}.lock"
+
+    def acquire(self) -> bool:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        for _ in range(2):
+            try:
+                fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            except FileExistsError:
+                try:
+                    pid = int(self.path.read_text().strip())
+                except (OSError, ValueError):
+                    pid = 0
+                if pid and _alive(pid):
+                    return False
+                self.path.unlink(missing_ok=True)          # stale: its worker is gone
+                continue
+            os.write(fd, str(os.getpid()).encode())
+            os.close(fd)
+            return True
+        return False
+
+    def release(self) -> None:
+        try:
+            if int(self.path.read_text().strip()) == os.getpid():
+                self.path.unlink()
+        except (OSError, ValueError):
+            pass
+
+
 def pick(cfg: Config, jobs: list[catalog.Job], *, dry_run: bool, book: str | None = None,
          only: tuple[str, ...] = SUPPORTED, skip: set[str] | None = None,
          cannot: dict[str, str] | None = None) -> catalog.Job | None:
@@ -116,7 +170,7 @@ def pick(cfg: Config, jobs: list[catalog.Job], *, dry_run: bool, book: str | Non
             able.append(j)
         elif cannot is not None:
             cannot[j.job_id] = why
-    candidates = able
+    candidates = [j for j in able if not locked_here(cfg, j)]
     mine = [j for j in candidates if me and j.claim.status == "claimed" and j.claim.by == me]
     if mine:
         return mine[0]
@@ -149,6 +203,17 @@ def do_job(cfg: Config, job: catalog.Job, *, model=None, dry_run=False, max_usd=
     from theon.jobs import entry, scout, survey
     runner = {"entry": entry.run, "survey": survey.run, "scout": scout.run}[job.kind]
     log(f"job {job.job_id} (#{job.issue}): {job.title}")
+    lock = JobLock(cfg, job)
+    if not lock.acquire():
+        log("another worker on this machine is doing it")
+        return "skipped"
+    try:
+        return _do_job(cfg, job, runner, model=model, dry_run=dry_run, max_usd=max_usd, pacer=pacer)
+    finally:
+        lock.release()
+
+
+def _do_job(cfg: Config, job: catalog.Job, runner, *, model=None, dry_run=False, max_usd=None, pacer=None) -> str:
     why = precheck(job)
     if why:
         log(f"not taking it: {why}")
