@@ -136,3 +136,12 @@ def test_numbers_found_in_the_library_layer_count():
     blank = ["" for _ in range(12)]
     r = check_survey(survey(), 12, blank, library_texts=texts())
     assert not any("page map" in e for e in r.errors)
+
+
+def test_poorly_read_numbers_with_no_better_shift_only_warn():
+    t = texts()
+    for p in (6, 7, 10, 11):              # half the arabic numbers unread
+        t[p - 1] = "body text\n"
+    r = check_survey(survey(), 12, t)
+    assert not any("page map" in e for e in r.errors)
+    assert any("page map" in w for w in r.warnings)
