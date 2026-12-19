@@ -8,6 +8,8 @@ inline Python, all of which the agent's permissions refuse.
     ./scan zoom PAGE LEFT TOP WIDTH HEIGHT NAME [--dpi N]
                                               a region (pixels of the 150-dpi page image) as
                                               ZOOMDIR/NAME.png, at most 1300 px on its longer side
+    ./scan sheet FROM [TO] NAME              up to 20 pages, small, on one contact sheet
+                                              ZOOMDIR/NAME.png (for finding figures and headings)
     ./scan lines PAGE | ./scan fonts PAGE     pdftool's lines and fonts
     ./scan crop PAGE X Y WIDTH HEIGHT K       a figure (points) as ASSETS-figure-K.pdf and .svg
     ./scan validate                           validation of the whole book (entry jobs)
@@ -28,6 +30,33 @@ def zoom_dpi(width: float, height: float, dpi: int, max_side: int = MAX_SIDE, re
     """The dpi at which a box of the read_at-dpi page image comes out no longer than max_side."""
     longest = max(width, height, 1.0)
     return max(36, min(dpi, int(max_side * read_at / longest)))
+
+
+SHEET_COLS, SHEET_ROWS = 5, 4
+
+
+def contact_sheet(pymupdf, pdf: str, first: int, last: int, out: str, width_px: int = MAX_SIDE) -> int:
+    """Pages first..last (at most 20) side by side, each labelled with its PDF page number."""
+    src = pymupdf.open(pdf)
+    last = min(last, src.page_count, first + SHEET_COLS * SHEET_ROWS - 1)
+    w0, h0 = src[first - 1].rect.width, src[first - 1].rect.height
+    gap, label = 6.0, 14.0
+    cell_w, cell_h = w0, h0 + label
+    sheet = pymupdf.open()
+    count = last - first + 1
+    rows = -(-count // SHEET_COLS)
+    page = sheet.new_page(width=SHEET_COLS * (cell_w + gap) + gap, height=rows * (cell_h + gap) + gap)
+    for k, pno in enumerate(range(first, last + 1)):
+        x = gap + (k % SHEET_COLS) * (cell_w + gap)
+        y = gap + (k // SHEET_COLS) * (cell_h + gap)
+        page.insert_text((x, y + label - 3), f"PDF {pno}", fontsize=label * 2.2 * w0 / 612)
+        r = pymupdf.Rect(x, y + label, x + cell_w, y + cell_h)
+        page.show_pdf_page(r, src, pno - 1)
+        page.draw_rect(r, color=(0.6, 0.6, 0.6), width=0.5)
+    zoom = width_px / page.rect.width
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=False).save(out)
+    return last
 
 
 def page_texts(path: str) -> list[str]:
@@ -79,6 +108,17 @@ def main(argv: list[str]) -> None:
         px = (round(width * used / READ_AT), round(height * used / READ_AT))
         note = "" if used == dpi else f" (lowered from {dpi} dpi to keep it under {MAX_SIDE} px: zoom into a smaller box for more detail)"
         print(f"{out}: {px[0]} by {px[1]} px at {used} dpi{note}")
+        return
+    if cmd == "sheet":
+        if len(rest) not in (2, 3) or not all(r.isdigit() for r in rest[:-1]):
+            usage("sheet takes FROM [TO] NAME")
+        first, last = int(rest[0]), int(rest[-2])
+        name = os.path.basename(rest[-1])
+        name = name if name.endswith(".png") else name + ".png"
+        out = os.path.join(cfg["zoom_dir"], name)
+        shown = contact_sheet(pdftool.pymupdf, cfg["pdf"], first, last, out)
+        more = f"; the sheet holds 20 pages, so start the next at {shown + 1}" if shown < last else ""
+        print(f"{out}: PDF pages {first}-{shown}{more}")
         return
     if cmd in ("lines", "fonts"):
         if len(rest) != 1:
