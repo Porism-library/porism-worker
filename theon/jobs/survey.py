@@ -21,6 +21,7 @@ from theon import __version__, agent, skill, tesseract
 from theon.catalog import Job
 from theon.checks import Report, check_survey, ocr_quality
 from theon.config import Config
+from theon.sources.links import ScanLinks
 from theon.record import dumps, merge_contents, record_scan, yaml
 from theon.sources import fetch
 
@@ -181,7 +182,8 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(text)
 
-    summary = summary_md(job, survey, report, notes, provenance)
+    links = ScanLinks.for_scan(job.scan.provider, job.scan.provider_id, survey.get("pdf_pages") or n)
+    summary = summary_md(job, survey, report, notes, provenance, links)
     if dry_run:
         (cfg.work / job.slug / "result" / "PR.md").write_text(summary)
         return Outcome(True, f"dry run: result in {cfg.work / job.slug / 'result'}", report=report, files=files)
@@ -197,9 +199,12 @@ def catalog_repo(cfg: Config) -> str:
     return cfg.catalog
 
 
-def summary_md(job: Job, survey: dict, report: Report, notes: list[str], prov: dict) -> str:
-    rows = "\n".join(f"| `{e['id']}` | {e.get('number', '')} | {e['title']} | {e.get('pages', '')} | {e['pdf_pages']} |"
-                     for e in survey["contents"])
+def summary_md(job: Job, survey: dict, report: Report, notes: list[str], prov: dict,
+               links: ScanLinks | None = None) -> str:
+    links = links or ScanLinks(prov["scan"]["provider"], prov["scan"]["provider_id"], None)
+    rows = "\n".join(f"| `{e['id']}` | {e.get('number', '')} | {e['title']} | {e.get('pages', '')} | "
+                     f"{links.md_range(e['pdf_pages'])} |" for e in survey["contents"])
+    scan_line = links.header(survey.get("title_page"), survey.get("contents_pages"), prov["scan"].get("url"))
     def bullets(items):
         return "\n".join(f"- {i}" for i in items) if items else "- none"
     unsure = [f"PDF page {u.get('pdf_page')}: {u.get('what')}" for u in survey.get("uncertain") or []]
@@ -207,7 +212,11 @@ def summary_md(job: Job, survey: dict, report: Report, notes: list[str], prov: d
     m = prov["made_with"]
     return f"""Survey of *{job.title}* for job #{job.issue} (`{job.job_id}`).
 
+{scan_line}
+
 {survey.get('summary', '').strip()}
+
+Check each entry against the scan: the PDF pages link to its first page in the archive's viewer.
 
 | id | number | title | printed pages | PDF pages |
 | --- | --- | --- | --- | --- |

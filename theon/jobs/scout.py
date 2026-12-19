@@ -28,6 +28,7 @@ from theon.catalog import Job, Scan, load_yaml, read_file
 from theon.config import Config, public_domain_cutoff
 from theon.record import dumps, yaml
 from theon.sources import fetch, ia_check
+from theon.sources.links import ScanLinks
 
 EXCERPT_PAGES = 16
 BINDING = {"publication", "printing", "reprint", "edition", "copyright", "translation", "preface"}
@@ -44,6 +45,7 @@ class Decision:
     record: dict | None = None
     record_id: str | None = None
     warnings: list[str] = field(default_factory=list)
+    title_page: int | None = None
 
 
 @dataclass
@@ -150,7 +152,8 @@ def judge(item: dict, summary: dict, known_scans: set[str], taken_ids: set[str],
     reason = str(item.get("reason") or f"dated {year}")
     if item.get("note"):
         warnings.append(str(item["note"]))
-    return Decision(ident, True, reason, rec, rid, warnings)
+    tp = item.get("title_page")
+    return Decision(ident, True, reason, rec, rid, warnings, tp if isinstance(tp, int) else None)
 
 
 EXCERPT_SCRIPT = r"""
@@ -325,12 +328,18 @@ def summary_md(job: Job, decisions: list[Decision], summaries: dict[str, dict]) 
         lines += ["Merging adds these records with status `scan-ready`, which queues a survey of each. "
                   "Their rights are the scout's reading; please check each against its scan, and remove any "
                   "record you do not want before merging.", "",
+                  "Each scan links to its title page in the archive's viewer.", "",
                   "| record | title | published | scan | why |", "| --- | --- | --- | --- | --- |"]
         for d in prop:
             r = d.record or {}
             pub = r.get("published", {})
+            pages = ((r.get("scans") or [{}])[0]).get("pages")
+            links = ScanLinks.for_scan("internet-archive", d.ia_id, pages)
+            scan = f"[{d.ia_id}]({links.item})"
+            if d.title_page:
+                scan += ", " + links.md(d.title_page, f"title page (PDF p. {d.title_page})")
             lines.append(f"| `{d.record_id}` | {r.get('title')} ({', '.join(r.get('authors') or [])}) | "
-                         f"{pub.get('place', '')} {pub.get('year')} | [{d.ia_id}](https://archive.org/details/{d.ia_id}) | {d.reason} |")
+                         f"{pub.get('place', '')} {pub.get('year')} | {scan} | {d.reason} |")
         notes = [f"- `{d.record_id}`: {w}" for d in prop for w in d.warnings]
         if notes:
             lines += ["", "Notes for the reviewer:", *notes]
