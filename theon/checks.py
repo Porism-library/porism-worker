@@ -247,6 +247,22 @@ def check_survey(s: dict, pdf_pages: int, page_texts: list[str] | None = None,
         elif misses:
             r.facts["page_numbers_not_found"] = misses[:40]
 
+    conv = s.get("conventions")
+    if conv is not None and not isinstance(conv, list):
+        r.errors.append("conventions must be a list of glyph rules")
+        conv = []
+    for i, c in enumerate(conv or []):
+        if not (isinstance(c, dict) and str(c.get("glyphs", "")).strip() and str(c.get("rule", "")).strip()):
+            r.errors.append(f"conventions[{i}] needs glyphs and rule")
+            continue
+        pages = c.get("reference_pdf_pages") or []
+        if not isinstance(pages, list) or not all(isinstance(p, int) and 1 <= p <= pdf_pages for p in pages):
+            r.errors.append(f"conventions[{i}] ({c.get('glyphs')}): reference_pdf_pages must be PDF pages")
+    if not conv:
+        r.warnings.append("no glyph census (conventions): entries may read look-alike glyphs differently")
+    r.facts["conventions"] = len(conv or [])
+    r.facts["conventions_unsettled"] = sum(1 for c in conv or [] if isinstance(c, dict) and c.get("settled") is False)
+
     for f in s.get("figures") or []:
         if not (isinstance(f, dict) and isinstance(f.get("pdf_page"), int) and 1 <= f["pdf_page"] <= pdf_pages):
             r.errors.append(f"figure {f!r} needs a pdf_page within the scan")

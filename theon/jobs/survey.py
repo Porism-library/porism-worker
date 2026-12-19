@@ -215,6 +215,11 @@ def summary_md(job: Job, survey: dict, report: Report, notes: list[str], prov: d
     def bullets(items):
         return "\n".join(f"- {i}" for i in items) if items else "- none"
     unsure = [f"PDF page {u.get('pdf_page')}: {u.get('what')}" for u in survey.get("uncertain") or []]
+    def conv_line(c):
+        refs = ", ".join(links.md(p, str(p)) for p in c.get("reference_pdf_pages") or [] if isinstance(p, int))
+        flag = " **not settled: please decide**" if c.get("settled") is False else ""
+        return f"**{c.get('glyphs')}**: {c.get('rule')}" + (f" (PDF {refs})" if refs else "") + flag
+    census = [conv_line(c) for c in survey.get("conventions") or [] if isinstance(c, dict)]
     problems = [f"PDF page {u.get('pdf_page')}: {u.get('problem')}" for u in survey.get("scan_problems") or []]
     m = prov["made_with"]
     return f"""Survey of *{job.title}* for job #{job.issue} (`{job.job_id}`).
@@ -236,6 +241,9 @@ The page map, notation sheet and figure list are in `surveys/{job.book_id}.yml`.
 
 Warnings, to look at first:
 {bullets(report.warnings)}
+
+Glyph census (becomes the book's `transcription/conventions.md`; check each rule on the pages given):
+{bullets(census)}
 
 Where the agent was unsure:
 {bullets(unsure)}

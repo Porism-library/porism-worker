@@ -145,3 +145,13 @@ def test_poorly_read_numbers_with_no_better_shift_only_warn():
     r = check_survey(survey(), 12, t)
     assert not any("page map" in e for e in r.errors)
     assert any("page map" in w for w in r.warnings)
+
+
+def test_glyph_census_is_checked():
+    good = survey(conventions=[{"glyphs": "a / α", "rule": "tail", "reference_pdf_pages": [6], "settled": True},
+                               {"glyphs": "v / ν", "rule": "unclear", "settled": False}])
+    r = check_survey(good, 12, texts())
+    assert r.ok and r.facts["conventions"] == 2 and r.facts["conventions_unsettled"] == 1
+    bad = survey(conventions=[{"glyphs": "a / α", "rule": "tail", "reference_pdf_pages": [99]}])
+    assert not check_survey(bad, 12, texts()).ok
+    assert any("glyph census" in w for w in check_survey(survey(), 12, texts()).warnings)
