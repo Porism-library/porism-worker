@@ -41,9 +41,23 @@ def test_library_stamp_after_1930_is_ignored():
     assert j(item()).propose
 
 
-def test_published_after_1930():
+def test_published_after_cutoff(monkeypatch):
+    monkeypatch.setenv("PORISM_YEAR", "2026")
     d = j(item(published={"year": 1931}))
     assert not d.propose and "published 1931" in d.reason
+
+
+def test_cutoff_rolls_forward(monkeypatch):
+    monkeypatch.setenv("PORISM_YEAR", "2027")
+    assert j(item(published={"year": 1931}, dates_seen=[])).propose
+    monkeypatch.setenv("PORISM_YEAR", "2026")
+    assert not j(item(published={"year": 1931}, dates_seen=[])).propose
+
+
+def test_cutoff_by_date():
+    import datetime as dt
+    from theon.config import public_domain_cutoff
+    assert public_domain_cutoff(dt.date(2026, 12, 31)) == 1931 and public_domain_cutoff(dt.date(2027, 1, 1)) == 1932
 
 
 def test_missing_facts():

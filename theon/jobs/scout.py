@@ -5,7 +5,8 @@ to the catalog otherwise.
 Per item, before any download: the Internet Archive item must be a text with a PDF, and
 not a lending-library item.  Then the worker downloads the scan, cuts out its first
 pages, and one agent run reads the title page and its back for the whole batch.  The
-worker then applies the rules itself: published before 1931, and no later reprint,
+worker then applies the rules itself: published before the US public-domain cutoff
+(currently year - 95), and no later reprint,
 edition, translation or copyright date anywhere the agent looked.
 """
 from __future__ import annotations
@@ -24,12 +25,11 @@ from pathlib import Path
 
 from theon import __version__, agent, gh, skill
 from theon.catalog import Job, Scan, load_yaml, read_file
-from theon.config import Config
+from theon.config import Config, public_domain_cutoff
 from theon.record import dumps, yaml
 from theon.sources import fetch, ia_check
 
 EXCERPT_PAGES = 16
-LAST_YEAR = 1930
 BINDING = {"publication", "printing", "reprint", "edition", "copyright", "translation", "preface"}
 KINDS = BINDING | {"stamp", "handwriting", "other"}
 SMALL_WORDS = {"a", "an", "the", "of", "on", "in", "and", "to", "for", "with", "der", "die", "das", "und",
@@ -82,17 +82,18 @@ def judge(item: dict, summary: dict, known_scans: set[str], taken_ids: set[str],
     if item.get("decision") != "propose":
         return Decision(ident, False, str(item.get("reason") or "rejected by the scout, no reason given"))
     problems: list[str] = []
+    last_year = public_domain_cutoff() - 1
     pub = item.get("published") or {}
     year = pub.get("year")
     if not isinstance(year, int):
         problems.append("no publication year read from the title page or imprint")
-    elif year > LAST_YEAR:
+    elif year > last_year:
         problems.append(f"published {year}")
     for d in item.get("dates_seen") or []:
         y, of = d.get("year"), d.get("of")
         if of not in KINDS:
             problems.append(f"a date of unknown kind {of!r} on PDF p. {d.get('pdf_page')}")
-        elif isinstance(y, int) and y > LAST_YEAR and of in BINDING:
+        elif isinstance(y, int) and y > last_year and of in BINDING:
             problems.append(f"{of} date {y} on PDF p. {d.get('pdf_page')}")
     typ = item.get("type", "book")
     title = str(item.get("title") or "").strip()
@@ -135,7 +136,7 @@ def judge(item: dict, summary: dict, known_scans: set[str], taken_ids: set[str],
     rec["identifiers"] = {"oclc": str(summary["oclc"])} if summary.get("oclc") else {}
     imprint = f", its back on PDF p. {item['imprint_page']}" if item.get("imprint_page") else ""
     rec["rights"] = {
-        "basis": "us-published-before-1931",
+        "basis": "us-public-domain-by-age",
         "evidence": (f"Dated {year} in the scan (title page on PDF p. {item['title_page']}{imprint}); no later "
                      f"printing, edition, translation or copyright date seen. Proposed by a scout "
                      f"({made_by}); to be confirmed by a person."),
@@ -247,7 +248,7 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     if pending:
         (work / "msc.txt").write_text(read_file(repo, "msc.yml"))
         out = work / "scout.yml"
-        prompt = resources.files("theon").joinpath("prompts/scout.md").read_text()
+        prompt = resources.files("theon").joinpath("prompts/scout.md").read_text().replace("{cutoff}", str(public_domain_cutoff()))
         prompt += "\n\nThe items to read, in order: " + ", ".join(pending) + "."
         logfile = cfg.logs / f"{_now().replace(':', '')}-{job.slug}-scout.jsonl"
         log(f"agent: reading {len(pending)} title pages, log {logfile}")
