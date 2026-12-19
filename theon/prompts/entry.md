@@ -67,7 +67,15 @@ or inline scripts (they are refused, and each refusal costs a turn).
 4. **References to other entries.** A reference to a whole entry is an `xref` to its id
    (the ids are in `survey.yml`). A reference to something inside another entry is written
    as printed, followed by `<!-- XREF: what it points to -->`, since that entry may not be
-   transcribed yet.
+   transcribed yet. A reference to a part of your own entry is an `xref` to its id.
+   **Renumbered divisions.** Where PreTeXt cannot keep a division's printed label (lettered
+   parts A, B, C become sections numbered 1, 2, 3, say), every reference to that division,
+   in your entry or anywhere else in the book, must still lead to it: an `xref` where the
+   target is in the book, else the printed text and `<!-- XREF: ... -->` naming the target's
+   `xml:id`. List each division you renumber under "Renumbered divisions" in your notes
+   (printed label, PreTeXt number, `xml:id`), so that it can join the book's conventions,
+   and look in `transcription/conventions.md` for divisions other entries renumbered before
+   you write a reference to one.
 5. **Macros.** You may add macros the entry needs to `docinfo/macros` in
    `source/main.ptx`, one per line. Change nothing else in that file, and never change or
    remove a macro that is already there; reuse it where it fits.
