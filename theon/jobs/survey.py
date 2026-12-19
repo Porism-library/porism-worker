@@ -107,7 +107,8 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     (t / "job.yml").write_text(dumps({"job_id": job.job_id, "book_id": job.book_id, "title": job.title,
                                       "language": job.language, "pdf_pages": n,
                                       "commands": {"pagetext": "./scan pagetext FIRST [LAST]",
-                                                   "zoom": "./scan zoom N LEFT TOP WIDTH HEIGHT NAME"}}))
+                                                   "zoom": "./scan zoom N LEFT TOP WIDTH HEIGHT NAME",
+                                                   "sheet": "./scan sheet FIRST LAST NAME"}}))
     out = t / "survey.yml"
 
     existing_ids = {str(e["id"]) for e in (job.record.get("contents") or [])}

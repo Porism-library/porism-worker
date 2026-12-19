@@ -60,3 +60,19 @@ def test_zoom_with_the_skill(tmp_path):
     assert max(pix.width, pix.height) <= 1300
     subprocess.run(["./scan", "crop", "1", "60", "50", "100", "40", "1"], cwd=work, check=True)
     assert (work / "assets/ch1-figure-1.svg").exists()
+
+
+def test_contact_sheet(tmp_path):
+    try:
+        import pymupdf
+    except ImportError:
+        pytest.skip("no PyMuPDF in this Python")
+    doc = pymupdf.open()
+    for i in range(25):
+        doc.new_page(width=300, height=500).insert_text((50, 50), f"page {i + 1}")
+    pdf = tmp_path / "a.pdf"
+    doc.save(pdf)
+    out = tmp_path / "s.png"
+    assert scantool.contact_sheet(pymupdf, str(pdf), 3, 30, str(out)) == 22
+    pix = pymupdf.Pixmap(str(out))
+    assert pix.width == scantool.MAX_SIDE
