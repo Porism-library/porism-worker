@@ -20,6 +20,7 @@ from theon.claims import ClaimState, bot_state, parse_time, replay
 
 JOB_MARKER = re.compile(r"<!-- porism-job: (\S+) -->")
 SCOUT_MARKER = re.compile(r"<!-- porism-scout: ([^>]*?) -->")
+PRIORITY_MARKER = re.compile(r"<!-- porism-priority: (-?\d+) -->")
 # The order a round takes work in (the worker plan's cascade; later kinds come later).
 KIND_ORDER = ["review", "fix", "entry", "figures", "survey", "scout"]
 
@@ -47,6 +48,7 @@ class Job:
     claim: ClaimState = field(default_factory=ClaimState)
     entry_id: str | None = None
     items: list[str] = field(default_factory=list)       # scout jobs: Internet Archive ids
+    priority: int = 0      # the catalog's priority (curated > still cited > votes); higher first
 
     @property
     def slug(self) -> str:
@@ -92,11 +94,13 @@ def list_jobs(repo: str, with_claims: bool = True) -> list[Job]:
         job_id = m.group(1)
         labels = [l["name"] for l in issue["labels"]]
         kind = next((l.split(":", 1)[1] for l in labels if l.startswith("job:")), job_id.split("/")[-1])
+        pm = PRIORITY_MARKER.search(issue.get("body") or "")
+        priority = int(pm.group(1)) if pm else 0
         if kind == "scout":
             sm = SCOUT_MARKER.search(issue.get("body") or "")
             job = Job(job_id=job_id, kind=kind, issue=issue["number"], book_id="", title=issue["title"],
                       language="", rights_basis=None, scan=None,
-                      items=sm.group(1).split() if sm else [])
+                      items=sm.group(1).split() if sm else [], priority=priority)
             if with_claims:
                 job.claim, _ = replay([c for c in gh.issue_comments(repo, job.issue) if not c["is_bot"]])
             jobs.append(job)
@@ -109,12 +113,12 @@ def list_jobs(repo: str, with_claims: bool = True) -> list[Job]:
                   title=str(rec.get("title")), language=str(rec.get("language", "en")),
                   rights_basis=(rec.get("rights") or {}).get("basis"),
                   scan=choose_scan(rec, sources), record=rec,
-                  entry_id=job_id.split("/")[1] if kind in ("entry", "review") else None)
+                  entry_id=job_id.split("/")[1] if kind in ("entry", "review") else None, priority=priority)
         if with_claims:
             comments = gh.issue_comments(repo, job.issue)
             job.claim, _ = replay([c for c in comments if not c["is_bot"]])
         jobs.append(job)
-    jobs.sort(key=lambda j: (KIND_ORDER.index(j.kind) if j.kind in KIND_ORDER else 99, j.issue))
+    jobs.sort(key=lambda j: (KIND_ORDER.index(j.kind) if j.kind in KIND_ORDER else 99, -j.priority, j.issue))
     return jobs
 
 
