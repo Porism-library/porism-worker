@@ -1,0 +1,19 @@
+book_id: hardy-orders-infinity-1910
+pdf_pages: 84
+title_page: 9
+contents_pages: [13]
+page_map:
+  - {pdf_first: 11, pdf_last: 13, printed_first: "v", style: roman}
+  - {pdf_first: 15, pdf_last: 76, printed_first: "1", style: arabic}
+contents:
+  - {id: ch1, kind: chapter, number: "I", title: Introduction, pages: "1-6", pdf_pages: "15-20"}
+  - {id: ch2, kind: chapter, number: "II", title: Scales of infinity in general, pages: "7-15", pdf_pages: "21-29"}
+  - {id: ch3, kind: chapter, number: "III", title: Logarithmico-exponential scales, pages: "16-20", pdf_pages: "30-34"}
+  - {id: ch4, kind: chapter, number: "IV", title: Special problems connected with logarithmico-exponential scales, pages: "21-25", pdf_pages: "35-39"}
+  - {id: ch5, kind: chapter, number: "V", title: Functions which do not conform to any logarithmico-exponential scale, pages: "26-35", pdf_pages: "40-49"}
+  - {id: ch6, kind: chapter, number: "VI", title: Differentiation and integration, pages: "36-40", pdf_pages: "50-54"}
+  - {id: ch7, kind: chapter, number: "VII", title: "Some developments of Du Bois-Reymond's Infinitärcalcül", pages: "41-46", pdf_pages: "55-60"}
+  - {id: appendix-1, kind: appendix, number: "I", title: General bibliography, pages: "47", pdf_pages: "61-61"}
+  - {id: appendix-2, kind: appendix, number: "II", title: A sketch of some applications, pages: "48-57", pdf_pages: "62-71"}
+  - {id: appendix-3, kind: appendix, number: "III", title: Some numerical results, pages: "58-62", pdf_pages: "72-76"}
+summary: Fixture written by hand from the OCR text for the tests; not a reviewed survey.

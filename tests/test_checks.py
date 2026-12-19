@@ -1,0 +1,104 @@
+from theon.checks import check_survey, int_to_roman, ocr_quality, printed_number, roman_to_int, title_on_page
+
+PM = [{"pdf_first": 1, "pdf_last": 4, "printed_first": "i", "style": "roman"},
+      {"pdf_first": 5, "pdf_last": 12, "printed_first": "1", "style": "arabic"}]
+
+
+def survey(**kw):
+    s = {"book_id": "b", "pdf_pages": 12, "page_map": PM,
+         "contents": [{"id": "ch1", "kind": "chapter", "title": "Introduction", "pages": "1-4", "pdf_pages": "5-8"},
+                      {"id": "ch2", "kind": "chapter", "title": "Scales of infinity", "pages": "5-8", "pdf_pages": "9-12"}]}
+    s.update(kw)
+    return s
+
+
+def texts():
+    t = ["" for _ in range(12)]
+    t[0] = "iii"
+    for p in range(5, 13):
+        t[p - 1] = f"{p - 4}\nbody text\nmore\n"
+    t[4] = "1\nCHAPTER I\nINTRODUCTION\n" + t[4]
+    t[8] = "5\nCHAPTER II\nSCALES OF INFINITY\n"
+    return t
+
+
+def test_roman():
+    assert roman_to_int("xiv") == 14 and int_to_roman(14) == "xiv"
+
+
+def test_printed_number():
+    assert printed_number(PM, 3) == "iii"
+    assert printed_number(PM, 5) == "1"
+    assert printed_number(PM, 12) == "8"
+
+
+def test_good_survey_passes():
+    r = check_survey(survey(), 12, texts(), {"ch1"})
+    assert r.ok, r.errors
+    assert not any("title" in w for w in r.warnings)
+
+
+def test_page_range_must_agree_with_map():
+    s = survey()
+    s["contents"][1]["pages"] = "6-8"
+    r = check_survey(s, 12)
+    assert any("which the page map numbers 5" in e for e in r.errors)
+
+
+def test_overlap_and_bounds():
+    s = survey()
+    s["contents"][1]["pdf_pages"] = "7-13"
+    r = check_survey(s, 12)
+    assert any("outside" in e for e in r.errors)
+    s["contents"][1]["pdf_pages"] = "7-12"
+    s["contents"][1]["pages"] = "3-8"
+    r = check_survey(s, 12)
+    assert any("overlaps" in e for e in r.errors)
+
+
+def test_bad_ids_and_kinds():
+    s = survey()
+    s["contents"][0]["id"] = "Chapter 1"
+    s["contents"][1]["kind"] = "section"
+    r = check_survey(s, 12)
+    assert len(r.errors) == 2
+
+
+def test_wrong_map_is_caught_by_printed_numbers():
+    s = survey(page_map=[{"pdf_first": 5, "pdf_last": 12, "printed_first": "3", "style": "arabic"}])
+    for e in s["contents"]:
+        e.pop("pages")
+    r = check_survey(s, 12, texts())
+    assert any("probably off" in e for e in r.errors)
+
+
+def test_existing_ids_reported():
+    r = check_survey(survey(), 12, None, {"ch1", "preface"})
+    assert any("preface" in w for w in r.warnings)
+
+
+def test_title_match_tolerates_ocr():
+    assert title_on_page("Introduction", "1\nCHAPTER I\nINTRODUCTI0N\n") > 0.8
+
+
+def test_ocr_quality():
+    md = "| page | words | mean confidence | below 60 |\n|---|---|---|---|\n| 1 | 5 | 30 | 4 |\n| 2 | 300 | 91 | 3 |\n| 3 | 280 | 55 | 40 |\n| 4 | 290 | 88 | 2 |\n"
+    q = ocr_quality(md)
+    assert q["median_confidence"] == 88 and q["weak_pages"] == [3]
+
+
+def test_real_scan_hardy():
+    """The Hardy scan's own OCR text, with a survey written by hand from it."""
+    from pathlib import Path
+    from theon.record import yaml
+    here = Path(__file__).parent / "fixtures"
+    s = yaml().load((here / "hardy-survey.yml").read_text())
+    texts = (here / "hardy-original.txt").read_text().split("\f")
+    r = check_survey(s, 84, texts, {"ch1"})
+    assert r.ok, r.errors
+    assert r.facts["page_numbers_found"].startswith("6")
+    # Shift the arabic numbering by one page, a classic survey mistake: caught.
+    s["page_map"][1]["pdf_first"] = 16
+    for e in s["contents"]:
+        e.pop("pages")
+    assert any("probably off" in e for e in check_survey(s, 84, texts).errors)

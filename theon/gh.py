@@ -1,0 +1,65 @@
+"""GitHub through the volunteer's own `gh` login.
+
+The worker never sees or stores a token: every call goes through the `gh` command, which
+the volunteer has logged in once.  The agent's environment never has it either.
+"""
+from __future__ import annotations
+
+import json
+import subprocess
+from functools import lru_cache
+
+
+class GitHubError(RuntimeError):
+    pass
+
+
+def api(path: str, method: str = "GET", body: dict | None = None) -> object:
+    cmd = ["gh", "api", "-X", method, path, "-H", "Accept: application/vnd.github+json"]
+    if body is not None:
+        cmd += ["--input", "-"]
+    res = subprocess.run(cmd, input=json.dumps(body) if body is not None else None,
+                         capture_output=True, text=True)
+    if res.returncode != 0:
+        raise GitHubError(f"gh api {method} {path}: {res.stderr.strip() or res.stdout.strip()}")
+    return json.loads(res.stdout) if res.stdout.strip() else None
+
+
+def api_all(path: str) -> list:
+    """Pages with per_page=100&page=N until a short page comes back."""
+    out: list = []
+    sep = "&" if "?" in path else "?"
+    page = 1
+    while True:
+        batch = api(f"{path}{sep}per_page=100&page={page}")
+        assert isinstance(batch, list)
+        out.extend(batch)
+        if len(batch) < 100:
+            return out
+        page += 1
+
+
+@lru_cache(maxsize=1)
+def login() -> str:
+    me = api("user")
+    assert isinstance(me, dict)
+    return me["login"]
+
+
+def issue_comments(repo: str, number: int) -> list[dict]:
+    raw = api_all(f"repos/{repo}/issues/{number}/comments")
+    return [{"id": c["id"], "user": c["user"]["login"], "is_bot": c["user"]["type"] == "Bot",
+             "body": c["body"] or "", "created_at": c["created_at"], "updated_at": c["updated_at"]}
+            for c in raw]
+
+
+def comment(repo: str, number: int, body: str) -> dict:
+    res = api(f"repos/{repo}/issues/{number}/comments", "POST", {"body": body})
+    assert isinstance(res, dict)
+    return res
+
+
+def git_credential_args() -> list[str]:
+    """git -c options that make git use the gh login for github.com."""
+    return ["-c", "credential.https://github.com.helper=",
+            "-c", "credential.https://github.com.helper=!gh auth git-credential"]

@@ -1,0 +1,231 @@
+"""Checks on a survey before anything goes to the catalog.
+
+Errors stop the job: the survey goes back to the agent once, then is released.  Warnings
+go into the pull request for the reviewer to look at first.
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from difflib import SequenceMatcher
+
+ID = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+KINDS = {"chapter", "article", "part", "appendix", "front-matter"}
+RANGE = re.compile(r"^\s*([0-9ivxlcdm]+)\s*[-–]\s*([0-9ivxlcdm]+)\s*$", re.I)
+ROMAN = {"i": 1, "v": 5, "x": 10, "l": 50, "c": 100, "d": 500, "m": 1000}
+
+
+@dataclass
+class Report:
+    errors: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+    facts: dict = field(default_factory=dict)
+
+    @property
+    def ok(self) -> bool:
+        return not self.errors
+
+
+def roman_to_int(s: str) -> int:
+    total, prev = 0, 0
+    for ch in reversed(s.lower()):
+        v = ROMAN[ch]
+        total = total - v if v < prev else total + v
+        prev = max(prev, v)
+    return total
+
+
+def int_to_roman(n: int) -> str:
+    out = ""
+    for v, s in ((1000, "m"), (900, "cm"), (500, "d"), (400, "cd"), (100, "c"), (90, "xc"),
+                 (50, "l"), (40, "xl"), (10, "x"), (9, "ix"), (5, "v"), (4, "iv"), (1, "i")):
+        while n >= v:
+            out, n = out + s, n - v
+    return out
+
+
+def parse_range(s) -> tuple[str, str] | None:
+    m = RANGE.match(str(s))
+    if m:
+        return m.group(1), m.group(2)
+    if re.fullmatch(r"\s*[0-9ivxlcdm]+\s*", str(s), re.I):
+        return str(s).strip(), str(s).strip()
+    return None
+
+
+def printed_number(page_map: list[dict], pdf_page: int) -> str | None:
+    for seg in page_map:
+        if seg["pdf_first"] <= pdf_page <= seg["pdf_last"]:
+            off = pdf_page - seg["pdf_first"]
+            first = str(seg["printed_first"])
+            if seg.get("style", "arabic") == "roman":
+                return int_to_roman(roman_to_int(first) + off)
+            if seg.get("style") == "none":
+                return None
+            return str(int(first) + off)
+    return None
+
+
+def _norm(s: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", s.lower()).strip()
+
+
+def title_on_page(title: str, page_text: str) -> float:
+    """How well the title matches the best stretch of the page's first lines (0 to 1)."""
+    t = _norm(title)
+    if not t:
+        return 1.0
+    head = _norm(" ".join(page_text.splitlines()[:25]))
+    if t in head:
+        return 1.0
+    n = len(t)
+    best = 0.0
+    for i in range(0, max(1, len(head) - n + 1), 3):
+        best = max(best, SequenceMatcher(None, t, head[i:i + n]).ratio())
+    return best
+
+
+def number_on_page(num: str, page_text: str) -> bool:
+    lines = [l for l in page_text.splitlines() if l.strip()]
+    edge = " ".join(lines[:3] + lines[-3:]).lower()
+    return re.search(rf"(?<![0-9a-z]){re.escape(num.lower())}(?![0-9a-z])", edge) is not None
+
+
+def check_survey(s: dict, pdf_pages: int, page_texts: list[str] | None = None,
+                 existing_ids: set[str] | None = None) -> Report:
+    r = Report()
+    if not isinstance(s, dict):
+        r.errors.append("survey.yml is not a mapping")
+        return r
+    if s.get("pdf_pages") != pdf_pages:
+        r.errors.append(f"pdf_pages is {s.get('pdf_pages')}, the scan has {pdf_pages}")
+
+    page_map = s.get("page_map") or []
+    covered: dict[int, int] = {}
+    for i, seg in enumerate(page_map):
+        try:
+            a, b = int(seg["pdf_first"]), int(seg["pdf_last"])
+            style = seg.get("style", "arabic")
+            first = str(seg["printed_first"])
+        except (KeyError, TypeError, ValueError):
+            r.errors.append(f"page_map[{i}] needs pdf_first, pdf_last, printed_first")
+            continue
+        if style not in ("arabic", "roman", "none"):
+            r.errors.append(f"page_map[{i}]: style {style!r}")
+        if style == "arabic" and not first.isdigit():
+            r.errors.append(f"page_map[{i}]: printed_first {first!r} is not arabic")
+        if style == "roman" and not re.fullmatch(r"[ivxlcdm]+", first, re.I):
+            r.errors.append(f"page_map[{i}]: printed_first {first!r} is not roman")
+        if not (1 <= a <= b <= pdf_pages):
+            r.errors.append(f"page_map[{i}]: {a}-{b} is outside 1-{pdf_pages}")
+        for p in range(a, b + 1):
+            if p in covered:
+                r.errors.append(f"page_map: PDF page {p} is in two segments")
+                break
+            covered[p] = i
+    if not page_map:
+        r.errors.append("page_map is empty")
+
+    contents = s.get("contents") or []
+    if not contents:
+        r.errors.append("contents is empty")
+    seen: set[str] = set()
+    spans: list[tuple[int, int, str, str]] = []
+    for i, e in enumerate(contents):
+        eid = str(e.get("id", ""))
+        where = f"contents[{i}] ({eid or 'no id'})"
+        if not ID.match(eid):
+            r.errors.append(f"{where}: id must be lowercase words and digits joined by hyphens")
+        if eid in seen:
+            r.errors.append(f"{where}: id used twice")
+        seen.add(eid)
+        if e.get("kind") not in KINDS:
+            r.errors.append(f"{where}: kind {e.get('kind')!r}")
+        if not str(e.get("title", "")).strip():
+            r.errors.append(f"{where}: no title")
+        if e.get("kind") == "article" and not e.get("authors"):
+            r.warnings.append(f"{where}: an article with no authors")
+        pr = parse_range(e.get("pdf_pages", ""))
+        if not pr or not pr[0].isdigit() or not pr[1].isdigit():
+            r.errors.append(f"{where}: pdf_pages {e.get('pdf_pages')!r} is not a range of PDF pages")
+            continue
+        a, b = int(pr[0]), int(pr[1])
+        if not (1 <= a <= b <= pdf_pages):
+            r.errors.append(f"{where}: pdf_pages {a}-{b} is outside 1-{pdf_pages}")
+            continue
+        spans.append((a, b, eid, e.get("kind")))
+        printed = parse_range(e.get("pages", ""))
+        if printed is None:
+            r.warnings.append(f"{where}: no printed page range")
+        elif page_map:
+            got_a, got_b = printed_number(page_map, a), printed_number(page_map, b)
+            if got_a is not None and got_a.lower() != printed[0].lower():
+                r.errors.append(f"{where}: starts on PDF page {a}, which the page map numbers {got_a}, "
+                                f"but pages says {printed[0]}")
+            if got_b is not None and got_b.lower() != printed[1].lower():
+                r.errors.append(f"{where}: ends on PDF page {b}, which the page map numbers {got_b}, "
+                                f"but pages says {printed[1]}")
+        if page_texts and a <= len(page_texts):
+            score = title_on_page(str(e.get("title", "")), page_texts[a - 1])
+            if score < 0.7:
+                r.warnings.append(f"{where}: its title is not found near the top of PDF page {a} "
+                                  f"in the OCR text (match {score:.2f}); check the start page")
+
+    # Entries other than parts follow one another; a shared boundary page is allowed.
+    flat = sorted((sp for sp in spans if sp[3] != "part"), key=lambda sp: sp[0])
+    for prev, cur in zip(flat, flat[1:]):
+        if cur[0] < prev[1]:
+            r.errors.append(f"{cur[2]} (PDF {cur[0]}-{cur[1]}) overlaps {prev[2]} (PDF {prev[0]}-{prev[1]})")
+        elif cur[0] > prev[1] + 1:
+            r.warnings.append(f"PDF pages {prev[1] + 1}-{cur[0] - 1} between {prev[2]} and {cur[2]} "
+                              f"belong to no entry")
+    if spans and [sp[2] for sp in spans] != [sp[2] for sp in sorted(spans, key=lambda sp: (sp[0], sp[3] != 'part'))]:
+        r.warnings.append("contents are not in page order")
+
+    if existing_ids:
+        missing = sorted(existing_ids - seen)
+        if missing:
+            r.warnings.append(f"entries already in the catalog but not in the survey: {', '.join(missing)}")
+
+    # Spot check the page map against the numbers printed on the pages.
+    if page_texts and page_map:
+        tried = hit = 0
+        misses: list[int] = []
+        for p in range(1, min(pdf_pages, len(page_texts)) + 1):
+            num = printed_number(page_map, p)
+            if num is None:
+                continue
+            tried += 1
+            if number_on_page(num, page_texts[p - 1]):
+                hit += 1
+            else:
+                misses.append(p)
+        r.facts["page_numbers_found"] = f"{hit} of {tried}"
+        # Page numbers are often missing on chapter openings and OCR misreads some, so
+        # only a low rate means the map is wrong.
+        if tried and hit / tried < 0.6:
+            r.errors.append(f"the page map's numbers were found on only {hit} of {tried} pages; "
+                            f"the map is probably off")
+        elif misses:
+            r.facts["page_numbers_not_found"] = misses[:40]
+
+    for f in s.get("figures") or []:
+        if not (isinstance(f, dict) and isinstance(f.get("pdf_page"), int) and 1 <= f["pdf_page"] <= pdf_pages):
+            r.errors.append(f"figure {f!r} needs a pdf_page within the scan")
+    r.facts["entries"] = len(contents)
+    r.facts["figures"] = len(s.get("figures") or [])
+    r.facts["uncertain"] = len(s.get("uncertain") or [])
+    return r
+
+
+def ocr_quality(report_md: str) -> dict:
+    """Per-page mean confidences from the skill's OCR report, and a verdict."""
+    rows = re.findall(r"^\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*$", report_md, re.M)
+    pages = [(int(p), int(w), int(c)) for p, w, c, _ in rows]
+    text_pages = [c for _, w, c in pages if w >= 40]
+    if not text_pages:
+        return {"pages": len(pages), "median_confidence": None, "weak_pages": []}
+    text_pages.sort()
+    median = text_pages[len(text_pages) // 2]
+    weak = [p for p, w, c in pages if w >= 40 and c < 60]
+    return {"pages": len(pages), "median_confidence": median, "weak_pages": weak}

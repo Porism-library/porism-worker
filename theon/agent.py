@@ -1,0 +1,119 @@
+"""Running one agent phase with Claude Code, locked down.
+
+What the agent can do is decided here, not by the volunteer's own Claude Code settings:
+  - it works in the job's folder, and may read the skill's folder;
+  - it may write only the files the job names;
+  - the only command it may run is the skill's pdftool.py (to zoom into a page), inside
+    Claude Code's Bash sandbox, which may not fall back to running unsandboxed;
+  - no web tools and no MCP servers; the scan is already on disk;
+  - the GitHub login stays outside: GitHub tokens are removed from its environment, and
+    the worker, not the agent, does every push and comment.
+This is the v1 lockdown.  Running the agent phase inside a container (as Tau Ceti's
+--bubble does) is the next step; see README.
+"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+SECRET_ENV = ("GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN",
+              "GIT_ASKPASS", "SSH_AUTH_SOCK")
+
+
+@dataclass
+class AgentResult:
+    ok: bool
+    text: str
+    cost_usd: float | None
+    usage: dict
+    turns: int | None
+    seconds: float
+    log: Path
+    session_id: str | None
+    model: str | None = None
+    claude_version: str | None = None
+
+
+def settings(workdir: Path, readable: list[Path], writable: list[str], commands: list[str]) -> dict:
+    allow = ["Read(./**)", "Glob", "Grep"]
+    allow += [f"Read({p}/**)" for p in readable]
+    allow += [f"Edit(./{w})" for w in writable]          # Edit rules cover Write too
+    allow += [f"Bash({c} *)" for c in commands]
+    return {
+        "permissions": {
+            "defaultMode": "dontAsk",
+            "allow": allow,
+            "deny": ["WebFetch", "WebSearch", "Read(~/.ssh/**)", "Read(~/.config/gh/**)",
+                     "Read(~/.aws/**)", "Read(~/.gnupg/**)", "Read(~/.netrc)"],
+            "denyInsteadOfPrompting": True,
+            "disableBypassPermissionsMode": "disable",
+        },
+        "sandbox": {
+            "enabled": True,
+            "failIfUnavailable": True,
+            "allowUnsandboxedCommands": False,
+            "autoAllowBashIfSandboxed": False,
+            "network": {"allowedDomains": [], "strictAllowlist": True},
+        },
+        "disableAllHooks": True,
+        "enableAllProjectMcpServers": False,
+    }
+
+
+def run(prompt: str, workdir: Path, log: Path, *, readable: list[Path], writable: list[str],
+        commands: list[str], model: str | None = None, max_usd: float | None = None,
+        claude: str | None = None) -> AgentResult:
+    claude = claude or os.environ.get("THEON_CLAUDE", "claude")
+    # No GitHub credentials, and no trace of an enclosing Claude Code session (when theon
+    # itself is run from one), so the agent starts as a fresh session of its own.
+    env = {k: v for k, v in os.environ.items()
+           if k not in SECRET_ENV and k not in ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ID")}
+    cmd = [claude, "-p", prompt,
+           "--output-format", "stream-json", "--verbose",
+           "--permission-mode", "dontAsk",
+           "--setting-sources", "project,local",
+           "--settings", json.dumps(settings(workdir, readable, writable, commands)),
+           "--strict-mcp-config", "--mcp-config", json.dumps({"mcpServers": {}}),
+           "--disallowedTools", "WebFetch", "WebSearch", "Task", "Agent",
+           ]
+    for p in readable:
+        cmd += ["--add-dir", str(p)]
+    if model:
+        cmd += ["--model", model]
+    if max_usd:
+        cmd += ["--max-budget-usd", str(max_usd)]
+    log.parent.mkdir(parents=True, exist_ok=True)
+    start = time.monotonic()
+    final: dict = {}
+    init: dict = {}
+    with open(log, "w") as out:
+        proc = subprocess.Popen(cmd, cwd=workdir, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                text=True, bufsize=1)
+        assert proc.stdout
+        for line in proc.stdout:
+            out.write(line)
+            try:
+                ev = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if ev.get("type") == "result":
+                final = ev
+            elif ev.get("type") == "system" and ev.get("subtype") == "init":
+                init = ev
+        proc.wait()
+    return AgentResult(
+        ok=proc.returncode == 0 and not final.get("is_error", True),
+        text=str(final.get("result", "")),
+        cost_usd=final.get("total_cost_usd"),
+        usage=final.get("usage") or {},
+        turns=final.get("num_turns"),
+        seconds=round(time.monotonic() - start, 1),
+        log=log,
+        session_id=final.get("session_id"),
+        model=init.get("model"),
+        claude_version=init.get("claude_code_version"),
+    )

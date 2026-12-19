@@ -1,0 +1,225 @@
+"""The survey job: once per volume.
+
+Fetch the scan, OCR it with the skill, gate on scan quality, have the agent find the
+volume's entries and page map, check what it wrote, and propose the result to the catalog
+as a pull request that marks the survey done and lists each entry (which is what makes
+the catalog queue one job per entry once it is merged).  The full survey (page map,
+notation sheet, figures, doubts) goes beside it in surveys/<book>.yml, where the entry
+jobs read it.
+"""
+from __future__ import annotations
+
+import dataclasses
+import datetime as dt
+import json
+import shutil
+from dataclasses import dataclass, field
+from importlib import resources
+from pathlib import Path
+
+from theon import __version__, agent, catalog, skill
+from theon.catalog import Job
+from theon.checks import Report, check_survey, ocr_quality
+from theon.config import TESSERACT_LANG, Config
+from theon.record import dumps, merge_contents, record_scan, yaml
+from theon.sources import fetch
+
+# Tentative, to be tuned on more books: the median OCR confidence of a scan's text pages
+# below which the scan is turned back for a better copy.  The ten test books scored 77-91.
+MIN_MEDIAN_CONFIDENCE = 70
+
+
+@dataclass
+class Outcome:
+    ok: bool
+    message: str
+    pr: str | None = None
+    report: Report | None = None
+    files: dict[str, str] = field(default_factory=dict)
+
+
+def _now() -> str:
+    return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def prompt_text() -> str:
+    return resources.files("theon").joinpath("prompts/survey.md").read_text()
+
+
+def prepare(cfg: Config, job: Job, pdf: Path, model_label: str) -> Path:
+    project = cfg.work / job.slug / "project"
+    if not (project / "transcription" / "original.pdf").exists():
+        if project.exists():
+            shutil.rmtree(project)              # a half-made project from an interrupted run
+        lang = TESSERACT_LANG.get(job.language, "eng")
+        skill.new_transcription(cfg, pdf, project, model_label, lang)
+    return project
+
+
+def page_texts(project: Path) -> list[str]:
+    return (project / "transcription" / "original.txt").read_text(errors="replace").split("\f")
+
+
+def pdf_page_count(project: Path) -> int:
+    return len(list((project / "transcription" / "pages").glob("page-*.png")))
+
+
+def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = False,
+        max_usd: float | None = None, log=print) -> Outcome:
+    if job.kind != "survey":
+        return Outcome(False, f"{job.job_id} is a {job.kind} job, not a survey")
+    if not job.rights_basis:
+        return Outcome(False, f"{job.book_id} has no rights basis in the catalog; not taking it")
+    if job.scan is None:
+        return Outcome(False, f"{job.book_id} lists no scan")
+
+    log(f"scan: {job.scan.provider} {job.scan.provider_id}")
+    pdf = fetch.get(cfg, job.scan)
+    scan = fetch.scan_info(cfg, job.scan)
+    log(f"scan in cache: {pdf} ({scan['bytes'] // 1024} KB)")
+
+    skill.ensure(cfg, update_pretext=False)
+    project = prepare(cfg, job, pdf, model or "claude-code-default")
+    n = pdf_page_count(project)
+    texts = page_texts(project)
+    log(f"project: {project} ({n} pages)")
+
+    report_md = project / "transcription" / "original-ocr-report.md"
+    quality = ocr_quality(report_md.read_text()) if report_md.exists() else {"median_confidence": None}
+    med = quality.get("median_confidence")
+    log(f"OCR: median page confidence {med}, weak pages {quality.get('weak_pages')}")
+    if med is not None and med < MIN_MEDIAN_CONFIDENCE:
+        return Outcome(False, f"scan rejected: median OCR confidence {med} is below {MIN_MEDIAN_CONFIDENCE}; "
+                              f"a better copy is needed (weak pages: {quality.get('weak_pages')})")
+
+    t = project / "transcription"
+    (t / "catalog-record.yml").write_text(dumps(job.record))
+    py = skill.python(cfg)
+    zoom = f"{py} {cfg.skill}/scripts/pdftool.py zoom"
+    (t / "job.yml").write_text(dumps({"job_id": job.job_id, "book_id": job.book_id, "title": job.title,
+                                      "language": job.language, "pdf_pages": n, "zoom_command": zoom}))
+    (t / "zoom").mkdir(exist_ok=True)
+    out = t / "survey.yml"
+
+    existing_ids = {str(e["id"]) for e in (job.record.get("contents") or [])}
+    report: Report | None = None
+    survey: dict | None = None
+    instructions = prompt_text()
+    runs_file = cfg.work / job.slug / "agent-runs.json"
+    results: list[dict] = json.loads(runs_file.read_text()) if runs_file.exists() else []
+    attempts: tuple[int, ...] = (1, 2)
+    if out.exists() and results:
+        # A survey from an earlier run (a dry run, or one stopped before submitting): use it
+        # if it still passes the checks, rather than spending the agent's time again.
+        survey = yaml().load(out.read_text())
+        report = check_survey(survey, n, texts, existing_ids)
+        if report.ok:
+            log("using the survey from an earlier run, which passes the checks")
+            attempts = ()
+    for attempt in attempts:
+        if attempt == 2:
+            assert report is not None
+            instructions = (prompt_text() + "\n\n## Your first survey.yml failed these checks\n\n"
+                            + "\n".join(f"- {e}" for e in report.errors)
+                            + "\n\nOpen the page images again, correct transcription/survey.yml, and keep "
+                              "everything else the same.")
+        logfile = cfg.logs / f"{_now().replace(':', '')}-{job.slug}-survey-{attempt}.jsonl"
+        log(f"agent: attempt {attempt}, log {logfile}")
+        res = agent.run(instructions, project, logfile,
+                        readable=[cfg.skill], writable=["transcription/survey.yml", "transcription/zoom/**"],
+                        commands=[zoom], model=model, max_usd=max_usd)
+        results.append({**dataclasses.asdict(res), "log": str(res.log), "finished": _now()})
+        runs_file.write_text(json.dumps(results, indent=2))
+        log(f"agent: ok={res.ok} turns={res.turns} {res.seconds}s cost=${res.cost_usd}")
+        if not out.exists():
+            report = Report(errors=["the agent wrote no transcription/survey.yml"])
+            if not res.ok:
+                break
+            continue
+        survey = yaml().load(out.read_text())
+        report = check_survey(survey, n, texts, existing_ids)
+        if report.ok:
+            break
+    assert report is not None
+    if not report.ok or survey is None:
+        return Outcome(False, "survey failed its checks:\n" + "\n".join(f"- {e}" for e in report.errors),
+                       report=report)
+
+    # The catalog record, updated, and the survey with where it came from.
+    record = yaml().load(dumps(job.record))
+    notes = merge_contents(record, survey, job.issue)
+    record_scan(record, job.scan.provider, job.scan.provider_id, scan["sha256"], n)
+    last = results[-1]
+    spent = [r.get("cost_usd") for r in results if r.get("cost_usd") is not None]
+    provenance = {
+        "book_id": job.book_id,
+        "surveyed": _now(),
+        "made_with": {"worker": f"porism-worker {__version__}", "skill": f"pdf-to-pretext {skill.commit(cfg)}",
+                      "agent": f"Claude Code {last.get('claude_version') or ''}".strip(),
+                      "model": last.get("model"), "agent_runs": len(results),
+                      "cost_usd": round(sum(spent), 2) if spent else None,
+                      "minutes": round(sum(r.get("seconds") or 0 for r in results) / 60, 1)},
+        "scan": {"provider": job.scan.provider, "provider_id": job.scan.provider_id, "file": scan["file"],
+                 "sha256": scan["sha256"], "bytes": scan["bytes"], "url": scan.get("url")},
+        "ocr": quality,
+        "checks": {"facts": report.facts, "warnings": report.warnings},
+    }
+    full = {**provenance, **{k: v for k, v in survey.items() if k not in ("book_id",)}}
+    files = {f"books/{job.book_id}.yml": dumps(record), f"surveys/{job.book_id}.yml": dumps(full)}
+    (cfg.work / job.slug / "result").mkdir(exist_ok=True)
+    for rel, text in files.items():
+        p = cfg.work / job.slug / "result" / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text)
+
+    summary = summary_md(job, survey, report, notes, provenance)
+    if dry_run:
+        (cfg.work / job.slug / "result" / "PR.md").write_text(summary)
+        return Outcome(True, f"dry run: result in {cfg.work / job.slug / 'result'}", report=report, files=files)
+
+    from theon import submit
+    pr = submit.open_pr(cfg, catalog_repo(cfg), f"survey/{job.book_id}", files,
+                        title=f"Survey: {job.title}", body=summary,
+                        message=f"Survey {job.book_id}")
+    return Outcome(True, f"opened {pr}", pr=pr, report=report, files=files)
+
+
+def catalog_repo(cfg: Config) -> str:
+    return cfg.catalog
+
+
+def summary_md(job: Job, survey: dict, report: Report, notes: list[str], prov: dict) -> str:
+    rows = "\n".join(f"| `{e['id']}` | {e.get('number', '')} | {e['title']} | {e.get('pages', '')} | {e['pdf_pages']} |"
+                     for e in survey["contents"])
+    def bullets(items):
+        return "\n".join(f"- {i}" for i in items) if items else "- none"
+    unsure = [f"PDF page {u.get('pdf_page')}: {u.get('what')}" for u in survey.get("uncertain") or []]
+    problems = [f"PDF page {u.get('pdf_page')}: {u.get('problem')}" for u in survey.get("scan_problems") or []]
+    m = prov["made_with"]
+    return f"""Survey of *{job.title}* for job #{job.issue} (`{job.job_id}`).
+
+{survey.get('summary', '').strip()}
+
+| id | number | title | printed pages | PDF pages |
+| --- | --- | --- | --- | --- |
+{rows}
+
+Merging this marks the survey done, so the catalog queues one job for each `wanted` entry.
+The page map, notation sheet and figure list are in `surveys/{job.book_id}.yml`.
+
+**Checks.** Page numbers found on the pages where the map puts them: {report.facts.get('page_numbers_found', 'n/a')}. Median OCR confidence: {prov['ocr'].get('median_confidence')}.
+
+Warnings, to look at first:
+{bullets(report.warnings)}
+
+Where the agent was unsure:
+{bullets(unsure)}
+
+Scan problems:
+{bullets(problems)}
+
+Differences from what the record already said (the record's values were kept):
+{bullets(notes)}
+
+Made by {m['worker']} with {m['skill']}, {m['agent']} ({m['model']}), {m['agent_runs']} agent run(s), {m['minutes']} min. Scan: {prov['scan']['provider']} `{prov['scan']['provider_id']}`, sha256 `{prov['scan']['sha256'][:16]}…`.
+"""
