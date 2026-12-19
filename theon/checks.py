@@ -225,14 +225,25 @@ def check_survey(s: dict, pdf_pages: int, page_texts: list[str] | None = None,
         # Page numbers are often missing on chapter openings and OCR misreads some, so
         # only a low rate means the map is wrong.
         if tried and hit / tried < 0.6:
-            best = max(((sh, *score(sh)[:2]) for sh in (-3, -2, -1, 1, 2, 3)), key=lambda t: t[2] / max(t[1], 1))
-            hint = ""
-            if best[1] and best[2] / best[1] > max(0.6, 1.5 * hit / tried):
-                hint = (f" Shifted by {best[0]:+d} PDF page(s) they match on {best[2]} of {best[1]}: "
-                        f"the map is probably off by {best[0]:+d}.")
-            r.errors.append(f"the page map's numbers were found on only {hit} of {tried} pages; "
-                            f"the map is probably off.{hint} Pages where the number was not found: "
-                            f"{', '.join(map(str, misses[:25]))}{' ...' if len(misses) > 25 else ''}")
+            rate = hit / tried
+            best = max(((sh, *score(sh)[:2]) for sh in range(-10, 11) if sh),
+                       key=lambda t: t[2] / max(t[1], 1))
+            shifted = bool(best[1]) and best[2] / best[1] > max(0.6, 1.5 * rate)
+            listing = (f"Pages where the number was not found: {', '.join(map(str, misses[:25]))}"
+                       f"{' ...' if len(misses) > 25 else ''}")
+            if shifted:
+                r.errors.append(f"the page map's numbers were found on only {hit} of {tried} pages, but "
+                                f"shifted by {best[0]:+d} PDF page(s) on {best[2]} of {best[1]}: the map is "
+                                f"probably off by {best[0]:+d}. {listing}")
+            elif rate < 0.15:
+                r.errors.append(f"the page map's numbers were found on only {hit} of {tried} pages, and no "
+                                f"nearby shift does better; the map is probably wrong. {listing}")
+            else:
+                # Numbers in a typeface the OCR reads badly (old-style figures, "- 22 -"): too few
+                # are read to confirm the map, but no other map fits better either.
+                r.warnings.append(f"the page map's numbers were read on only {hit} of {tried} pages, and "
+                                  f"no shifted map fits better; check a few against the page images")
+                r.facts["page_numbers_not_found"] = misses[:40]
         elif misses:
             r.facts["page_numbers_not_found"] = misses[:40]
 
