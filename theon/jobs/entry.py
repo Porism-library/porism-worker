@@ -321,7 +321,7 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     pdf = fetch.get(cfg, job.scan)
     skill.ensure(cfg, update_pretext=False)
     scan_project = cfg.work / "books" / job.book_id / "scan"
-    survey_job.prepare(cfg, job, pdf, model or "claude-code-default", project=scan_project)
+    survey_job.prepare(cfg, job, pdf, model or f"{cfg.agent}-default", project=scan_project)
 
     # The working copy: the book at the base revision, plus the scan's files beside it.
     work = cfg.work / job.slug / "book"
@@ -402,13 +402,13 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
                         writable=[f"source/entries/{eid}.ptx", "source/main.ptx", f"assets/{eid}-*",
                                   f"transcription/entries/{eid}/**"],
                         commands=[scan_cmd, validate],
-                        model=model, max_usd=max_usd)
+                        model=model, max_usd=max_usd, backend=cfg.agent)
         if pacer is not None:
             from theon.pacer import readings_from_event
             pacer.record([r for e in res.rate_limit_events or [] for r in readings_from_event(e, e["observed_at"])])
         results.append({**dataclasses.asdict(res), "log": str(res.log), "finished": _now()})
         runs_file.write_text(json.dumps(results, indent=2))
-        log(f"agent: ok={res.ok} turns={res.turns} {res.seconds}s cost=${res.cost_usd}")
+        log(f"agent: ok={res.ok} turns={res.turns} {res.seconds}s " + (f"cost=${res.cost_usd}" if res.cost_usd is not None else f"tokens={res.usage}"))
         report = check()
         if report.ok or not res.ok:
             break
@@ -428,8 +428,8 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     spent = [r.get("cost_usd") for r in results if r.get("cost_usd") is not None]
     last_run = results[-1] if results else {}
     made = {"worker": f"porism-worker {__version__}", "skill": f"pdf-to-pretext {skill.commit(cfg)}",
-            "agent": f"Claude Code {last_run.get('claude_version') or ''}".strip(), "model": last_run.get("model"),
-            "agent_runs": len(results), "cost_usd": round(sum(spent), 2) if spent else None,
+            "agent": agent.label(last_run), "model": last_run.get("model"),
+            "agent_runs": len(results), "cost_usd": round(sum(spent), 2) if spent else None, "tokens": agent.tokens(results),
             "minutes": round(sum(r.get("seconds") or 0 for r in results) / 60, 1)}
     links = ScanLinks.for_scan(job.scan.provider, job.scan.provider_id, survey.get("pdf_pages"))
     body = summary_md(job, se, report, made, links, pages,

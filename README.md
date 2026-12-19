@@ -4,7 +4,7 @@ The volunteer worker for Porism, a library of public-domain mathematics converte
 [PreTeXt](https://pretextbook.org). It takes a job from the
 [catalog](https://github.com/porism-library/porism-catalog), does it with
 [pdf-to-pretext](https://github.com/porism-library/pdf-to-pretext) (branch `ocr-for-scans`)
-and the volunteer's own Claude Code login, and hands the result back as a pull request.
+and the volunteer's own Claude Code or Codex login, and hands the result back as a pull request.
 The command is `theon`.
 
 The plan is in the worker plan doc. The Tau Ceti worker is an analogy for it, not a
@@ -88,7 +88,7 @@ A scout job (`theon/jobs/scout.py`) proposes new volumes; it never adds them its
 
 ## Install and run
 
-Needs `git`, `gh` (logged in), Claude Code (logged in), Tesseract, and
+Needs `git`, `gh` (logged in), Claude Code or Codex (logged in), Tesseract, and
 [`uv`](https://docs.astral.sh/uv/). On macOS: `brew install gh tesseract tesseract-lang uv`
 (`tesseract-lang` adds every language besides English; without it the worker skips volumes in
 other languages, and `theon doctor` lists what is missing).
@@ -111,6 +111,30 @@ gives the job back with `/release`. Work done so far stays in the job's folder.
 If a job fails with an error, the worker gives it back with `/release` and the error, does not
 take it again in this run, and goes on to the next job. Three errors in a row stop the loop, since
 then the trouble is usually this machine.
+
+## Claude Code or Codex
+
+The worker runs Claude Code unless told otherwise: `theon work --agent codex` (or
+`THEON_AGENT=codex`) runs Codex instead, with the volunteer's ChatGPT plan. Install it with
+`npm i -g @openai/codex` or `brew install codex`, log in with `codex login`, and check with
+`theon doctor --agent codex`. Choose a strong model with `--model`: in the trials on Hardy's
+chapter II a light model misread look-alike relation signs (≻ as >, ≼ as ≺) that a strong
+one read correctly. The volunteer's own Codex settings are ignored, so the default is
+Codex's own default model.
+
+What differs with Codex:
+
+- **Permissions.** Codex's sandbox limits writing to the job's folder and cuts off the
+  network, but it cannot hold the agent to named files and commands as Claude Code's rules
+  do, and it lets the agent read files elsewhere on the machine. So the worker snapshots the
+  job's folder before each run and fails the run if any file outside the job's list changed;
+  the job's own checks still apply. The container sandbox (see Safety) matters more here.
+- **Usage.** Read from `codex app-server` (`account/rateLimits/read`), whose two windows
+  (five hours and a week) the pacer treats like Claude's.
+- **Cost.** Codex reports tokens, not dollars, and has no budget cap, so `--max-usd` does
+  nothing; the job records and pull requests carry the tokens instead.
+- **Prompts.** The same prompts, with a preamble saying how Codex opens images and that it
+  should work to the end without stopping to ask.
 
 ## Usage limits
 
