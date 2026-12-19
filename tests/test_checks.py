@@ -102,3 +102,16 @@ def test_real_scan_hardy():
     for e in s["contents"]:
         e.pop("pages")
     assert any("probably off" in e for e in check_survey(s, 84, texts).errors)
+
+
+def test_inferred_front_matter_numbers():
+    pm = [{"pdf_first": 1, "pdf_last": 4, "printed_first": "i", "style": "roman", "inferred": True},
+          {"pdf_first": 5, "pdf_last": 12, "printed_first": "1", "style": "arabic"}]
+    assert printed_number(pm, 3) == "[iii]"
+    s = survey(page_map=pm)
+    s["contents"].insert(0, {"id": "preface", "kind": "front-matter", "title": "Preface",
+                             "pages": "[iii]-[iv]", "pdf_pages": "3-4"})
+    r = check_survey(s, 12, texts())
+    assert r.ok, r.errors
+    s["contents"][0]["pages"] = "iii-iv"          # unbracketed, but the map says inferred
+    assert not check_survey(s, 12).ok
