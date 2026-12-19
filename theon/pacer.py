@@ -168,9 +168,23 @@ def readings_from_event(ev: dict, observed: float) -> list[Reading]:
     out: list[Reading] = []
     info = ev.get("rate_limit_info") if ev.get("type") == "rate_limit_event" else None
     if isinstance(info, dict):
-        w = KIND_TO_WINDOW.get(str(info.get("rate_limit_type")))
-        if w and info.get("utilization") is not None and info.get("resets_at"):
-            out.append(Reading(w, 100.0 * float(info["utilization"]), float(info["resets_at"]), observed))
+        # The CLI writes camelCase (resetsAt, rateLimitType, unifiedWindows); the SDK's
+        # documented model is snake_case.  Read both.  unifiedWindows, when present, gives
+        # every window at once.
+        windows = info.get("unifiedWindows") or info.get("unified_windows")
+        if isinstance(windows, dict):
+            for name, wi in windows.items():
+                w = KIND_TO_WINDOW.get(name)
+                util = (wi or {}).get("utilization")
+                reset = (wi or {}).get("resetsAt", (wi or {}).get("resets_at"))
+                if w and util is not None and reset:
+                    out.append(Reading(w, 100.0 * float(util), float(reset), observed))
+        else:
+            w = KIND_TO_WINDOW.get(str(info.get("rateLimitType", info.get("rate_limit_type"))))
+            util = info.get("utilization")
+            reset = info.get("resetsAt", info.get("resets_at"))
+            if w and util is not None and reset:
+                out.append(Reading(w, 100.0 * float(util), float(reset), observed))
     report = ev.get("usage_report")
     if report is None and isinstance(ev.get("message"), dict):
         report = ev["message"].get("usage_report")
