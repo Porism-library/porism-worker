@@ -82,3 +82,15 @@ def test_skill_error_carries_tesseract_message(tmp_path, monkeypatch):
     msg = str(e.value)
     assert msg.startswith("Tesseract fails in `lat`: Could not initialize tesseract.")
     assert "Failed loading language 'lat'" in msg and "reading it with Tesseract" in msg
+
+
+def test_pick_follows_priority_across_kinds(only_english, tmp_path, monkeypatch):
+    monkeypatch.setenv("THEON_STATE", str(tmp_path))
+    from theon.catalog import Job
+    entry = job(1)                                                 # an unranked book: priority 0
+    cited_scout = Job(job_id="scout/c", kind="scout", issue=64, book_id="", title="cited", language="",
+                      rights_basis=None, scan=None, items=["c"], priority=1)
+    plain_scout = Job(job_id="scout/p", kind="scout", issue=28, book_id="", title="plain", language="",
+                      rights_basis=None, scan=None, items=["p"], priority=-1)
+    assert loop.pick(Config(), [plain_scout, entry, cited_scout], dry_run=True).job_id == "scout/c"
+    assert loop.pick(Config(), [plain_scout, entry], dry_run=True).job_id == "book1/survey"
