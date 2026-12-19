@@ -352,8 +352,9 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
 
     # What goes into the pull request: the entry, added macros, figures, working papers.
     files: dict[str, str | bytes] = {f"source/entries/{eid}.ptx": entry_path.read_text()}
-    for p in sorted((work / "assets").glob(f"{eid}-*")):
-        files[f"assets/{p.name}"] = p.read_bytes()
+    for p in sorted((work / "assets").glob(f"{eid}-figure-*")):
+        if p.suffix.lower() in (".pdf", ".svg", ".png", ".jpg"):     # crops of the public-domain scan
+            files[f"assets/{p.name}"] = p.read_bytes()
     for name in ("manifest.md", "notes.md"):
         if (jobdir / name).exists():
             files[f"transcription/entries/{eid}/{name}"] = (jobdir / name).read_text()

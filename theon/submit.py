@@ -47,6 +47,7 @@ def open_pr(cfg: Config, repo: str, branch: str, files, title: str, body: str, m
     """`files`: {path: text or bytes}, or a function given the clone (at the base branch's
     head) that returns them, for changes that must be made against the latest base."""
     d, base = checkout(cfg, repo)
+    _git(d, "reset", "-q", "--hard")           # this clone is the worker's own: drop any half-made commit
     _git(d, "checkout", "-q", "-B", branch, f"origin/{base}")
     if callable(files):
         files = files(d)
@@ -57,7 +58,7 @@ def open_pr(cfg: Config, repo: str, branch: str, files, title: str, body: str, m
             p.write_bytes(content)
         else:
             p.write_text(content)
-        _git(d, "add", rel)
+        _git(d, "add", "--force", rel)       # named on purpose, even where a .gitignore pattern matches
     _git(d, *_identity(d), "commit", "-q", "-m", message)
 
     me = gh.login()
