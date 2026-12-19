@@ -117,7 +117,8 @@ then the trouble is usually this machine.
 The worker runs Claude Code unless told otherwise: `theon work --agent codex` (or
 `THEON_AGENT=codex`) runs Codex instead, with the volunteer's ChatGPT plan. Install it with
 `npm i -g @openai/codex` or `brew install codex`, log in with `codex login`, and check with
-`theon doctor --agent codex`. Choose a strong model with `--model`: in the trials on Hardy's
+`theon doctor --agent codex`. Without a `codex` on PATH the worker uses the copy inside the
+Codex or ChatGPT app on macOS, if there is one; `THEON_CODEX` names another. Choose a strong model with `--model`: in the trials on Hardy's
 chapter II a light model misread look-alike relation signs (≻ as >, ≼ as ≺) that a strong
 one read correctly. The volunteer's own Codex settings are ignored, so the default is
 Codex's own default model.
@@ -133,8 +134,9 @@ What differs with Codex:
   (five hours and a week) the pacer treats like Claude's.
 - **Cost.** Codex reports tokens, not dollars, and has no budget cap, so `--max-usd` does
   nothing; the job records and pull requests carry the tokens instead.
-- **Prompts.** The same prompts, with a preamble saying how Codex opens images and that it
-  should work to the end without stopping to ask.
+- **Prompts.** The same prompts, with a preamble for Codex: it has no file-reading tool, so
+  it may read files with plain read-only commands (`cat`, `sed -n`, `rg`) besides `./scan`;
+  it opens images with `view_image`; and it works to the end without stopping to ask.
 
 ## Usage limits
 
