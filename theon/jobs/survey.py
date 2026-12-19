@@ -17,16 +17,17 @@ from dataclasses import dataclass, field
 from importlib import resources
 from pathlib import Path
 
-from theon import __version__, agent, catalog, skill
+from theon import __version__, agent, skill
 from theon.catalog import Job
 from theon.checks import Report, check_survey, ocr_quality
 from theon.config import TESSERACT_LANG, Config
 from theon.record import dumps, merge_contents, record_scan, yaml
 from theon.sources import fetch
 
-# Tentative, to be tuned on more books: the median OCR confidence of a scan's text pages
-# below which the scan is turned back for a better copy.  The ten test books scored 77-91.
-MIN_MEDIAN_CONFIDENCE = 70
+# Tentative, to be tuned on more books: the median OCR confidence of prose words (see
+# checks.ocr_quality) below which a scan is turned back for a better copy.  Hardy reads at
+# 94, the Peirce integral table (mostly formulas, a good scan) at 89.
+MIN_PROSE_CONFIDENCE = 80
 
 
 @dataclass
@@ -65,7 +66,7 @@ def pdf_page_count(project: Path) -> int:
 
 
 def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = False,
-        max_usd: float | None = None, log=print) -> Outcome:
+        max_usd: float | None = None, log=print, pacer=None) -> Outcome:
     if job.kind != "survey":
         return Outcome(False, f"{job.job_id} is a {job.kind} job, not a survey")
     if not job.rights_basis:
@@ -84,13 +85,15 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     texts = page_texts(project)
     log(f"project: {project} ({n} pages)")
 
-    report_md = project / "transcription" / "original-ocr-report.md"
-    quality = ocr_quality(report_md.read_text()) if report_md.exists() else {"median_confidence": None}
-    med = quality.get("median_confidence")
-    log(f"OCR: median page confidence {med}, weak pages {quality.get('weak_pages')}")
-    if med is not None and med < MIN_MEDIAN_CONFIDENCE:
-        return Outcome(False, f"scan rejected: median OCR confidence {med} is below {MIN_MEDIAN_CONFIDENCE}; "
-                              f"a better copy is needed (weak pages: {quality.get('weak_pages')})")
+    tsv = project / "transcription" / "original-ocr.tsv"
+    quality = ocr_quality(tsv.read_text(errors="replace")) if tsv.exists() else {"note": "not a scan; no OCR"}
+    med = quality.get("median_prose_confidence")
+    log(f"OCR: median prose confidence {med} over {quality.get('prose_pages')} pages; "
+        f"weak pages {quality.get('weak_pages')}{'; ' + quality['note'] if quality.get('note') else ''}")
+    if med is not None and med < MIN_PROSE_CONFIDENCE:
+        return Outcome(False, f"scan rejected: the median OCR confidence of its prose is {med}, below "
+                              f"{MIN_PROSE_CONFIDENCE}; a better copy is needed (weakest pages: "
+                              f"{quality.get('weak_pages')[:20]})")
 
     t = project / "transcription"
     (t / "catalog-record.yml").write_text(dumps(job.record))
@@ -128,6 +131,9 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         res = agent.run(instructions, project, logfile,
                         readable=[cfg.skill], writable=["transcription/survey.yml", "transcription/zoom/**"],
                         commands=[zoom], model=model, max_usd=max_usd)
+        if pacer is not None:
+            from theon.pacer import readings_from_event
+            pacer.record([r for e in res.rate_limit_events or [] for r in readings_from_event(e, e["observed_at"])])
         results.append({**dataclasses.asdict(res), "log": str(res.log), "finished": _now()})
         runs_file.write_text(json.dumps(results, indent=2))
         log(f"agent: ok={res.ok} turns={res.turns} {res.seconds}s cost=${res.cost_usd}")
@@ -207,7 +213,7 @@ def summary_md(job: Job, survey: dict, report: Report, notes: list[str], prov: d
 Merging this marks the survey done, so the catalog queues one job for each `wanted` entry.
 The page map, notation sheet and figure list are in `surveys/{job.book_id}.yml`.
 
-**Checks.** Page numbers found on the pages where the map puts them: {report.facts.get('page_numbers_found', 'n/a')}. Median OCR confidence: {prov['ocr'].get('median_confidence')}.
+**Checks.** Page numbers found on the pages where the map puts them: {report.facts.get('page_numbers_found', 'n/a')}. Median OCR confidence of the prose: {prov['ocr'].get('median_prose_confidence')}.
 
 Warnings, to look at first:
 {bullets(report.warnings)}

@@ -36,6 +36,7 @@ class AgentResult:
     session_id: str | None
     model: str | None = None
     claude_version: str | None = None
+    rate_limit_events: list | None = None
 
 
 def settings(workdir: Path, readable: list[Path], writable: list[str], commands: list[str]) -> dict:
@@ -90,21 +91,34 @@ def run(prompt: str, workdir: Path, log: Path, *, readable: list[Path], writable
     start = time.monotonic()
     final: dict = {}
     init: dict = {}
+    rate_events: list[dict] = []
     with open(log, "w") as out:
+        # Its own session, so a Ctrl-C at the terminal reaches the worker, which decides
+        # (first Ctrl-C: let the step finish; second: stop now), and not the agent directly.
         proc = subprocess.Popen(cmd, cwd=workdir, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                text=True, bufsize=1)
+                                text=True, bufsize=1, start_new_session=True)
         assert proc.stdout
-        for line in proc.stdout:
-            out.write(line)
+        try:
+            for line in proc.stdout:
+                out.write(line)
+                try:
+                    ev = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if ev.get("type") == "result":
+                    final = ev
+                elif ev.get("type") == "system" and ev.get("subtype") == "init":
+                    init = ev
+                elif ev.get("type") == "rate_limit_event":
+                    rate_events.append({**ev, "observed_at": time.time()})
+            proc.wait()
+        except KeyboardInterrupt:
+            proc.terminate()
             try:
-                ev = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            if ev.get("type") == "result":
-                final = ev
-            elif ev.get("type") == "system" and ev.get("subtype") == "init":
-                init = ev
-        proc.wait()
+                proc.wait(timeout=20)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+            raise
     return AgentResult(
         ok=proc.returncode == 0 and not final.get("is_error", True),
         text=str(final.get("result", "")),
@@ -116,4 +130,5 @@ def run(prompt: str, workdir: Path, log: Path, *, readable: list[Path], writable
         session_id=final.get("session_id"),
         model=init.get("model"),
         claude_version=init.get("claude_code_version"),
+        rate_limit_events=rate_events,
     )

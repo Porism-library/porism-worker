@@ -1,0 +1,203 @@
+"""Rounds: one job each, until stopped.
+
+A round takes the first step that has work, so unfinished business beats new work:
+  1. keep leases alive: /renew every job this worker holds once 6 hours have passed;
+  2. resume a job this worker holds but has not submitted;
+  3. new work, by kind in the worker plan's order (review, fix, entry, figures, survey),
+     for the kinds this version can do.
+Before starting a job, the pacer must agree that the volunteer's plan has room.
+
+Stopping: Ctrl-C (or `theon stop`) lets the current step finish, then exits; a second
+Ctrl-C stops at once, gives the job back with /release, and exits.
+"""
+from __future__ import annotations
+
+import signal
+import threading
+import time
+from datetime import datetime
+
+from theon import __version__, catalog, gh
+from theon.config import Config
+
+SUPPORTED = ("survey",)
+IDLE_SLEEP_S = (10 * 60, 20 * 60, 40 * 60, 60 * 60)
+
+
+def log(msg: str) -> None:
+    print(f"{datetime.now().strftime('%H:%M:%S')}  {msg}", flush=True)
+
+
+class Stopper:
+    """First Ctrl-C or a stop file: finish the step, then stop.  Second Ctrl-C: stop now."""
+
+    def __init__(self, cfg: Config):
+        self.file = cfg.state / "stop"
+        self.file.unlink(missing_ok=True)
+        self.soft = False
+        self._prev = signal.signal(signal.SIGINT, self._on_sigint)
+
+    def _on_sigint(self, signum, frame):
+        if self.soft:
+            raise KeyboardInterrupt
+        self.soft = True
+        log("Stopping after this step (Ctrl-C again to stop now and give the job back).")
+
+    @property
+    def requested(self) -> bool:
+        if self.file.exists():
+            self.soft = True
+        return self.soft
+
+    def sleep(self, seconds: float, every=None) -> None:
+        """Sleep, waking early to stop; call `every` about each 10 minutes."""
+        end = time.monotonic() + seconds
+        last = time.monotonic()
+        while not self.requested and time.monotonic() < end:
+            time.sleep(min(5.0, max(0.0, end - time.monotonic())))
+            if every and time.monotonic() - last > 600:
+                every()
+                last = time.monotonic()
+
+    def restore(self) -> None:
+        signal.signal(signal.SIGINT, self._prev)
+
+
+def renew_held(cfg: Config, jobs: list[catalog.Job] | None = None) -> None:
+    me = gh.login()
+    for j in jobs if jobs is not None else catalog.list_jobs(cfg.catalog):
+        if j.claim.status == "claimed" and j.claim.by == me and catalog.needs_renewal(j.claim):
+            catalog.renew(cfg.catalog, j)
+            log(f"renewed the lease on #{j.issue} ({j.job_id})")
+
+
+class LeaseKeeper:
+    """While a job runs, /renew it every 6 hours from a background thread."""
+
+    def __init__(self, cfg: Config, job: catalog.Job, every_s: float = 6 * 3600):
+        self.cfg, self.job, self.every_s = cfg, job, every_s
+        self._stop = threading.Event()
+        self._t = threading.Thread(target=self._run, daemon=True)
+
+    def _run(self):
+        while not self._stop.wait(self.every_s):
+            try:
+                catalog.renew(self.cfg.catalog, self.job)
+                log(f"renewed the lease on #{self.job.issue}")
+            except Exception as e:                      # keep working; the next try may succeed
+                log(f"could not renew #{self.job.issue}: {e}")
+
+    def __enter__(self):
+        self._t.start()
+        return self
+
+    def __exit__(self, *exc):
+        self._stop.set()
+
+
+def pick(cfg: Config, jobs: list[catalog.Job], *, dry_run: bool, book: str | None = None,
+         only: tuple[str, ...] = SUPPORTED) -> catalog.Job | None:
+    from theon.sources import fetch
+    me = None if dry_run else gh.login()
+    candidates = [j for j in jobs if j.kind in only and j.rights_basis and j.scan]
+    if book:
+        candidates = [j for j in candidates if j.book_id == book]
+    mine = [j for j in candidates if me and j.claim.status == "claimed" and j.claim.by == me]
+    if mine:
+        return mine[0]
+    usable = [j for j in candidates if j.claim.status == "open"
+              and (j.scan.fetch == "auto" or fetch.cached(cfg, j.scan))]
+    # Finish books one at a time: prefer a book whose scan is already here.
+    usable.sort(key=lambda j: fetch.cached(cfg, j.scan) is None)
+    return usable[0] if usable else None
+
+
+def do_job(cfg: Config, job: catalog.Job, *, model=None, dry_run=False, max_usd=None, pacer=None) -> bool:
+    """Claim, run, and submit or release one job.  True when it was submitted (or dry-run ok)."""
+    from theon.jobs import survey
+    log(f"job {job.job_id} (#{job.issue}): {job.title}")
+    if not dry_run:
+        try:
+            catalog.claim(cfg.catalog, job)
+        except catalog.ClaimLost as e:
+            log(f"not ours: {e}")
+            return False
+        log(f"claimed #{job.issue}")
+    try:
+        if dry_run:
+            out = survey.run(cfg, job, model=model, dry_run=True, max_usd=max_usd, log=log, pacer=pacer)
+        else:
+            with LeaseKeeper(cfg, job):
+                out = survey.run(cfg, job, model=model, dry_run=False, max_usd=max_usd, log=log, pacer=pacer)
+    except KeyboardInterrupt:
+        if not dry_run:
+            catalog.release(cfg.catalog, job, "Stopped by the volunteer before finishing; nothing submitted. "
+                                              "Work so far is kept on their machine.")
+            log(f"released #{job.issue}")
+        raise
+    except Exception as e:
+        if not dry_run:
+            catalog.release(cfg.catalog, job, f"The worker failed: {str(e)[:400]}")
+            log(f"released #{job.issue} after an error")
+        raise
+    log(out.message)
+    if dry_run:
+        return out.ok
+    if out.ok and out.pr:
+        facts = out.report.facts if out.report else {}
+        catalog.submit(cfg.catalog, job, out.pr,
+                       f"Survey done by porism-worker {__version__}: {facts.get('entries')} entries, "
+                       f"{facts.get('figures')} figures, {facts.get('uncertain')} doubts noted for the reviewer.")
+        log(f"submitted on #{job.issue}")
+        return True
+    catalog.release(cfg.catalog, job, out.message[:1500])
+    log(f"released #{job.issue} with a note")
+    return False
+
+
+def run_loop(cfg: Config, *, pacer, model=None, max_usd=None, book=None, once=False, dry_run=False,
+             job_id: str | None = None) -> int:
+    stopper = Stopper(cfg)
+    idle = 0
+    try:
+        while not stopper.requested:
+            jobs = catalog.list_jobs(cfg.catalog)
+            if not dry_run:
+                renew_held(cfg, jobs)
+            if job_id:
+                job = next((j for j in jobs if j.job_id == job_id or str(j.issue) == job_id.lstrip("#")), None)
+                if job is None:
+                    log(f"no open job {job_id}")
+                    return 1
+            else:
+                job = pick(cfg, jobs, dry_run=dry_run, book=book)
+            if job is None:
+                if once:
+                    log("no job this worker can take right now")
+                    return 0
+                wait = IDLE_SLEEP_S[min(idle, len(IDLE_SLEEP_S) - 1)]
+                idle += 1
+                log(f"no job this worker can take; looking again in {wait // 60} minutes")
+                stopper.sleep(wait, every=None if dry_run else (lambda: renew_held(cfg)))
+                continue
+            idle = 0
+            verdict = pacer.check() if pacer else None
+            if verdict is not None and not verdict.ok:
+                if once:
+                    log(f"not starting: {verdict.reason}")
+                    return 2
+                log(f"pausing {verdict.wait_s / 60:.0f} minutes: {verdict.reason}")
+                stopper.sleep(min(verdict.wait_s, 3600), every=None if dry_run else (lambda: renew_held(cfg)))
+                continue
+            if verdict is not None:
+                log(f"usage: {verdict.reason}")
+            ok = do_job(cfg, job, model=model, dry_run=dry_run, max_usd=max_usd, pacer=pacer)
+            if once or job_id:
+                return 0 if ok else 1
+        log("stopped")
+        return 0
+    except KeyboardInterrupt:
+        log("stopped")
+        return 130
+    finally:
+        stopper.restore()
