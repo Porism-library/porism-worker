@@ -1,0 +1,25 @@
+from theon import catalog, gh
+
+
+def issue(n, job_id, kind, priority=None, extra=""):
+    body = f"<!-- porism-job: {job_id} -->\n" + (f"<!-- porism-priority: {priority} -->\n" if priority is not None else "") + extra
+    return {"number": n, "title": job_id, "body": body, "labels": [{"name": "job"}, {"name": f"job:{kind}"}]}
+
+
+def test_jobs_of_a_kind_come_highest_priority_first(monkeypatch):
+    issues = [
+        issue(1, "scout/a", "scout", -1, "<!-- porism-scout: a b -->"),
+        issue(2, "scout/c", "scout", 1, "<!-- porism-scout: c -->"),
+        issue(3, "old/survey", "survey"),               # written before priorities: counts as 0
+        issue(4, "cited/survey", "survey", 500),
+    ]
+    record = {"title": "T", "language": "en", "rights": {"basis": "us-public-domain-by-age"},
+              "scans": [{"provider": "internet-archive", "provider_id": "x"}]}
+    monkeypatch.setattr(gh, "api_all", lambda path: issues)
+    monkeypatch.setattr(catalog, "read_file", lambda repo, path, ref=None:
+                        "internet-archive: {fetch: auto, item_url: 'https://archive.org/details/{id}'}" if path == "sources.yml" else "x: 1")
+    monkeypatch.setattr(catalog, "load_yaml", lambda text: {"internet-archive": {"fetch": "auto", "item_url": "u/{id}"}}
+                        if "item_url" in text else record)
+    jobs = catalog.list_jobs("o/r", with_claims=False)
+    assert [j.job_id for j in jobs] == ["cited/survey", "old/survey", "scout/c", "scout/a"]
+    assert jobs[0].priority == 500 and jobs[1].priority == 0
