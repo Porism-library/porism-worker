@@ -122,6 +122,15 @@ def work(cfg: Config, args) -> int:
                          book=args.book, once=args.once, dry_run=args.dry_run, job_id=args.job)
 
 
+def review(cfg: Config, args) -> int:
+    from theon.jobs import review as review_job
+    cfg.ensure()
+    job = review_job.job_for(cfg, args.book, args.entry)
+    res = review_job.run(cfg, job, args.ref, tag=args.tag or "", conventions_ref=args.conventions_from,
+                         model=args.model, max_usd=args.max_usd)
+    return 0 if res["ok"] and res["findings_file"] else 1
+
+
 def stop(cfg: Config, args) -> int:
     cfg.ensure()
     (cfg.state / "stop").touch()
@@ -199,6 +208,18 @@ def main(argv: list[str] | None = None) -> None:
         if name == "release":
             c.add_argument("--note")
         c.set_defaults(fn=claim_cmd)
+    r = sub.add_parser("review", help="have a fresh agent review an entry against the scan (no claim, no PR)")
+    r.add_argument("book", help="the book's catalog id")
+    r.add_argument("entry", help="the entry's id")
+    r.add_argument("--ref", default="origin/main",
+                   help="the revision of the book repository to review (a commit, a branch, origin/pr/N)")
+    r.add_argument("--tag", help="a label for this run's folder and results")
+    r.add_argument("--conventions-from", metavar="REF",
+                   help="give the reviewer transcription/conventions.md as it is at REF (e.g. origin/main)")
+    r.add_argument("--model")
+    r.add_argument("--max-usd", type=float)
+    r.add_argument("--agent", choices=("claude", "codex"))
+    r.set_defaults(fn=review)
     a = sub.add_parser("add-scan", help="add a scan you downloaded by hand")
     a.add_argument("scan", help="PROVIDER:ID as the catalog records it")
     a.add_argument("file")
