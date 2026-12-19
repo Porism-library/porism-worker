@@ -110,3 +110,43 @@ def test_pacer_reads_codex_usage(tmp_path, monkeypatch):
     got = {r.window: r.used for r in p.probe()}
     assert got == {"five_hour": 21.0, "seven_day": 9.0}
     assert p.check().ok
+
+
+def test_find_prefers_theon_codex(monkeypatch):
+    monkeypatch.setenv("THEON_CODEX", "/opt/x/codex")
+    assert codex.find() == "/opt/x/codex"
+
+
+def test_preamble_lets_codex_read_files():
+    assert "cat" in codex.PREAMBLE and "view_image" in codex.PREAMBLE
+    assert "--no-subagents" in codex.command("p", __import__("pathlib").Path("/w"), __import__("pathlib").Path("/l"), None, "codex")
+
+
+def test_scan_project_without_text_is_made_again(tmp_path, monkeypatch):
+    from theon.jobs import survey
+    made = []
+    project = tmp_path / "scan"
+    (project / "transcription").mkdir(parents=True)
+    (project / "transcription" / "original.pdf").write_bytes(b"%PDF")      # interrupted: no original.txt
+    monkeypatch.setattr(survey.skill, "new_transcription", lambda *a, **k: made.append(a))
+    monkeypatch.setattr(survey.tesseract, "lang_for", lambda lang: "eng")
+
+    class Job:
+        language = "en"
+        slug = "x"
+    survey.prepare(None, Job(), tmp_path / "a.pdf", "m", project=project)
+    assert made and not project.exists()        # removed, then made again (here by the stub)
+
+
+def test_link_scan_replaces_stale_links(tmp_path):
+    from theon.jobs.entry import _link_scan
+    scan = tmp_path / "scan" / "transcription"
+    (scan / "pages").mkdir(parents=True)
+    (scan / "original.txt").write_text("new")
+    (scan / "pages" / "page-1.png").write_bytes(b"new")
+    work = tmp_path / "work"
+    (work / "transcription" / "pages").mkdir(parents=True)
+    (work / "transcription" / "pages" / "page-1.png").write_bytes(b"")        # from an earlier, cut-short layout
+    _link_scan(tmp_path / "scan", work)
+    assert (work / "transcription" / "pages" / "page-1.png").read_bytes() == b"new"
+    assert (work / "transcription" / "original.txt").read_text() == "new"

@@ -259,7 +259,9 @@ def _link_scan(scan_project: Path, work: Path) -> None:
     dst.mkdir(parents=True, exist_ok=True)
     def link(a: Path, b: Path):
         if b.exists():
-            return
+            if b.samefile(a):
+                return
+            b.unlink()      # left from a scan project that was made again
         try:
             os.link(a, b)
         except OSError:
