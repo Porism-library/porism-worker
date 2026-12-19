@@ -118,7 +118,8 @@ def list_jobs(repo: str, with_claims: bool = True) -> list[Job]:
             comments = gh.issue_comments(repo, job.issue)
             job.claim, _ = replay([c for c in comments if not c["is_bot"]])
         jobs.append(job)
-    jobs.sort(key=lambda j: (KIND_ORDER.index(j.kind) if j.kind in KIND_ORDER else 99, -j.priority, j.issue))
+    # The catalog's priority first (curated > still cited > votes > scouting), then kind, then age.
+    jobs.sort(key=lambda j: (-j.priority, KIND_ORDER.index(j.kind) if j.kind in KIND_ORDER else 99, j.issue))
     return jobs
 
 
