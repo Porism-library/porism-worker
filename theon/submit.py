@@ -43,14 +43,20 @@ def _identity(d: Path) -> list[str]:
             "-c", f"user.email={me['id']}+{me['login']}@users.noreply.github.com"]
 
 
-def open_pr(cfg: Config, repo: str, branch: str, files: dict[str, str], title: str, body: str,
-            message: str) -> str:
+def open_pr(cfg: Config, repo: str, branch: str, files, title: str, body: str, message: str) -> str:
+    """`files`: {path: text or bytes}, or a function given the clone (at the base branch's
+    head) that returns them, for changes that must be made against the latest base."""
     d, base = checkout(cfg, repo)
     _git(d, "checkout", "-q", "-B", branch, f"origin/{base}")
-    for rel, text in files.items():
+    if callable(files):
+        files = files(d)
+    for rel, content in files.items():
         p = d / rel
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(text)
+        if isinstance(content, bytes):
+            p.write_bytes(content)
+        else:
+            p.write_text(content)
         _git(d, "add", rel)
     _git(d, *_identity(d), "commit", "-q", "-m", message)
 

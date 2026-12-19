@@ -14,8 +14,8 @@ into the library.
 ## What it does
 
 `theon work --loop` takes one job per round until you stop it; `--once` does one job.
-Two kinds of job so far: **survey** (one per volume) and **scout** (a batch of
-Internet Archive items from the catalog's backlog). A round:
+Three kinds of job so far: **entry** (one chapter, article, appendix or preface), **survey** (one per
+volume) and **scout** (a batch of Internet Archive items from the catalog's backlog). A round:
 
 1. Renews the lease on any job this worker holds (every 6 hours, also while a job runs).
 2. Resumes a job it holds; otherwise takes the next open job it can do, preferring a book
@@ -49,6 +49,23 @@ A survey job:
    Then comments `/submit <PR>`. On any failure it comments `/release` with the reason.
 
 When the pull request is merged the catalog queues one job per entry.
+
+An entry job (`theon/jobs/entry.py`) transcribes one entry into the volume's own repository
+(`porism-library/<record id>`), which the catalog creates and seeds with a PreTeXt skeleton:
+
+1. Claims the job, fetches the scan, and lays it out once per volume (OCR included).
+2. Copies the book repository at its default branch into a working folder and puts the scan's
+   page images and OCR beside it (ignored by git, never pushed).
+3. Runs Claude Code on the entry prompt (`theon/prompts/entry.md`): the pdf-to-pretext skill's
+   method for one entry, writing only `source/entries/<id>.ptx`, macros in `source/main.ptx`,
+   cropped figures `assets/<id>-*` and its manifest and notes. It may zoom, read fonts, crop and
+   validate, nothing else.
+4. Checks the result: well-formed, same root element and id, no placeholder left, every new
+   `xml:id` prefixed with the entry's id, `main.ptx` changed only by added macros, at least 85% of
+   the scan's prose words found in the transcription (tentative), and validation of the whole
+   book clean (offline, so `jing` is needed: `brew install jing-trang`). One retry with the errors.
+5. Opens a pull request on the book repository with links to every page of the entry in the
+   archive's viewer, and comments `/submit` on the catalog's job issue.
 
 A scout job (`theon/jobs/scout.py`) proposes new volumes; it never adds them itself:
 

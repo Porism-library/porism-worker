@@ -40,8 +40,13 @@ def doctor(cfg: Config, args) -> int:
         mark = "ok  " if good else ("MISSING" if required else "absent ")
         print(f"  {mark:8} {what}{': ' + detail if detail else ''}")
     print(f"theon {__version__}; state in {cfg.state}; catalog {cfg.catalog}")
-    for prog, need in (("git", True), ("gh", True), ("claude", True), ("tesseract", True), ("xelatex", False)):
-        good, detail = _run([prog, "--version"]) if shutil.which(prog) else (False, "not on PATH")
+    for prog, need in (("git", True), ("gh", True), ("claude", True), ("tesseract", True), ("jing", False),
+                       ("xelatex", False)):
+        if prog == "jing":      # prints no version; only needed for entry jobs (offline validation)
+            good = shutil.which(prog) is not None
+            detail = "for entry jobs" if good else "entry jobs need it: `brew install jing-trang` on macOS"
+        else:
+            good, detail = _run([prog, "--version"]) if shutil.which(prog) else (False, "not on PATH")
         line(good, prog, detail, need)
     from theon import tesseract
     if shutil.which("tesseract"):
