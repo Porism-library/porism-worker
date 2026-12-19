@@ -274,6 +274,29 @@ def _link_scan(scan_project: Path, work: Path) -> None:
         link(p, dst / "pages" / p.name)
 
 
+def _set_aside(jobroot: Path, work: Path, eid: str, base_main: str, base_entry: str,
+               runs_file: Path) -> Path:
+    """Move an earlier run's entry files, figures and run records to jobroot/earlier-<time>/,
+    and put the entry and main.ptx back as the book has them.  The job's own job.yml stays."""
+    aside = jobroot / f"earlier-{_now().replace(':', '')}"
+    aside.mkdir(parents=True, exist_ok=True)
+    jobdir = work / "transcription" / "entries" / eid
+    for p in sorted(jobdir.iterdir()) if jobdir.exists() else []:
+        if p.name != "job.yml":
+            shutil.move(str(p), str(aside / p.name))
+    (jobdir / "zoom").mkdir(parents=True, exist_ok=True)
+    for p in sorted((work / "assets").glob(f"{eid}-*")):
+        shutil.move(str(p), str(aside / p.name))
+    entry_path = work / "source" / "entries" / f"{eid}.ptx"
+    if entry_path.exists():
+        shutil.copy2(entry_path, aside / entry_path.name)
+    entry_path.write_text(base_entry)
+    (work / "source" / "main.ptx").write_text(base_main)
+    if runs_file.exists():
+        shutil.move(str(runs_file), str(aside / runs_file.name))
+    return aside
+
+
 def _git(d: Path, *args: str) -> str:
     return subprocess.run(["git", "-C", str(d), *args], capture_output=True, text=True, check=True).stdout
 
@@ -391,6 +414,12 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         if report.ok:
             log("using the transcription from an earlier run, which passes the checks")
             attempts = ()
+    if attempts and results:
+        # An earlier run's work that does not pass: start again from the book as it was, so
+        # the agent does not inherit its files and the pull request counts only this run's.
+        aside = _set_aside(cfg.work / job.slug, work, eid, base_main, base_entry, runs_file)
+        log(f"an earlier run's work does not pass its checks; set aside in {aside}")
+        results, report = [], None
     instructions = prompt_text(eid)
     for attempt in attempts:
         if attempt == 2:
@@ -414,6 +443,13 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         report = check()
         if report.ok or not res.ok:
             break
+        if PLACEHOLDER in entry_path.read_text():
+            # Nothing written: the agent gave up.  A retry with the same blocker would only
+            # spend the volunteer's usage again; say what the agent said instead.
+            results[-1]["gave_up"] = True
+            runs_file.write_text(json.dumps(results, indent=2))
+            return Outcome(False, f"{eid}: the agent wrote nothing and stopped; it said:\n"
+                                  + (res.text or "(nothing)")[-2000:], report=report)
     assert report is not None
     if not report.ok:
         return Outcome(False, f"{eid} failed its checks:\n" + "\n".join(f"- {e}" for e in report.errors),
