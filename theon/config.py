@@ -14,7 +14,7 @@ from pathlib import Path
 
 # The skill the worker runs, pinned so that every volunteer converts with the same rules.
 # Moving the pin is a pull request on this repository.
-SKILL_REPO = "https://github.com/znorwood2/pdf-to-pretext"
+SKILL_REPO = "https://github.com/porism-library/pdf-to-pretext"
 SKILL_COMMIT = "c704db4"
 
 # Tesseract's language names for the catalog's language codes.

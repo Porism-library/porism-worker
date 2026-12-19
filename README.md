@@ -3,7 +3,7 @@
 The volunteer worker for Porism, a library of public-domain mathematics converted to
 [PreTeXt](https://pretextbook.org). It takes a job from the
 [catalog](https://github.com/porism-library/porism-catalog), does it with
-[pdf-to-pretext](https://github.com/znorwood2/pdf-to-pretext) (branch `ocr-for-scans`)
+[pdf-to-pretext](https://github.com/porism-library/pdf-to-pretext) (branch `ocr-for-scans`)
 and the volunteer's own Claude Code login, and hands the result back as a pull request.
 The command is `theon`.
 
