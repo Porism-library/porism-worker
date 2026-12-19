@@ -50,7 +50,9 @@ def prompt_text() -> str:
 
 def prepare(cfg: Config, job: Job, pdf: Path, model_label: str, project: Path | None = None) -> Path:
     project = project or cfg.work / job.slug / "project"
-    if not (project / "transcription" / "original.pdf").exists():
+    # original.txt is the last file new-transcription.sh writes before the notes (after the
+    # OCR and the page images), so a project without it was interrupted and is made again.
+    if not (project / "transcription" / "original.txt").exists():
         if project.exists():
             shutil.rmtree(project)              # a half-made project from an interrupted run
         lang = tesseract.lang_for(job.language)
