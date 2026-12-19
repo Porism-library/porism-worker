@@ -17,10 +17,10 @@ from dataclasses import dataclass, field
 from importlib import resources
 from pathlib import Path
 
-from theon import __version__, agent, skill
+from theon import __version__, agent, skill, tesseract
 from theon.catalog import Job
 from theon.checks import Report, check_survey, ocr_quality
-from theon.config import TESSERACT_LANG, Config
+from theon.config import Config
 from theon.record import dumps, merge_contents, record_scan, yaml
 from theon.sources import fetch
 
@@ -52,7 +52,7 @@ def prepare(cfg: Config, job: Job, pdf: Path, model_label: str) -> Path:
     if not (project / "transcription" / "original.pdf").exists():
         if project.exists():
             shutil.rmtree(project)              # a half-made project from an interrupted run
-        lang = TESSERACT_LANG.get(job.language, "eng")
+        lang = tesseract.lang_for(job.language)
         skill.new_transcription(cfg, pdf, project, model_label, lang)
     return project
 
@@ -73,6 +73,9 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         return Outcome(False, f"{job.book_id} has no rights basis in the catalog; not taking it")
     if job.scan is None:
         return Outcome(False, f"{job.book_id} lists no scan")
+    lang = tesseract.lang_for(job.language)
+    if not tesseract.has(lang):
+        return Outcome(False, tesseract.missing_message(lang))
 
     log(f"scan: {job.scan.provider} {job.scan.provider_id}")
     pdf = fetch.get(cfg, job.scan)

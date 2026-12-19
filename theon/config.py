@@ -8,17 +8,17 @@ Everything is read from the environment so that one command line needs no config
 """
 from __future__ import annotations
 
+import datetime as dt
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
 # The skill the worker runs, pinned so that every volunteer converts with the same rules.
 # Moving the pin is a pull request on this repository.
-def public_domain_cutoff(today: "dt.date | None" = None) -> int:
+def public_domain_cutoff(today: dt.date | None = None) -> int:
     """Works published before this year are in the US public domain by age: 95 years of
     copyright ending December 31, so before 1931 in 2026, before 1932 in 2027.  Same rule
     as the catalog's publicDomainCutoff(); PORISM_YEAR overrides the current year."""
-    import datetime as dt
     year = int(os.environ.get("PORISM_YEAR") or 0) or (today or dt.datetime.now(dt.timezone.utc).date()).year
     return year - 95
 
