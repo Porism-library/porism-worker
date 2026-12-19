@@ -86,3 +86,29 @@ def test_a_shared_page_without_its_heading_is_left_out_of_the_total():
     tsv = _tsv({61: mine, 62: mine[:30] + " " + theirs})   # the next heading is on the next page after all
     cov = coverage(tsv, range(61, 63), mine, next_title="Some numerical illustrations")
     assert cov["heading_not_found"] == [62] and cov["overall"] == 1.0
+
+
+def test_an_earlier_failed_run_is_set_aside(tmp_path):
+    from theon.jobs.entry import _set_aside
+    root = tmp_path / "job"
+    work = root / "book"
+    jobdir = work / "transcription" / "entries" / "ch2"
+    (jobdir / "zoom").mkdir(parents=True)
+    (jobdir / "job.yml").write_text("{}")
+    (jobdir / "retry-blockers.md").write_text("gave up")
+    (jobdir / "zoom" / "a.png").write_bytes(b"x")
+    (work / "assets").mkdir()
+    (work / "assets" / "ch2-figure-1.pdf").write_bytes(b"x")
+    (work / "assets" / "ch3-figure-1.pdf").write_bytes(b"x")
+    (work / "source" / "entries").mkdir(parents=True)
+    (work / "source" / "entries" / "ch2.ptx").write_text("half done")
+    (work / "source" / "main.ptx").write_text("with a macro")
+    runs = root / "agent-runs.json"
+    runs.write_text("[{}, {}]")
+    aside = _set_aside(root, work, "ch2", "BASE MAIN", "BASE ENTRY", runs)
+    assert sorted(p.name for p in aside.iterdir()) == ["agent-runs.json", "ch2-figure-1.pdf", "ch2.ptx",
+                                                       "retry-blockers.md", "zoom"]
+    assert sorted(p.name for p in jobdir.iterdir()) == ["job.yml", "zoom"] and not any((jobdir / "zoom").iterdir())
+    assert (work / "source" / "entries" / "ch2.ptx").read_text() == "BASE ENTRY"
+    assert (work / "source" / "main.ptx").read_text() == "BASE MAIN"
+    assert [p.name for p in (work / "assets").iterdir()] == ["ch3-figure-1.pdf"] and not runs.exists()
