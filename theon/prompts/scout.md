@@ -24,10 +24,10 @@ Propose an item only if all of these hold, each seen on the page images:
    a catalog, or something else.
 2. The title page (or, for a journal volume, its title page or cover) is in the scan, and
    you have read it.
-3. The work was published before 1931: the date on the title page or in the imprint, or
+3. The work was published before {cutoff} (the US public-domain cutoff this year): the date on the title page or in the imprint, or
    failing those the preface's date. Internet Archive's date does not count.
 4. Nothing in the volume shows that this copy is a later printing, reprint, revised
-   edition or translation dated 1931 or later, even when the original work is older.
+   edition or translation dated {cutoff} or later, even when the original work is older.
    Look at the back of the title page (printing history, "reprinted 1935", copyright
    notices) and the preface ("preface to the third edition, 1946"). A library's stamp or
    a reader's handwritten date is not a publication date: note it and ignore it.
