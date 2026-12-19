@@ -99,7 +99,7 @@ def number_on_page(num: str, page_text: str) -> bool:
 
 
 def check_survey(s: dict, pdf_pages: int, page_texts: list[str] | None = None,
-                 existing_ids: set[str] | None = None) -> Report:
+                 existing_ids: set[str] | None = None, library_texts: list[str] | None = None) -> Report:
     r = Report()
     if not isinstance(s, dict):
         r.errors.append("survey.yml is not a mapping")
@@ -194,25 +194,45 @@ def check_survey(s: dict, pdf_pages: int, page_texts: list[str] | None = None,
         if missing:
             r.warnings.append(f"entries already in the catalog but not in the survey: {', '.join(missing)}")
 
-    # Spot check the page map against the numbers printed on the pages.
-    if page_texts and page_map:
-        tried = hit = 0
-        misses: list[int] = []
-        for p in range(1, min(pdf_pages, len(page_texts)) + 1):
-            num = printed_number(page_map, p)
-            if num is None or num.startswith("["):
-                continue                     # unprinted, or inferred: nothing to find
-            tried += 1
-            if number_on_page(num, page_texts[p - 1]):
-                hit += 1
-            else:
-                misses.append(p)
+    # Spot check the page map against the numbers printed on the pages, in our OCR and in
+    # the library's own text layer when there is one: a number found in either counts.
+    layers = [l for l in (page_texts, library_texts) if l]
+    if layers and page_map:
+        last_page = min(pdf_pages, max(len(l) for l in layers))
+
+        def found(num: str, p: int) -> bool:
+            return any(p <= len(l) and number_on_page(num, l[p - 1]) for l in layers)
+
+        def score(shift: int) -> tuple[int, int, list[int]]:
+            tried = hit = 0
+            misses: list[int] = []
+            for p in range(1, last_page + 1):
+                num = printed_number(page_map, p)
+                if num is None or num.startswith("["):
+                    continue                     # unprinted, or inferred: nothing to find
+                q = p + shift
+                if not 1 <= q <= last_page:
+                    continue
+                tried += 1
+                if found(num, q):
+                    hit += 1
+                else:
+                    misses.append(p)
+            return tried, hit, misses
+
+        tried, hit, misses = score(0)
         r.facts["page_numbers_found"] = f"{hit} of {tried}"
         # Page numbers are often missing on chapter openings and OCR misreads some, so
         # only a low rate means the map is wrong.
         if tried and hit / tried < 0.6:
+            best = max(((sh, *score(sh)[:2]) for sh in (-3, -2, -1, 1, 2, 3)), key=lambda t: t[2] / max(t[1], 1))
+            hint = ""
+            if best[1] and best[2] / best[1] > max(0.6, 1.5 * hit / tried):
+                hint = (f" Shifted by {best[0]:+d} PDF page(s) they match on {best[2]} of {best[1]}: "
+                        f"the map is probably off by {best[0]:+d}.")
             r.errors.append(f"the page map's numbers were found on only {hit} of {tried} pages; "
-                            f"the map is probably off")
+                            f"the map is probably off.{hint} Pages where the number was not found: "
+                            f"{', '.join(map(str, misses[:25]))}{' ...' if len(misses) > 25 else ''}")
         elif misses:
             r.facts["page_numbers_not_found"] = misses[:40]
 

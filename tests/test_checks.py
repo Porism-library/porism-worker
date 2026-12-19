@@ -119,3 +119,20 @@ def test_inferred_front_matter_numbers():
     assert r.ok, r.errors
     s["contents"][0]["pages"] = "iii-iv"          # unbracketed, but the map says inferred
     assert not check_survey(s, 12).ok
+
+
+def test_page_map_off_by_one_is_named():
+    pm = [{"pdf_first": 1, "pdf_last": 4, "printed_first": "i", "style": "roman"},
+          {"pdf_first": 6, "pdf_last": 12, "printed_first": "1", "style": "arabic"}]   # truly starts at 5
+    t = ["" for _ in range(12)]
+    for p in range(5, 13):
+        t[p - 1] = f"{p - 4}\\nbody text\\n"
+    r = check_survey(survey(page_map=pm), 12, t)
+    msg = " ".join(r.errors)
+    assert "probably off by -1" in msg
+
+
+def test_numbers_found_in_the_library_layer_count():
+    blank = ["" for _ in range(12)]
+    r = check_survey(survey(), 12, blank, library_texts=texts())
+    assert not any("page map" in e for e in r.errors)
