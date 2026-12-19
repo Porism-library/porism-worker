@@ -63,3 +63,14 @@ def test_event_shapes():
         {"kind": "weekly_scoped", "group": "weekly", "percent": 80, "resets_at": "2030-01-05T00:00:00Z"}]}}}}
     got = {r.window: r.used for r in readings_from_event(rep, 1.0)}
     assert got == {"five_hour": 12, "seven_day": 30}
+
+
+def test_event_as_claude_code_writes_it():
+    """A rate_limit_event copied from a real headless run (Claude Code 2.1.332)."""
+    ev = {"type": "rate_limit_event", "rate_limit_info": {
+        "status": "allowed", "resetsAt": 1797640800, "rateLimitType": "five_hour",
+        "overageStatus": "rejected", "isUsingOverage": False,
+        "unifiedWindows": {"five_hour": {"utilization": 0.39, "resetsAt": 1797640800, "status": "allowed"},
+                           "seven_day": {"utilization": 0.17, "resetsAt": 1797764400, "status": "allowed"}}}}
+    got = {r.window: (round(r.used), r.resets_at) for r in readings_from_event(ev, 1.0)}
+    assert got == {"five_hour": (39, 1797640800), "seven_day": (17, 1797764400)}
