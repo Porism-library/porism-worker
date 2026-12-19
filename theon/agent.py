@@ -43,6 +43,9 @@ def settings(workdir: Path, readable: list[Path], writable: list[str], commands:
     allow = ["Read(./**)", "Glob", "Grep"]
     allow += [f"Read({p}/**)" for p in readable]
     allow += [f"Edit(./{w})" for w in writable]          # Edit rules cover Write too
+    # The same files by absolute path ("//" starts an absolute path in a rule): agents often
+    # write to the full path, and the relative rule alone does not match that.
+    allow += [f"Edit(/{workdir.resolve()}/{w})" for w in writable]
     allow += [f"Bash({c} *)" for c in commands]
     return {
         "permissions": {

@@ -81,3 +81,8 @@ def test_ids_unique_and_ascii():
 def test_ia_year_mismatch_is_a_warning():
     d = judge(item(), {**SUMMARY, "date": "1911"}, set(), set(), MSC, "a" * 64, 420, "t")
     assert d.propose and any("1911" in w for w in d.warnings)
+
+
+def test_evidence_names_where_the_year_was_read():
+    d = j(item(dates_seen=[{"year": 1897, "pdf_page": 8, "of": "copyright"}]))
+    assert "Dated 1897 in the scan (copyright notice on PDF p. 8; title page on PDF p. 7" in d.record["rights"]["evidence"]

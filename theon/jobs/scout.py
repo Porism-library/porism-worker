@@ -31,6 +31,8 @@ from theon.sources import fetch, ia_check
 from theon.sources.links import ScanLinks
 
 EXCERPT_PAGES = 16
+DATE_PLACE = {"publication": "date printed", "copyright": "copyright notice",
+              "printing": "printing date", "edition": "edition date", "preface": "preface date"}
 BINDING = {"publication", "printing", "reprint", "edition", "copyright", "translation", "preface"}
 KINDS = BINDING | {"stamp", "handwriting", "other"}
 SMALL_WORDS = {"a", "an", "the", "of", "on", "in", "and", "to", "for", "with", "der", "die", "das", "und",
@@ -137,9 +139,16 @@ def judge(item: dict, summary: dict, known_scans: set[str], taken_ids: set[str],
         rec["subjects"] = [str(s) for s in subjects]
     rec["identifiers"] = {"oclc": str(summary["oclc"])} if summary.get("oclc") else {}
     imprint = f", its back on PDF p. {item['imprint_page']}" if item.get("imprint_page") else ""
+    # Say where the year was read: the title page's own date, or else (an undated title page)
+    # a copyright notice, imprint or preface date, as the agent reported it.
+    where = DATE_PLACE.get("publication")
+    for d in sorted(item.get("dates_seen") or [], key=lambda d: d.get("of") != "publication"):
+        if d.get("year") == year and d.get("of") in DATE_PLACE:
+            where = f"{DATE_PLACE[d['of']]} on PDF p. {d.get('pdf_page')}"
+            break
     rec["rights"] = {
         "basis": "us-public-domain-by-age",
-        "evidence": (f"Dated {year} in the scan (title page on PDF p. {item['title_page']}{imprint}); no later "
+        "evidence": (f"Dated {year} in the scan ({where}; title page on PDF p. {item['title_page']}{imprint}); no later "
                      f"printing, edition, translation or copyright date seen. Proposed by a scout "
                      f"({made_by}); to be confirmed by a person."),
     }
