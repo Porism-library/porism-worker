@@ -76,6 +76,11 @@ or inline scripts (they are refused, and each refusal costs a turn).
    (printed label, PreTeXt number, `xml:id`), so that it can join the book's conventions,
    and look in `transcription/conventions.md` for divisions other entries renumbered before
    you write a reference to one.
+   **Page references** to the original ("see p. 18 above", "the footnote to p. 10") keep the
+   printed words, as the link text of an `xref` to the element they mean (the paragraph,
+   footnote, display or division on that page, given an `xml:id` with your entry's prefix
+   if it is in your entry): `<xref ref="ch4-fn-2" text="custom">p. 18</xref>` (`text="custom"`, or PreTeXt adds its own number). Where the target is in
+   another entry, write the printed words and `<!-- XREF: page 18 (PDF 32), what it points to -->`.
 5. **Macros.** You may add macros the entry needs to `docinfo/macros` in
    `source/main.ptx`, one per line. Change nothing else in that file, and never change or
    remove a macro that is already there; reuse it where it fits.
