@@ -49,3 +49,40 @@ def test_coverage_counts_inner_pages():
     tsv = "\n".join(rows).replace("0x", "a").replace("1x", "b").replace("2x", "c")
     cov = coverage(tsv, range(1, 4), "alphaa alphab alphac")
     assert cov["by_page"][1] == 1.0 and cov["by_page"][2] == 0.4 and cov["overall"] == 0.4
+
+
+def _tsv(pages):
+    rows = ["page\tblock\tline\tconf\tleft\ttop\twidth\theight\ttext"]
+    for p, text in pages.items():
+        rows += [f"{p}\t1\t1\t95\t0\t0\t1\t1\t{w}" for w in text.split()]
+    return "\n".join(rows)
+
+
+def test_a_page_shared_with_the_next_entry_is_cut_at_its_heading():
+    mine = " ".join(f"alpha{c}" for c in "abcdefghijklmnopqrstuvwxy")          # 25 words, all transcribed
+    theirs = " ".join(f"omega{c}" for c in "abcdefghijklmnopqrstuvwxy" * 2)      # 50 words, not ours
+    page62 = f"48 APPLICATIONS {mine[:6 * 7]} APPENDIX. IL A SKETCH OF SOME APPLICATIONS*, WITH REFERENCES. {theirs}"
+    tsv = _tsv({61: mine, 62: mine + " APPENDIX. IL A SKETCH OF SOME APPLICATIONS*, WITH REFERENCES. " + theirs})
+    text = mine
+    plain = coverage(tsv, range(61, 63), text)
+    assert plain["overall"] < 0.85
+    cut = coverage(tsv, range(61, 63), text, next_title="A sketch of some applications, with references")
+    assert cut["by_page"][62] == 1.0 and cut["overall"] == 1.0 and 62 in cut["cut"]
+    assert page62  # (the shape of Hardy's PDF 62)
+
+
+def test_a_first_page_shared_with_the_previous_entry_starts_at_the_heading():
+    mine = " ".join(f"alpha{c}" for c in "abcdefghijklmnopqrstuvwxy")
+    theirs = " ".join(f"omega{c}" for c in "abcdefghijklmnopqrstuvwxy")
+    tsv = _tsv({10: theirs + " CHAPTER III LOGARITHMICO-EXPONENTIAL SCALES " + mine, 11: mine})
+    cov = coverage(tsv, range(10, 12), "Logarithmico-exponential scales " + mine,
+                   own_title="Logarithmico-exponential scales")
+    assert cov["by_page"][10] == 1.0 and cov["overall"] == 1.0
+
+
+def test_a_shared_page_without_its_heading_is_left_out_of_the_total():
+    mine = " ".join(f"alpha{c}" for c in "abcdefghijklmnopqrstuvwxy")
+    theirs = " ".join(f"omega{c}" for c in "abcdefghijklmnopqrstuvwxy" * 2)
+    tsv = _tsv({61: mine, 62: mine[:30] + " " + theirs})   # the next heading is on the next page after all
+    cov = coverage(tsv, range(61, 63), mine, next_title="Some numerical illustrations")
+    assert cov["heading_not_found"] == [62] and cov["overall"] == 1.0
