@@ -24,7 +24,12 @@ only what you report, so a miss is worse than a doubtful report clearly marked a
 - Unheaded theorem-like statements are marked up as `theorem` (or lemma, ...): not a finding.
 - Clarity over exact typography: a plain standard rendering of a glyph is not a finding.
 - Latin or Greek look-alikes (a/α, v/ν, u/υ) are settled by the glyph's shape, zoomed,
-  compared with a place where both are printed; report a reading the shape contradicts.
+  compared with a place where both are printed. **Readings that `conventions.md` records as
+  decided (a rule, a reference page, or a ruling on a named page) are settled: do not report
+  them as errors.** Report a look-alike only where the transcription departs from that rule
+  on a page the conventions do not rule on, and then compare the glyph side by side with
+  the reference page's glyphs at the same zoom before you write it, with confidence no
+  higher than medium unless the two shapes are unmistakable.
 - Quotation marks must be `<q>`/`<sq>`, dashes `<mdash/>`/`<ndash/>`.
 - An apparent misprint kept "as printed" must really be on the page: report it if the
   page shows the correct word (an OCR error carried over).
