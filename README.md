@@ -11,9 +11,18 @@ The plan is in the worker plan doc. The Tau Ceti worker is an analogy for it, no
 template. Accuracy comes before speed: a result that fails its checks goes back, never
 into the library.
 
-## What v0.1 does
+## What it does
 
-One job per run, and only **survey** jobs (one per volume):
+`theon work --loop` takes one job per round until you stop it; `--once` does one job.
+Only **survey** jobs (one per volume) so far. A round:
+
+1. Renews the lease on any job this worker holds (every 6 hours, also while a job runs).
+2. Resumes a job it holds; otherwise takes the next open job it can do, preferring a book
+   whose scan is already downloaded.
+3. Asks the pacer whether your plan has room (see Usage limits); if not, sleeps until it
+   does, renewing leases meanwhile.
+
+A survey job:
 
 1. Reads the open jobs from the catalog's job issues and the volume's record.
 2. Comments `/claim` on the job's issue and waits for the catalog's bot to name this
@@ -23,7 +32,9 @@ One job per run, and only **survey** jobs (one per volume):
    checks it against the archive's md5 (and the record's sha256 if one is pinned). Scans
    are cached under `~/.local/state/theon/scans`, never committed.
 4. Lays out a pdf-to-pretext project, which OCRs the scan with Tesseract, and rejects the
-   scan if the median OCR confidence of its text pages is under 70 (tentative).
+   scan if the median OCR confidence of its prose is under 80 (tentative). Only words of
+   four or more letters count, because formulas and tables read badly on any scan: the
+   Peirce integral table, a good scan, has a median word confidence of 58 but prose at 89.
 5. Runs Claude Code on the survey prompt (`theon/prompts/survey.md`): the agent finds the
    page map, the entries with printed and PDF page ranges, a notation sheet, figures,
    scan problems and doubts, and writes `transcription/survey.yml`.
@@ -50,7 +61,24 @@ theon setup                  # gets the pinned pdf-to-pretext and PreTeXt
 theon jobs                   # what is open, and who holds what
 theon work --once --dry-run  # a survey done locally: no claim, no PR, no comments
 theon work --once            # claim one job, do it, submit it
+theon work --loop            # keep going, within the usage you allow, until stopped
+theon usage                  # your plan's usage windows and whether a job would start
+theon stop                   # stop a running worker after its current step
 ```
+
+Ctrl-C lets the current step finish and then stops; a second Ctrl-C stops at once and
+gives the job back with `/release`. Work done so far stays in the job's folder.
+
+## Usage limits
+
+The worker never spends past the share of your Claude plan you allow. For each usage
+window (the rolling five hours and the week), a job starts only while the share used is
+below a budget for the time elapsed in the window, with 5% kept free for the job itself
+(`--margin`). The default is a flat 50% (`--max 50`). `--pace 0:10,50:40,100:60` is a
+curve instead: 10% at once, 40% by half-way, 60% by the end. A window whose use cannot
+be read counts as full. Usage is read from Claude Code itself: the rate-limit events in
+each agent run's output, and `claude -p /usage` when no fresh reading is at hand. The
+rule follows Tau Ceti's worker; the code is written fresh.
 
 `--job 1` (an issue number or job id) or `--book <id>` picks a job; `--model` picks the
 model. Work folders and logs are in `~/.local/state/theon/` (`work/`, `logs/`). A dry
@@ -76,9 +104,7 @@ inside a container (as Tau Ceti's `--bubble` does) is planned next.
 
 ## Next
 
-- `theon work --loop` with the round cascade (renew leases, resume, review, fix, entry,
-  figures, survey), Ctrl-C handling, and usage pacing adapted from TauCetiWorker.
-- Entry (chapter/article) jobs, per-volume repositories, and the review job.
+- Entry (chapter/article) jobs into per-volume repositories, then figures, fix and review jobs.
 - The container sandbox.
 
 ## License

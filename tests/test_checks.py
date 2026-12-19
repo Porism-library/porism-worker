@@ -81,10 +81,14 @@ def test_title_match_tolerates_ocr():
     assert title_on_page("Introduction", "1\nCHAPTER I\nINTRODUCTI0N\n") > 0.8
 
 
-def test_ocr_quality():
-    md = "| page | words | mean confidence | below 60 |\n|---|---|---|---|\n| 1 | 5 | 30 | 4 |\n| 2 | 300 | 91 | 3 |\n| 3 | 280 | 55 | 40 |\n| 4 | 290 | 88 | 2 |\n"
-    q = ocr_quality(md)
-    assert q["median_confidence"] == 88 and q["weak_pages"] == [3]
+def test_ocr_quality_judges_prose_only():
+    rows = ["page\tblock\tline\tconf\tleft\ttop\twidth\theight\ttext"]
+    for p in range(1, 7):
+        rows += [f"{p}\t1\t1\t{90 if p != 3 else 60}\t0\t0\t1\t1\tinfinity" for _ in range(25)]
+        rows += [f"{p}\t1\t1\t10\t0\t0\t1\t1\t$(x)" for _ in range(200)]     # mathematics: ignored
+    q = ocr_quality("\n".join(rows))
+    assert q["median_prose_confidence"] == 90 and q["weak_pages"] == [3]
+    assert ocr_quality(rows[0])["median_prose_confidence"] is None
 
 
 def test_real_scan_hardy():

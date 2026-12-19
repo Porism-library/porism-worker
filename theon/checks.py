@@ -225,14 +225,31 @@ def check_survey(s: dict, pdf_pages: int, page_texts: list[str] | None = None,
     return r
 
 
-def ocr_quality(report_md: str) -> dict:
-    """Per-page mean confidences from the skill's OCR report, and a verdict."""
-    rows = re.findall(r"^\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*$", report_md, re.M)
-    pages = [(int(p), int(w), int(c)) for p, w, c, _ in rows]
-    text_pages = [c for _, w, c in pages if w >= 40]
-    if not text_pages:
-        return {"pages": len(pages), "median_confidence": None, "weak_pages": []}
-    text_pages.sort()
-    median = text_pages[len(text_pages) // 2]
-    weak = [p for p, w, c in pages if w >= 40 and c < 60]
-    return {"pages": len(pages), "median_confidence": median, "weak_pages": weak}
+PROSE_WORD = re.compile(r"[^\W\d_]{4,}[.,;:]?")
+
+
+def ocr_quality(tsv_text: str) -> dict:
+    """How well the scan reads, judged on prose only.
+
+    Mathematics and tables always read badly (a table of integrals has a median word
+    confidence near 58 on a perfectly good scan), so the gate looks only at words of four
+    or more letters, on pages with at least 20 of them.  A volume with fewer than 5 such
+    pages cannot be judged this way and is passed, with a note."""
+    import csv
+    import io
+    import statistics
+    by_page: dict[int, list[float]] = {}
+    for row in csv.DictReader(io.StringIO(tsv_text), delimiter="\t"):
+        word = row.get("text") or ""
+        if PROSE_WORD.fullmatch(word):
+            try:
+                by_page.setdefault(int(row["page"]), []).append(float(row["conf"]))
+            except (KeyError, ValueError):
+                continue
+    pages = {p: statistics.mean(v) for p, v in by_page.items() if len(v) >= 20}
+    if len(pages) < 5:
+        return {"prose_pages": len(pages), "median_prose_confidence": None, "weak_pages": [],
+                "note": "too little prose to judge the scan by OCR confidence"}
+    return {"prose_pages": len(pages),
+            "median_prose_confidence": round(statistics.median(pages.values()), 1),
+            "weak_pages": sorted(p for p, c in pages.items() if c < 75)}

@@ -3,7 +3,10 @@
   theon doctor                 check tools and logins
   theon jobs                   list the catalog's open jobs and who holds them
   theon work --once            claim one job, do it, and submit it (v1: survey jobs)
+  theon work --loop            keep taking jobs, within the usage you allow, until stopped
   theon work --once --dry-run  do a job locally without claiming or submitting
+  theon stop                   ask a running worker to stop after its current step
+  theon usage                  your plan's usage, and whether the worker would start
   theon claim|renew|release JOB
   theon add-scan PROVIDER:ID FILE.pdf --certify TEXT
 """
@@ -18,8 +21,6 @@ from pathlib import Path
 
 from theon import __version__, catalog, gh
 from theon.config import Config
-
-SUPPORTED = ("survey",)
 
 
 def _run(cmd: list[str]) -> tuple[bool, str]:
@@ -51,6 +52,12 @@ def doctor(cfg: Config, args) -> int:
         line(isinstance(repo, dict), "catalog reachable", cfg.catalog)
     except gh.GitHubError as e:
         line(False, "GitHub login", f"run `gh auth login` ({e})")
+    from theon import pacer
+    p = pacer.Pacer(cfg.state, pacer.flat(50))
+    got = p.probe() if shutil.which("claude") else []
+    line(bool(got), "plan usage readable", ", ".join(f"{r.window} {r.used:.0f}%" for r in got)
+         or "`claude -p /usage` gave no reading; the worker will rely on its agents' rate-limit events",
+         required=False)
     skill_ok = (cfg.skill / "SKILL.md").exists()
     line(skill_ok, "pdf-to-pretext skill", str(cfg.skill) if skill_ok else "run `theon setup`", required=False)
     if not ok:
@@ -80,64 +87,37 @@ def _find(cfg: Config, job_id: str) -> catalog.Job:
     sys.exit(f"no open job {job_id}")
 
 
-def pick(cfg: Config, args) -> catalog.Job | None:
-    from theon.sources import fetch
-    if args.job:
-        return _find(cfg, args.job)
-    me = None if args.dry_run else gh.login()
-    candidates = [j for j in catalog.list_jobs(cfg.catalog) if j.kind in SUPPORTED and j.rights_basis and j.scan]
-    if args.book:
-        candidates = [j for j in candidates if j.book_id == args.book]
-    mine = [j for j in candidates if j.claim.status == "claimed" and j.claim.by == me]
-    if mine:
-        return mine[0]                          # unfinished business first
-    usable = [j for j in candidates if j.claim.status == "open"
-              and (j.scan.fetch == "auto" or fetch.cached(cfg, j.scan))]
-    return usable[0] if usable else None
+def make_pacer(cfg: Config, args):
+    from theon import pacer
+    curve = pacer.parse_curve(args.pace) if args.pace else pacer.flat(args.max)
+    return pacer.Pacer(cfg.state, curve, margin=args.margin)
 
 
 def work(cfg: Config, args) -> int:
-    if not args.once:
-        sys.exit("v1 does one job per run: use `theon work --once`. The loop comes next.")
-    from theon.jobs import survey
+    from theon import loop
+    if not (args.once or args.loop):
+        sys.exit("say --once for one job, or --loop to keep going until stopped")
     cfg.ensure()
-    job = pick(cfg, args)
-    if job is None:
-        print("No job this worker can take right now.")
-        return 0
-    if job.kind not in SUPPORTED:
-        sys.exit(f"{job.job_id} is a {job.kind} job; this version does only {', '.join(SUPPORTED)}")
-    print(f"Job {job.job_id} (#{job.issue}): {job.title}")
-    if not args.dry_run:
-        try:
-            catalog.claim(cfg.catalog, job)
-        except catalog.ClaimLost as e:
-            print(f"Not ours: {e}")
-            return 1
-        print(f"Claimed #{job.issue}.")
-    try:
-        out = survey.run(cfg, job, model=args.model, dry_run=args.dry_run, max_usd=args.max_usd)
-    except KeyboardInterrupt:
-        if not args.dry_run:
-            catalog.release(cfg.catalog, job, "Stopped by the volunteer before finishing; nothing submitted.")
-        raise
-    except Exception as e:
-        if not args.dry_run:
-            catalog.release(cfg.catalog, job, f"The worker failed: {str(e)[:400]}")
-        raise
-    print(out.message)
-    if args.dry_run:
-        return 0 if out.ok else 1
-    if out.ok and out.pr:
-        facts = out.report.facts if out.report else {}
-        catalog.submit(cfg.catalog, job, out.pr,
-                       f"Survey done by porism-worker {__version__}: {facts.get('entries')} entries, "
-                       f"{facts.get('figures')} figures, {facts.get('uncertain')} doubts noted for the reviewer.")
-        print(f"Submitted on #{job.issue}.")
-        return 0
-    catalog.release(cfg.catalog, job, out.message[:1500])
-    print(f"Released #{job.issue} with a note.")
-    return 1
+    return loop.run_loop(cfg, pacer=make_pacer(cfg, args), model=args.model, max_usd=args.max_usd,
+                         book=args.book, once=args.once, dry_run=args.dry_run, job_id=args.job)
+
+
+def stop(cfg: Config, args) -> int:
+    cfg.ensure()
+    (cfg.state / "stop").touch()
+    print("A running worker will stop after its current step.")
+    return 0
+
+
+def usage(cfg: Config, args) -> int:
+    p = make_pacer(cfg, args)
+    p.probe()
+    for w, r in sorted(p.load().items()):
+        from datetime import datetime
+        print(f"{w:10} {r.used:5.1f}% used, resets {datetime.fromtimestamp(r.resets_at):%a %H:%M}")
+    v = p.check()
+    print(("may start a job: " if v.ok else f"would wait {v.wait_s / 60:.0f} min: ") + v.reason)
+    return 0 if v.ok else 2
 
 
 def claim_cmd(cfg: Config, args) -> int:
@@ -172,13 +152,22 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("setup", help="fetch the pinned skill and set up PreTeXt").set_defaults(fn=setup)
     sub.add_parser("jobs", help="list open jobs").set_defaults(fn=jobs)
     w = sub.add_parser("work", help="do a job")
-    w.add_argument("--once", action="store_true", help="one round, then stop")
+    w.add_argument("--once", action="store_true", help="one job, then stop")
+    w.add_argument("--loop", action="store_true", help="keep going until Ctrl-C or `theon stop`")
     w.add_argument("--dry-run", action="store_true", help="no claim, no pull request, no comments")
     w.add_argument("--job", help="a job id or issue number")
     w.add_argument("--book", help="only jobs of this book")
     w.add_argument("--model", help="the model for the agent (default: Claude Code's own default)")
     w.add_argument("--max-usd", type=float, help="stop the agent past this cost (API-key users)")
     w.set_defaults(fn=work)
+    for parser in (w, u := sub.add_parser("usage", help="plan usage, and whether a job would start")):
+        parser.add_argument("--max", type=float, default=50.0,
+                            help="never let any usage window pass this percent (default 50)")
+        parser.add_argument("--pace", help="a budget curve instead, time:budget points, e.g. 0:10,50:40,100:60")
+        parser.add_argument("--margin", type=float, default=5.0,
+                            help="percent kept free for the job about to start (default 5)")
+    u.set_defaults(fn=usage)
+    sub.add_parser("stop", help="stop a running worker after its step").set_defaults(fn=stop)
     for name in ("claim", "renew", "release"):
         c = sub.add_parser(name, help=f"/{name} a job by hand")
         c.add_argument("job")
