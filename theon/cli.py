@@ -138,6 +138,14 @@ def review(cfg: Config, args) -> int:
     return 0 if res["ok"] and res["findings_file"] else 1
 
 
+def review_survey(cfg: Config, args) -> int:
+    from theon.jobs import review as review_job
+    cfg.ensure()
+    res = review_job.run_survey(cfg, args.book, args.ref, tag=args.tag or "", model=args.model,
+                                max_usd=args.max_usd)
+    return 0 if res["ok"] and res["findings_file"] else 1
+
+
 def stop(cfg: Config, args) -> int:
     cfg.ensure()
     (cfg.state / "stop").touch()
@@ -227,6 +235,14 @@ def main(argv: list[str] | None = None) -> None:
     r.add_argument("--max-usd", type=float)
     r.add_argument("--agent", choices=("claude", "codex"))
     r.set_defaults(fn=review)
+    rs = sub.add_parser("review-survey", help="have a fresh agent review a survey against the scan")
+    rs.add_argument("book", help="the book's catalog id")
+    rs.add_argument("--ref", default="main", help="the catalog revision holding the survey (e.g. a survey PR's branch)")
+    rs.add_argument("--tag")
+    rs.add_argument("--model")
+    rs.add_argument("--max-usd", type=float)
+    rs.add_argument("--agent", choices=("claude", "codex"))
+    rs.set_defaults(fn=review_survey)
     a = sub.add_parser("add-scan", help="add a scan you downloaded by hand")
     a.add_argument("scan", help="PROVIDER:ID as the catalog records it")
     a.add_argument("file")

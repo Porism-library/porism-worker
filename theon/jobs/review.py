@@ -108,3 +108,50 @@ def run(cfg: Config, job: Job, ref: str, *, tag: str = "", conventions_ref: str 
     log(f"review: ok={res.ok} turns={res.turns} {res.seconds}s cost=${res.cost_usd} "
         f"findings={result['findings']}; saved in {out_dir}/{name}.*")
     return result
+
+
+def run_survey(cfg: Config, book_id: str, ref: str, *, tag: str = "", model: str | None = None,
+               max_usd: float | None = None, log=print) -> dict:
+    """Review a survey as it stands at REF of the catalog (a survey PR's branch or head)."""
+    from theon.jobs import survey as survey_job
+    from theon.sources import fetch
+    rec = load_yaml(read_file(cfg.catalog, f"books/{book_id}.yml", ref))
+    sources = load_yaml(read_file(cfg.catalog, "sources.yml")) or {}
+    survey_text = read_file(cfg.catalog, f"surveys/{book_id}.yml", ref)
+    job = Job(job_id=f"{book_id}/survey/review", kind="review", issue=0, book_id=book_id,
+              title=str(rec.get("title")), language=str(rec.get("language", "en")),
+              rights_basis=(rec.get("rights") or {}).get("basis"), scan=choose_scan(rec, sources), record=rec)
+    assert job.scan
+    pdf = fetch.get(cfg, job.scan)
+    skill.ensure(cfg, update_pretext=False)
+    scan_project = cfg.work / "books" / book_id / "scan"
+    survey_job.prepare(cfg, job, pdf, model or f"{cfg.agent}-default", project=scan_project)
+    safe_ref = "".join(c if c.isalnum() else "-" for c in ref)[:24]
+    name = f"review-survey--{book_id}--{safe_ref}" + (f"--{tag}" if tag else "") + f"--{cfg.agent}"
+    work = cfg.work / name / "project"
+    work.mkdir(parents=True, exist_ok=True)
+    _link_scan(scan_project, work)
+    (work / "transcription" / "survey-under-review.yml").write_text(survey_text)
+    rdir = work / "transcription" / "review"
+    scan_cmd = tools.install_scan(work, skill.python(cfg), cfg.skill, pdf="transcription/original.pdf",
+                                  text="transcription/original.txt", zoom_dir="transcription/review/zoom")
+    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H%M%SZ")
+    logfile = cfg.logs / f"{stamp}-{name}.jsonl"
+    log(f"survey review of {book_id} at {ref}, agent {cfg.agent}; log {logfile}")
+    prompt = resources.files("theon").joinpath("prompts/review-survey.md").read_text()
+    res = agent.run(prompt, work, logfile, readable=[cfg.skill], writable=["transcription/review/**"],
+                    commands=[scan_cmd], model=model, max_usd=max_usd, backend=cfg.agent)
+    findings_file = rdir / "findings.yml"
+    findings = load_yaml(findings_file.read_text()) if findings_file.exists() else None
+    out_dir = cfg.state / "reviews"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    result = {"book_id": book_id, "survey_ref": ref, "agent": cfg.agent, "model": res.model, "ok": res.ok,
+              "turns": res.turns, "seconds": res.seconds, "cost_usd": res.cost_usd, "log": str(logfile),
+              "findings_file": str(findings_file) if findings_file.exists() else None,
+              "findings": len((findings or {}).get("findings") or []) if isinstance(findings, dict) else None}
+    (out_dir / f"{name}.json").write_text(json.dumps(result, indent=2))
+    if findings_file.exists():
+        (out_dir / f"{name}.findings.yml").write_text(findings_file.read_text())
+    log(f"survey review: ok={res.ok} turns={res.turns} {res.seconds}s cost=${res.cost_usd} "
+        f"findings={result['findings']}; saved in {out_dir}/{name}.*")
+    return result
