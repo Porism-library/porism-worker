@@ -104,6 +104,14 @@ or inline scripts (they are refused, and each refusal costs a turn).
      by the glyph's shape, zoomed, compared with a place where the typeface prints both
      (the conventions file may name one). If the shape does not settle it, list it in the
      notes for the reviewer, with its PDF page.
+   - A formula the original sets on its own line is a display, `<md>` (an `<mrow>` for each
+     line of a display of several lines), never an `<m>` inside the sentence. Before you
+     finish, count the displays on each of your pages and check that your file has as many.
+   - Italic words in the prose are `<em>`; titles of books and journals, in footnotes too,
+     are `<pubtitle>`.
+   - Look-alike relation signs are different mathematics: ≻ is not >, ≼ is not ≺, < is not
+     =. Read each one on a zoom, every time, even in a chain of inequalities whose pattern
+     seems clear.
    - Quotation marks are markup, never typed characters, in titles as in text: `<q>` for
      double quotes, `<sq>` for single, so that every output sets proper opening and closing
      marks. Likewise `<mdash/>`, `<ndash/>` where PreTeXt has an element for a character.

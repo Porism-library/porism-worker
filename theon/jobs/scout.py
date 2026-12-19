@@ -265,13 +265,13 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         logfile = cfg.logs / f"{_now().replace(':', '')}-{job.slug}-scout.jsonl"
         log(f"agent: reading {len(pending)} title pages, log {logfile}")
         res = agent.run(prompt, work, logfile, readable=[], writable=["scout.yml"], commands=[],
-                        model=model, max_usd=max_usd)
+                        model=model, max_usd=max_usd, backend=cfg.agent)
         if pacer is not None:
             from theon.pacer import readings_from_event
             pacer.record([r for e in res.rate_limit_events or [] for r in readings_from_event(e, e["observed_at"])])
-        log(f"agent: ok={res.ok} turns={res.turns} {res.seconds}s cost=${res.cost_usd}")
+        log(f"agent: ok={res.ok} turns={res.turns} {res.seconds}s " + (f"cost=${res.cost_usd}" if res.cost_usd is not None else f"tokens={res.usage}"))
         (work / "agent-run.json").write_text(json.dumps({**dataclasses.asdict(res), "log": str(res.log)}, indent=2))
-        made_by += f", {res.model or 'Claude Code'}"
+        made_by += f", {res.agent or 'Claude Code'}" + (f" ({res.model})" if res.model else "")
         read = {}
         if out.exists():
             read = {str(i.get("ia_id")): i for i in (yaml().load(out.read_text()) or {}).get("items") or []}
