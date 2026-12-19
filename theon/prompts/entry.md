@@ -61,7 +61,26 @@ The skill's instructions are in its `SKILL.md`, in the folder named in `job.yml`
    `assets/ENTRY-figure-N` (it makes a `.pdf` and an `.svg`), and use it with
    `<image source="ENTRY-figure-N">` inside a `figure` with the original's caption and a
    `description`. Redrawing figures is a later job: do not redraw.
-7. **Files.** You may write only `source/entries/ENTRY.ptx`, `source/main.ptx` (macros),
+7. **The book's conventions.** If `transcription/conventions.md` exists, it is the book's
+   own rules, set by its reviewers: follow it. It fixes one choice for the whole book
+   wherever the scan leaves a choice (which LaTeX command for each relation glyph, how a
+   surd or an unusual symbol is written, how small type is marked). Use its choices even
+   where you would choose otherwise, and when your entry needs a choice it does not make,
+   make it, and list it under "Conventions to add" in your notes.
+8. **The reviewers' standing rules** (they apply to every book):
+   - A statement the original sets as a theorem, lemma or the like without a heading is
+     still marked up as that block (`theorem`, ...), even though PreTeXt then prints a
+     heading the original does not.
+   - Clarity over exact typography: where the original's glyph has several faithful
+     renderings, use the plain, standard one.
+   - When a letter could be Latin or Greek (italic *a* or α, *v* or ν, *u* or υ) and the
+     zoom does not settle it, choose by what the letter is in the mathematics, say so in
+     the notes, and use the same reading everywhere in the entry.
+   - **An apparent misprint is usually an OCR error.** Before recording anything as "looks
+     wrong in the original", zoom into it and confirm that the page prints it that way.
+     "cquation" for "equation", "scq." for "seq.", "tbat" for "that" are the OCR's, not the
+     printer's: transcribe the word the page shows. Keep only true misprints as printed.
+9. **Files.** You may write only `source/entries/ENTRY.ptx`, `source/main.ptx` (macros),
    `assets/ENTRY-*`, and files under `transcription/entries/ENTRY/` (manifest, notes,
    zooms in `transcription/entries/ENTRY/zoom/`). Run only the commands in `job.yml`.
 
