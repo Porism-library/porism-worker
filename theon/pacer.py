@@ -7,11 +7,13 @@ share already used is below a budget curve for the share of the window that has 
 end.  `--max 50` is the flat curve 0:50,100:50.  A window whose use cannot be read counts
 as full, never as free.
 
-Where the readings come from, both documented Claude Code outputs:
+Where the readings come from, for Claude Code (both documented outputs):
   - every agent run's stream-json carries `rate_limit_event` messages (utilization 0-1,
     resets_at, rate_limit_type); the worker keeps the latest of each window;
   - `claude -p /usage` reports the plan's meters (`usage_report.rate_limits.limits`),
     which the worker asks for when it has no fresh reading.
+For Codex, `codex app-server`'s `account/rateLimits/read` (theon/codex.py), asked whenever
+there is no fresh reading, since `codex exec` reports none while it runs.
 """
 from __future__ import annotations
 
@@ -75,11 +77,12 @@ class Verdict:
 
 class Pacer:
     def __init__(self, state: Path, curve: list[tuple[float, float]], margin: float = 5.0,
-                 claude: str = "claude"):
+                 claude: str = "claude", agent: str = "claude"):
         self.file = state / "usage.json"
         self.curve = curve
         self.margin = margin
         self.claude = claude if claude != "claude" else __import__("os").environ.get("THEON_CLAUDE", "claude")
+        self.agent = agent
 
     # --- readings -------------------------------------------------------------------
     def load(self) -> dict[str, Reading]:
@@ -101,7 +104,15 @@ class Pacer:
         self.save(readings)
 
     def probe(self) -> list[Reading]:
-        """Ask Claude Code for the plan's meters.  Returns [] if it cannot say."""
+        """Ask the agent for the plan's meters.  Returns [] if it cannot say."""
+        if self.agent == "codex":
+            from theon import codex
+            got = codex.read_rate_limits()
+            now = time.time()
+            out = [Reading(w, used, reset, now) for w, used, reset in codex.windows_from_rate_limits(got or {})]
+            if out:
+                self.record(out)
+            return out
         try:
             res = subprocess.run([self.claude, "-p", "/usage", "--output-format", "stream-json", "--verbose"],
                                  capture_output=True, text=True, timeout=120)
@@ -127,8 +138,9 @@ class Pacer:
             self.probe()
             readings = self.load()
         if not readings:
-            return Verdict(False, "usage cannot be read (counts as full); is Claude Code logged in "
-                                  "to a Pro or Max plan?", 30 * 60)
+            who = ("Codex logged in with a ChatGPT plan (`codex login`)" if self.agent == "codex"
+                   else "Claude Code logged in to a Pro or Max plan")
+            return Verdict(False, f"usage cannot be read (counts as full); is {who}?", 30 * 60)
         waits: list[float] = []
         notes: list[str] = []
         blocked = False

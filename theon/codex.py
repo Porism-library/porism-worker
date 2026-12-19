@@ -1,0 +1,250 @@
+"""Running one agent phase with Codex (OpenAI's coding agent), locked down as far as Codex allows.
+
+What differs from Claude Code (theon/agent.py), and how the worker makes up for it:
+  - Codex's sandbox works by folder, not by file or command: the agent may write anywhere in
+    the job's folder (and the system's temporary directory), may read files elsewhere, and
+    may run any command, with no network.  Claude Code's per-file and per-command rules
+    have no counterpart.  So after the run the worker compares the job's folder with a
+    snapshot taken before it, and fails the run if any file outside the job's list changed
+    (see `outside_writes`).  The checks every job already makes on its output still apply.
+  - No volunteer settings: `--ignore-user-config` drops their config.toml (MCP servers,
+    hooks, profiles; the login is kept), `--ignore-rules` their command rules; web search,
+    subagents, hooks and memories are switched off by `-c` overrides; commands are never
+    escalated for approval (`approval_policy = "never"`).
+  - GitHub credentials are removed from its environment, as for Claude Code.
+  - No cost in dollars and no budget flag: Codex reports tokens, which the worker records.
+  - Usage windows are not in `codex exec --json`; the pacer reads them from
+    `codex app-server` (`account/rateLimits/read`), see `read_rate_limits`.
+Event and setting names follow Codex's source (openai/codex, `codex-rs/exec/src/exec_events.rs`,
+`codex-rs/core/config.schema.json`, `codex-rs/app-server-protocol`), as of release 0.179.
+"""
+from __future__ import annotations
+
+import fnmatch
+import json
+import os
+import subprocess
+import time
+from pathlib import Path
+
+from theon.agent import SECRET_ENV, AgentResult
+
+# Prepended to every job prompt.  The prompts were written for Claude Code; these lines say
+# what Codex does differently, and what the trials on Hardy's Orders of Infinity showed it needs.
+PREAMBLE = """\
+You are running in Codex. Open page images and zooms (PNG files) with `view_image`; reading
+an image's bytes with a command shows you nothing. Commands run in a sandbox with no network,
+which you do not need. Where these instructions say a command or a file is refused, treat it
+as forbidden all the same: the worker checks afterwards which files changed, and a change to
+any file it did not ask for fails the job. Work through to the end of the task without
+stopping to ask; anything you cannot settle goes into the notes for the reviewer.
+
+"""
+
+# Files a run may leave behind besides the ones the job names: builds, caches, git's own.
+BY_PRODUCTS = [".git/**", "output/**", "generated-assets/**", "**/__pycache__/**", "**/.DS_Store",
+               "transcription/*-validation.txt", "transcription/assembled*"]
+
+OVERRIDES = [
+    'approval_policy="never"',
+    'sandbox_workspace_write.network_access=false',
+    'web_search="disabled"',
+    'agents.enabled=false',
+    'features.multi_agent=false',
+    'features.multi_agent_v2=false',
+    'features.hooks=false',
+    'features.codex_hooks=false',
+    'features.memories=false',
+]
+
+
+def command(prompt: str, workdir: Path, last_message: Path, model: str | None, codex: str) -> list[str]:
+    cmd = [codex, "exec", "--json", "--cd", str(workdir), "--sandbox", "workspace-write",
+           "--skip-git-repo-check", "--ignore-user-config", "--ignore-rules",
+           "--output-last-message", str(last_message)]
+    for o in OVERRIDES:
+        cmd += ["-c", o]
+    if model:
+        cmd += ["-m", model]
+    return cmd + [PREAMBLE + prompt]
+
+
+def snapshot(root: Path) -> dict[str, tuple[int, int]]:
+    """Every file under root (relative path -> size, modification time in ns)."""
+    out: dict[str, tuple[int, int]] = {}
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d != ".git"]
+        for name in filenames:
+            p = Path(dirpath) / name
+            try:
+                st = p.stat()
+            except OSError:
+                continue
+            out[p.relative_to(root).as_posix()] = (st.st_size, st.st_mtime_ns)
+    return out
+
+
+def _matches(path: str, patterns: list[str]) -> bool:
+    for pat in patterns:
+        pat = pat[2:] if pat.startswith("./") else pat
+        if fnmatch.fnmatchcase(path, pat) or (pat.endswith("/**") and path.startswith(pat[:-3] + "/")):
+            return True
+        if pat.startswith("**/") and fnmatch.fnmatchcase(path.rsplit("/", 1)[-1], pat[3:]):
+            return True
+    return False
+
+
+def outside_writes(before: dict, after: dict, writable: list[str]) -> list[str]:
+    """Files created, changed or deleted by the run that the job did not allow."""
+    touched = {p for p in after if before.get(p) != after[p]} | {p for p in before if p not in after}
+    return sorted(p for p in touched if not _matches(p, writable + BY_PRODUCTS))
+
+
+def version(codex: str = "codex") -> str | None:
+    try:
+        out = subprocess.run([codex, "--version"], capture_output=True, text=True, timeout=30).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return out.split()[-1] if out else None
+
+
+def run(prompt: str, workdir: Path, log: Path, *, readable: list[Path], writable: list[str],
+        commands: list[str], model: str | None = None, max_usd: float | None = None,
+        codex: str | None = None) -> AgentResult:
+    """`readable` and `commands` are what the job allows; Codex cannot hold the agent to them
+    (it reads broadly and runs any command in its sandbox), so they shape only the prompt,
+    which names them.  `max_usd` has no Codex counterpart and is ignored."""
+    codex = codex or os.environ.get("THEON_CODEX", "codex")
+    env = {k: v for k, v in os.environ.items()
+           if k not in SECRET_ENV and not k.startswith("CODEX_THREAD") and k not in ("CODEX_SANDBOX", "CODEX_CI")}
+    log.parent.mkdir(parents=True, exist_ok=True)
+    last = log.with_suffix(".last.txt")
+    before = snapshot(workdir)
+    start = time.monotonic()
+    usage = {"input_tokens": 0, "cached_input_tokens": 0, "output_tokens": 0, "reasoning_output_tokens": 0}
+    steps = 0
+    thread_id = None
+    errors: list[str] = []
+    failed = False
+    final_text = ""
+    with open(log, "w") as out:
+        proc = subprocess.Popen(command(prompt, workdir, last, model, codex), cwd=workdir, env=env,
+                                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                text=True, bufsize=1, start_new_session=True)
+        assert proc.stdout
+        try:
+            for line in proc.stdout:
+                out.write(line)
+                try:
+                    ev = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                kind = ev.get("type")
+                if kind == "thread.started":
+                    thread_id = ev.get("thread_id")
+                elif kind == "turn.completed":
+                    for k, v in (ev.get("usage") or {}).items():
+                        if isinstance(v, (int, float)):
+                            usage[k] = usage.get(k, 0) + v
+                elif kind == "turn.failed":
+                    failed = True
+                    errors.append(str((ev.get("error") or {}).get("message", "turn failed")))
+                elif kind == "error":
+                    errors.append(str(ev.get("message", "")))
+                elif kind == "item.completed":
+                    item = ev.get("item") or {}
+                    if item.get("type") == "agent_message":
+                        final_text = str(item.get("text", ""))
+                    elif item.get("type") in ("command_execution", "file_change", "tool_call", "mcp_tool_call"):
+                        steps += 1
+            proc.wait()
+        except KeyboardInterrupt:
+            proc.terminate()
+            try:
+                proc.wait(timeout=20)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+            raise
+    if last.exists():
+        final_text = last.read_text() or final_text
+    strays = outside_writes(before, snapshot(workdir), writable)
+    ok = proc.returncode == 0 and not failed
+    if strays:
+        ok = False
+        final_text = ("The agent changed files the job does not allow: " + ", ".join(strays[:20])
+                      + ("" if len(strays) <= 20 else f" and {len(strays) - 20} more") + "\n\n" + final_text)
+    elif errors and not ok:
+        final_text = "; ".join(e for e in errors if e) + "\n\n" + final_text
+    ver = version(codex)
+    return AgentResult(
+        ok=ok, text=final_text, cost_usd=None, usage=usage, turns=steps,
+        seconds=round(time.monotonic() - start, 1), log=log, session_id=thread_id,
+        model=model or "codex-default", agent=f"Codex {ver}" if ver else "Codex", rate_limit_events=[],
+    )
+
+
+# --- usage windows -------------------------------------------------------------------------
+
+def read_rate_limits(codex: str | None = None, timeout: float = 60) -> dict | None:
+    """The plan's usage, from `codex app-server`'s `account/rateLimits/read` (JSON-RPC, one
+    message per line on stdin/stdout).  Returns the response's result, or None."""
+    codex = codex or os.environ.get("THEON_CODEX", "codex")
+    msgs = [
+        {"id": 1, "method": "initialize",
+         "params": {"clientInfo": {"name": "theon", "title": "Porism worker", "version": "0.1"}}},
+        {"method": "initialized"},
+        {"id": 2, "method": "account/rateLimits/read"},
+    ]
+    try:
+        proc = subprocess.Popen([codex, "app-server"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, text=True, bufsize=1)
+    except OSError:
+        return None
+    assert proc.stdin and proc.stdout
+    deadline = time.monotonic() + timeout
+    result = None
+    try:
+        proc.stdin.write(json.dumps(msgs[0]) + "\n")
+        proc.stdin.flush()
+        sent_rest = False
+        for line in proc.stdout:
+            if time.monotonic() > deadline:
+                break
+            try:
+                msg = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if msg.get("id") == 1 and not sent_rest:
+                proc.stdin.write(json.dumps(msgs[1]) + "\n" + json.dumps(msgs[2]) + "\n")
+                proc.stdin.flush()
+                sent_rest = True
+            elif msg.get("id") == 2:
+                result = msg.get("result")
+                break
+    except (OSError, ValueError):
+        result = None
+    finally:
+        proc.kill()
+        proc.wait()
+    return result if isinstance(result, dict) else None
+
+
+def windows_from_rate_limits(result: dict) -> list[tuple[str, float, float]]:
+    """(window, percent used, resets at) for the five-hour and weekly windows.  Codex names
+    its windows primary and secondary; which is which is read from their length."""
+    by_id = result.get("rateLimitsByLimitId") or {}
+    snap = by_id.get("codex") or result.get("rateLimits") or {}
+    out = []
+    for key in ("primary", "secondary"):
+        w = snap.get(key) or {}
+        mins, used, reset = w.get("windowDurationMins"), w.get("usedPercent"), w.get("resetsAt")
+        if used is None or not reset or not mins:
+            continue
+        if mins <= 6 * 60:
+            name = "five_hour"
+        elif mins >= 6 * 24 * 60:
+            name = "seven_day"
+        else:
+            continue
+        out.append((name, float(used), float(reset)))
+    return out
