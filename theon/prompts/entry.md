@@ -73,9 +73,10 @@ The skill's instructions are in its `SKILL.md`, in the folder named in `job.yml`
      heading the original does not.
    - Clarity over exact typography: where the original's glyph has several faithful
      renderings, use the plain, standard one.
-   - When a letter could be Latin or Greek (italic *a* or α, *v* or ν, *u* or υ) and the
-     zoom does not settle it, choose by what the letter is in the mathematics, say so in
-     the notes, and use the same reading everywhere in the entry.
+   - When a letter could be Latin or Greek (italic *a* or α, *v* or ν, *u* or υ), settle it
+     by the glyph's shape, zoomed, compared with a place where the typeface prints both
+     (the conventions file may name one). If the shape does not settle it, list it in the
+     notes for the reviewer, with its PDF page.
    - **An apparent misprint is usually an OCR error.** Before recording anything as "looks
      wrong in the original", zoom into it and confirm that the page prints it that way.
      "cquation" for "equation", "scq." for "seq.", "tbat" for "that" are the OCR's, not the
