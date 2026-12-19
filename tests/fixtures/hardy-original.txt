@@ -1,0 +1,2812 @@
+
+      Made  ..
+      Qh
+       BAI
+        H&G
+
+                                        rn
+
+             Cornell  university  Library
+
+                  BOUGHT WITH THE INCOME
+                         FROM THE
+             SAGE   ENDOWMENT        FUND
+                        THE GIFT OF
+                    Henry   W. Sage
+                           18901
+          291106            gala            k
+                                           9774
+                           —                  Date         Due
+
+                          PRINTED   IN/IU. >. a.           (bay        CAT.  NO, 23233
+
+                                                     nell University
+                                     QA   331.  H26"
+
+                                               inn
+
+[set sideways on the page: | iil]
+                           Cornell      University
+                            Library
+
+                 The  original of this book  is in
+                the  Cornell  University  Library.
+
+        There   are no  known   copyright  restrictions  in
+           the United  States  on  the use  of the text.
+
+     http:/Awww.archive.org/details/cu31924001523426
+                                                         yy
+
+           Cambridge         Tracts     in   Mathematics
+                 and     Mathematical         Physics
+
+                             GENERAL  EDITORS
+                          J. G. LEATHEM,   M.A.
+                     E. T. WHITTAKER,     M.A,, F.R.S.
+
+                                No.    12
+
+          ORDERS                OF        INFINITY
+
+             THE      ‘INFINITARCALCUL’                 OF
+                 PAUL      DU    BOIS-REYMOND
+
+                                   by
+
+                  G.   H.  HARDY,       M.A.,    F.R.S.
+                Fellow and Lecturer of Trinity College, Cambridge
+
+                    Cambridge     University    Press
+                        C.  F.  Cray,  Manager
+                       London:   Fetter Lane, E.C.
+                        Edinburgh : 100, Princes Street
+                                  1910
+                                  ao
+                           Price  2s. 6d.  net
+
+         Cambridge     Tracts    in  Mathematics
+              and   Mathematical     Physics
+
+                        GENERAL EDITORS
+                     jJ. G. LEATHEM, M.A.
+                  E. T. WHITTAKER, M.A., F.R.S.
+
+                          No.   12
+
+              ORDERS        OF    INFINITY
+                           CAMBRIDGE           UNIVERSITY          PRESS
+                                  g#London:  FETTER      LANE,    E.C.
+                                      C. F.  CLAY,     MANAGER
+
+                                  @vinburgh:  100, PRINCES   STREET
+                                      Berlin: A. ASHER   AND   CO.
+                                      Leipsig: F. A. BROCKHAUS
+                                  Pew  Bork: G. P. PUTNAM'S     SONS
+                          Bombag  and Calcutta: MACMILLAN     AND   CO., Ltn.
+
+                                          All  rights reserved
+       ORDERS               OF       INFINITY
+
+          THE     ‘INFINITARCALCUL’               OF
+             PAUL     DU    BOIS-REYMOND
+
+                               by
+
+               G.  H.  HARDY,      M.A.,    F-.R.S.
+            Fellow and Lecturer of Trinity College, Cambridge
+
+                          Cambridge   :
+                    at the  University Press
+
+                              Igo
+                               h
+                               A
+                                tA.
+                                         A.28110l
+
+                                            Canbringe:
+
+                                   PRINTED  BY  JOHN  CLAY, M.A,
+
+                                    AT  THE  UNIVERSITY  PRESS
+                                     PREFACE
+
+          HE   ideas  of  Du  Bois-Reymond’s     Infinitércalcil   are of great  and
+            growing   importance    in all branches   of  the theory   of functions.
+     With    the  particular  system   of  notation   that  he  invented,   it is, no
+     doubt,   quite possible  to  dispense;   but  it  can  hardly  be  denied  that
+     the  notation  is exceedingly   useful,  being  clear, coucise, and  expressive
+     in a  very  high  degree.   In  any  case  Du   Bois-Reymond     was  a mathe-
+     matician   of such  power   and  originality that  it would  be a  great pity  if
+     so much   of his best  work  were  allowed  to be forgotten.
+         There   is, in Du  Bois-Reymond’s    original  memoirs,   a good  deal that
+     would   not  be accepted   as  conclusive  by  modern   analysts.    He  is also
+     at  times  exceedingly    obscure;   his  work   would   beyond    doubt   have
+     attracted   much    more   attention   had  it  not  been  for  the  somewhat
+     repugnant   garb  in which   he was  unfortunately    wont  to clothe  his most
+     valuable   ideas.   I have   therefore  attempted,   in  the  following  pages,
+     to bring  the  Infinitdrcalciil up  to  date, stating  explicitly and   proving
+     carefully  a number    of general   theorems   the  truth  of which   Du  Bois-
+     Reymond    seems   to have  tacitly assumed—I     may   instance  in particular
+     the theorem   of m1. § 2.
+         I have   to  thank   Messrs   J. E.  Littlewood   and  G.  N.  Watson    for
+     their kindness   in reading   the  proof-sheets,  and  Mr   J. Jackson  for the
+     numerical   results  contained   in  Appendix    III.
+
+                                                               G.  H.  H.
+
+          Trinity  CoLLEGE,
+                     April,  1910.
+
+                                         CONTENTS
+
+                                                                                         PAGE
+               Introduction
+
+        IL.    Seales  of infinity in  general
+
+       TIT.   Logarithmico-exponential      scales                                        16
+
+        TV.   Special   problems     connected    with   logarithmico-exponential
+                   scales  .                                                              21
+
+        Vv.   Functions    which   do  not  conform   to any   logarithmico-expon-
+                   ential  scale                                                          26
+
+       VIL    Differentiation   and  integration                                          36
+       VII.   Some   developments     of Du   Bois-Reymond’s     Injinttircalciil         41
+
+       ApPenDIx     I,    General   Bibliography                                          47
+                    IJ.   A  sketch   of some   applications,  with  references           48
+
+                   III.   Some   numerical   results                                      58
+
+                                     INTRODUCTION.
+
+           1.  Tue   notions   of the  ‘order  of greatness’  or  ‘ order of smallness’
+      of  a function   /(n)  of  a positive  integral  variable  »,  when  7  is ‘large,’
+      or  of a function   /(x)  of  a continuous    variable  x, when   &  is ‘large’  or
+       ‘small’  or ‘nearly   equal  to a,’ are  of the  greatest  importance    even   in
+      the  most   elementary    stages  of  mathematical    analysis*.    The   student
+      soon  learns  that  as z  tends  to infinity  (2 -> 0)  then  also  2? >  o,   and
+      moreover    that  2   tends  to  infinity  more  rapidly   than  2,  7.e. that the
+      ratio  2*/2  tends  to  infinity as well;  and  that  2* tends  to  infinity more
+      rapidly   than  2°,  and  so  on  indefinitely:  and   it is not  long  before  he
+      begins   to appreciate   the idea  of a ‘scale  of infinity’ (2)   formed  by  the
+      functions   2, 2’, 2°, ..., 2", ....  This  scale  he  may   supplement    and   to
+       some   extent  complete    by  the  interpolation   of fractional  powers   of  2,
+      and,   when    he  is familiar   with   the  elements    of  the  theory   of  the
+      logarithmic    and  exponential    functions,  of irrational  powers:   and  so he
+       obtains  a  scale  (z*), where   a  is any   positive  number,    formed   by  all
+       possible positive  powers   of z.   He  then   learns that  there  are functions
+       whose  rates  of  increase  cannot   be measured    by any   of the functions   of
+       this scale: that  log z, for example,   tends  to infinity  more  slowly,  and
+       more  rapidly,  than  any  power   of 2;  and  that  2/(log x) tends  to  infinity
+       more   slowly  than  z,  but  more   rapidly  than  any  power   of  « less  than
+       the first.
+           As  we  proceed   further   in analysis,  and  come   into  contact  with  its
+       most   modern    developments,     such   as the   theory   of Fourier’s   series,
+       the  theory   of integral  functions,   or  the  theory   of singular   points  of
+       analytic  functions,  the  importance   of  these  ideas  becomes   greater   and
+
+          * See, for instance, my Course of pure  mathematics, pp. 168 et seg., 183 et seq.,
+       344 et seq., 350.
+            H.                                                                    1
+        2                                INTRODUCTION
+
+        greater.    It is  the   systematic    study   of  them,   the   investigation    of
+        general   theorems    concerning    them    and   ready   methods     of  handling
+        them,  that   is the  subject  of  Paul   du  Bois-Reymond’s      Infinitércaleil
+        or  ‘calculus  of  infinities.’
+
+            2.   The   notion  of the  ‘order’  or the  ‘rate of increase’   of a function
+        is essentially   a relative   one.    If we   wish   to  say  that   ‘the  rate   of
+        increase  of f(a)   is so  and  so’ all we  can   say is that  it is greater  than,
+        equal  to, or less than  that  of some   other  function   ¢ (2).
+            Let  us  suppose   that  /  and  ¢  are  two  functions   of  the  continuous
+        variable  2,  defined  for  all values   of #  greater  than   a given   value  a.
+        Let  us  suppose    further  that  7   and   ¢  are  positive,  continuous,    and
+        steadily  increasing  functions   which   tend  to  infinity with   x; and   let us
+        consider  the  ratio //@.    We  must   distinguish   four  cases:
+            G)   If f/¢—-   oo  with  », we   shall say  that  the   rate of  increase,  or
+        simply  the  inerease,  of f is greater  than  that  of  ¢, and  shall  write
+                                             tS >?
+            (ii)  If,//  0,    we  shall  say that  the  increase  of / is less than   that
+        of ¢, and  write
+                                             S<    >.
+            (iit) If //¢  remains,   for all values   of 2 however    large, between   two
+        fixed positive   numbers    8, A, so  that  0 <8<   //¢  <A,   we  shall  say  that
+        the increase   of / is equal to  that  of ¢, and  write
+                                             SX    ¢.
+            It may   happen,   in  this  case,  that //¢   actually  tends   to a  definite
+       limit.    If this is so, we  shall write
+                                             SR.
+            Finally,  if this limit is wnzty,  we  shall write
+                                             S~    >.
+            When    we  can compare    the  increase  of / with   that of  some  standard
+       function   ¢  by means    of a relation  of the  type    ><  ¢, we   shall say  that
+       @  measures,    or simply   is, the  increase   of f.   Thus   we   shall say   that
+       the  increase   of  247+     4+3  is 2’.
+            It usually   happens     in  applications    that  //¢    is monotonic     (ie.
+       steadily   increasing   or  steadily  decreasing)    as  well as  /  and  ¢   them-
+       selves.    It is clear  that in  this case  //   must   tend  to  infinity, or zero,
+       or  to a  positive  limif:  so  that  one  of  the  three  cases  indicated   above
+                                         INTRODUCTION                                        3
+
+       must   occur,   and  we  must    have  f  >  ¢  or  f~    ¢  or    3  ¢  (not   merely
+       SX    ¢).   We   shall  see  in a moment     that  this  is not  trne  in general.
+            (iv)   It may   happen    that  //    neither  tends   to  infinity  nor  to zero,
+       nor  remains    between   fixed  positive   limits.
+           Suppose,   for  example,   that  ¢,,  ¢2  are  two   coutinuous    and   increasing
+       functions   such  that  ¢; >  2.    A  glance  at  the
+       figure (Fig.  1) will probably  show  with  sufficient     Y
+       clearness   how  we  can  construct,  by  means   of a
+       ‘staircase’   of straight  or curved   lines, running
+       backwards    and  forwards   between   the graphs   of
+       ¢   and   qe, the  graph   of a  steadily  increasing
+       function  f such  that f=q@,   for c=.2),  x3, ... and
+       f=y    for x=a,    4,  ....  Then   f/¢,=1   for
+                            VRB,    Ug, very
+       but   assumes     for  x=,      24, ... values  which
+       decrease    beyond    all  limit;    while   //¢.=1
+       for  £=2%,  2,   ..., but assumes   for v=  2x, 1,  ...
+       values  which  increase  beyond   all limit ; and //¢,
+       where   ¢  is a  function   such  that  ¢, >  ¢ >  de,     Ox,    Ips       aq      x
+       as  e.g. p=s/(d1   $2), assumes  both   values  which
+       increase   beyond    all limit  and    values   which                Fie.  1.
+       decrease   beyond   all limit.
+            Later  on  (Vv. § 3) we  shall  meet   with  cases  of  this kind   in  which  the
+       functions   are  defined  by  explicit  analytical  formulae.
+
+            3.   If  a positive   constant    6 can   be  found   such   that  f>  8¢  for  all
+       sufficiently   large   values   of 2,  we   shall  write
+                                               So;
+       and   if  a  positive   constant   A   can  be  found    such   that  f<   Ad   for  all
+       sufficiently   large   values   of 2,  we   shall  write
+                                              t<o
+       If   f>¢    and  f<    ¢,  then  fX    ¢.
+            It is  however    important    to  observe   (i)  that    #>¢   is not   logically
+       equivalent    to  the   negation   of    /< ¢*  and   (ii) that   it is not   logically
+       equivalent    to the  alternative    ‘f >     or    f/X¢.    Thus,   in  the  example
+       discussed    at  the  end   of  § 2, ¢:    >/ >  4:2, bunt no  one   of the   relations
+       ¢, >f,    etc.  holds.    If  however     we   know    that   one  of   the  relations
+      tS >,       $x      S<       must    hold,   then   these   various    assertions    are
+       logically   equivalent.
+           * The  relations f>=¢,    f<¢  are mutually  exclusive  but not  exhaustive:  f>¢
+       implies the negation  of f < ¢, but  the converse  is not true,
+                                                                                   1—2
+       4                              INTRODUCTION
+
+           The  reader  will be able to prove   without  difficulty that  the symbols
+       >,  X,  <   satisfy the following  theorems.
+                       If  f/>¢,    6>y¥,   then  f  > y.
+                       If  f > 4,  o>,      then  f  > y.
+                       If  f >,     o>,     then  f  > y.
+                       If  fX¢,    6X4,     then   fx  y.
+                       If  f>} 4,  then   f+  Oxf
+                       If  f > ¢,  then  f-oXf
+                       If f>¢,A>         d,  then   f+f   >   $+  dr.
+                       Iff>o       AX,        then  f+/A   > $+.
+                       If  f<4,    AX,        then f+AXo+         er.
+
+                       If  f>¢,    A  >  d,   then fA   >  oh.
+                       If  fX¢,     AX   dh,  then   AX    $¢,.
+           Many   other  obvious  results  of the  same   character  might  be  stated,
+       but  these seem   the most  important.     The  reader  will find it instructive
+       to  state for  himself  a  series  of similar  theorems    involving   also  the
+       symbols   =   and   ~.
+
+           4.   So  far we have   supposed   that the  functions  considered   all tend
+       to infinity with  2    There   is nothing  to prevent  us  from  including  also
+       the  case in which  / or  ¢ tends  steadily  to zero, or to a limit  other  than
+       zero.   Thus  we   may  write   # > 1, or  # >  1/2, or 1/¢  >  1/a*.   Bearing
+       this in  mind   the  reader  should  frame   a series  of theorems    similar to
+       those  of  § 3 but  having   reference  to  quotients  instead  of  to  sums  or
+       products.
+           It is  also convenient    to extend   our  definitions  so  as to  apply  to
+       negative  functions  which   tend  steadily to —  o  or to 0  or to some   other
+       limit.   In  such  cases we  make   no  distinction,  when  using  the  symbols
+       S,   <,  <<,  ,   between   the  function   and  its modulus:    thus  we  write
+       -a<-—a        or —1/e<     1,  meaning    thereby   exactly   the  same   as  by
+       a<z      or  1fe<1.      But   f~   4  is of  course   to he  interpreted   as  a
+       statement    abont  the  actual   functions  and   not  about   their moduli.
+            It will be well to  state at this  point, once  for all, that all functions
+       referred  to  in this  tract,  from  here   onwards,   are  to  be understood,
+       unless   the  contrary   is expressly   stated  or  obviously   implied,   to  be
+       positive,  continnous,   and  monotonic,    increasing  of course  if they  tend
+        to «,   and  decreasing   if  they  tend  to  0.   Bunt it is  sometimes    con-
+                                      INTRODUCTION                                     5
+
+      venient   to  use   our  symbols    even  when   this  is  not  true  of  all the
+      functions   concerned;    to  write,  for example,
+                               ltsng~<       2, 2>2#sin2,
+      meaning     by  the  first formula    simply   that  |1+sinw|/e—>0.          This
+      kind   of   use  may    clearly  be   extended    even   to  complex    functions
+       (e.g. e” <  a).
+           Again,  we   have   so far  confined   our  attention   to  functions   of  a
+       continuous   variable   # which   tends   to +0.      This  case  includes   that
+       which  is perhaps   even more   important   in applications,  that  of functions
+       of the positive  integral  variable  2: we  have   only to  disregard  values  of
+       a other  than  integral  values.   Thus   2! >  n*, —1/n   <n.
+           Finally,  by putting     c=—  y,   e=1/y,  or  2 =1/(y-   a), we  are led  to
+       consider  functions   of a continuous    variable  y which   tends  to —  »  or 0
+       or a:  the  reader  will find no  difficulty in extending   the  considerations
+       which  precede   to cases  such  as these.
+           In  what   follows  we  shall  generally  state  and   prove  our  theorems
+       only  for the  case with  which   we  started, that  of indefinitely  increasing
+       functions   of an  indefinitely  increasing   continuous    variable,  and  shall
+       leave  to the reader   the task  of formulating   the  corresponding   theorems
+       for the  other  cases.   We   shall in fact  always  adopt  this  course, except
+       on  the rare  occasions   when  there  is  some  essential  difference  between
+       different  cases.
+
+           5.   There   are some   other  symbols  which   we  shall sometimes    find it
+       convenient   to use  in special  senses.
+           By                                0(¢)
+       we  shall denote   a function  /, otherwise  unspecified,  but  such  that
+                                           ||   <  kK,
+       where   K   is a positive  constant,   aud  ¢  a  positive  function  of  z:  this
+       notation   is due  to  Landau.     Thus
+                         a+1=O(2),        #=O(e#),       sinz=O(1).
+           We    shall follow  Borel  in using  the  same   letter  A in a whole   series
+       of  inequalities  to denote   a positive   constant,  not necessarily   the same
+       in  all inequalities  where    it occurs.   Thus
+                           sing<K,       2¢+1<Ka,          a2” < Ke.
+       If we   use  K  thus  in  any  finite number    of inequalities  which   (like the
+       first two  above)  do  not  involve  any  variables  other  than  x, or whatever
+       other  variable  we  are primarily   considering,  then  all the values  of  K lie
+       6                               INTRODUCTION
+
+       between   certain  absolutely   fixed  limits  K,  and   K,  (thus  A,  might   be
+       10-”  and  K,  be  10”).    In this case  all the H’s  satisfy  0<   A, <K<K,,
+       and   every  relation    f<Kg    might   be  replaced  by    /<K,¢,    and  every
+       relation    f> Ko  by   f>K,¢.     But  we  shall also  have  occasion  to  use K
+       in equalities  which   (like the third  above)  involve  a parameter    (here  7).
+       In this  case K,  though   independent    of  z, is a function  of  m.   Suppose
+       that  a, 8,  ... are all the  parameters    which   occur   in this  way   in this
+       tract.   Then   if we  give  any   special  system   of values  to  a, £,  ..., we
+       can  determine    K,,  K,   as above.    Thus   all  our  X’s   satisfy
+                            0<K,   (4, B,  ...)<K<    K,(a,  B,  ...),
+       where   K,,  K,   are  positive  functions   of u, 6,  ... defined  for  any  per-
+       missible   set of  values  of  those  parameters.     But   K;  has  zero  for  its
+       lower  limit;   by  choosing   a, 8,  ... appropriately    we  can  make    K,  as
+       small  as  we  please—and,     of  course,  K,   as large  as  we  please*.
+           It is clear that  the  three  assertions
+                              S=O0(¢),       |f|< Kd,     SX
+       are  precisely equivalent   to  one  another.
+           When    a function   / possesses  any  property  for all values  of x  greater
+       than  some   definite value  (this value  of  course  depending    on the  nature
+       of the  particular   property)  we   shall say  that  / possesses   the  property
+       for    z>a.    Thus
+                         a>100      (@>a,),     @&>100H       (>   a™%).
+           We    shall  use  6 to  denote   an  arbitrarily  small  but   fixed positive
+       number,   and  A  to denote   an arbitrarily  great but  likewise  fixed  positive
+       number.      Thus
+                                       S<8p      (a>  a)
+       means    ‘however    small   6, we   can  find  2, so  that    f<6    for  x>  a,’
+       i.e. means   the  same   as    f< ;   and   ¢>A/     (a>  a)   means   the  same:
+       and
+                                         (log a)4 ~   a8
+       means    ‘any   power   of  log z,  however    great,  tends   to  infinity  more
+       slowly   than  any   positive  power    of x,  however   small.’
+            Finally,  we   denote   by   « a  function   (of  a  variable   or  variables
+       indicated   by  the  context   or by  a suffix) whose   limit  is zero  when   the
+       variable   or variables   are  made   to  tend   to infinity  or  to their  limits
+       in the  way  we  happen   to  be considering.     Thus
+                                     F=o(lt+e,            fr
+       are  equivalent   to one  another.
+              * T am  indebted to Mr Littlewood for the substance of these remarks.
+                            SCALES    OF  INFINITY     IN  GENERAL                      7
+
+           In order  to become   familiar with  the  use of the  symbols  defined  in the
+       preceding  sections  the reader  is advised to verify the  following relations ; in
+       them   P,,(), @,(x)  denote  polynomials  whose   degrees are m  and  7 and whose
+       leading  coefficients are positive :
+                       Pr()   >  On(@) (m  > 2),   Pr(a) FX On(Z)  (m=),
+                              Pa(e)    0",   Prn(#)/ Qn (4)   a",
+                        J(as?42ba+0)<a(a>0),             J(eta)ro    ve,
+                     Veta)    Janval2dx,        Ja+a)—VJ(x)=0        (1/2),
+                                 >a,        o>   edt,  o>    ex4,
+             logaz~  28,   log P,,(#)    log @,(#),  log log P(x)  ~  log log Q, (x),
+                          etasinaws,         «(at+sins)<z      (a>  1),
+                              ev +sinz   1,  cosh  « ~ sinh 2    é,
+                               am=0    (8),   (log 2)/e=0  (2°),
+                               1        1            1        1
+                            lt5t4+5>1,           ltgt--+GRh
+                           1        1               1        I        -
+                       L4+5+...+7    ~  logy,   l+5t..+5—-log       nl,
+                                                         l+e
+                          ni<n,       nt>eA™      nian”   _     n+),
+                       nin       tbe" (Qn),      ni (e/nyr=(1+e)  /(202),
+                          © dt          © dt             *  dt      £
+                         [Gos           [opoees        fein        ge
+
+                                               II.
+
+                         SCALES     OF   INFINITY      IN  GENERAL.
+
+           1.   Ir  we  start  from   a function   ¢, such   that  ¢>1,    we  can,  in  a
+       variety  of ways,   form  a series of functions
+
+                                  di=h,    Go,  bs, 0+   Pay --
+       such   that  the  increase   of  each  function    is greater  than   that  of  its
+       predecessor.     Such  a  sequence   of  functions  we  shall  denote   for short-
+       ness  by  (¢,).
+           One    obvious   method    is to  take  ¢,=¢%       Another    is as  follows:
+       If  ¢>«,    it is clear  that
+                                     $ {6 (2)}/6  (a) >,
+        8                   SCALES    OF   INFINITY    IN   GENERAL
+       and    so  $x(2)=9¢(c)>$(a);           similarly   $5 (c)=$¢2(c)>gu(a),         and
+        so on*.
+            Thus   the  first method,   with   ¢=.,    gives  the  scale  2,  2°, z’,... or
+        (a");  the  second,  with   ¢= 2%, gives  the  scale 2”, 2,  2°, ... or (x”).
+           These   scales are  enumerable   scales, formed   by  a simple   progression  of
+       functions.   We   can  also, of course, by replacing the  integral  parameter  x  by
+       a   continuous   parameter    a,  define  scales  containing    a  non-enumerable
+       multiplicity  of functions:  the simplest is (a), where  a is any positive  number.
+       But  such  scales fill a subordinate réfe in the theory.
+            It is obvious   that we   can  always   insert  a new  term   (and  therefore,
+       of  course,  any   number    of  new  terms)   in  a scale  at  the  beginning    or
+       between    any   two   terms:    thus   ./¢  (or  4",  where   a  is  any  positive
+       number     less than   unity)  has  an   increase  less  than   that  of any   term
+       of  the   scale, and    J/(dadnsi)   OF $n%z1,   has   an  increase   intermediate
+       between    those  of ¢, and   ¢,4,.   A  less  obvious   and  far more   important
+       theorem    is the following
+            Theorem      of   Paul   du   Bois-Reymond.           Given   any   ascending
+       scale  of  increasing   functions    d,,  i.e. a  series  of functions   such   that
+        o<b.<b3<...,           we  can  always    find  a  function   f  which   increases
+       more    rapidly   than  any   function    of the  scale,  i.e. which   satisfies the
+       relation   ¢,~<f   for  all  values  of  n.
+            In  view  of  the  fundamental     importance    of  this  theorem   we   shall
+       give  two  entirely  different  proofs.
+
+            2.   (i) We    know   that  ¢,4:>    4, for  all values   of  x, but   this, of
+       course,   does   not  necessarily   imply   that  $21,  2,    for all  values  of  «
+       and    #2 in  questiont.     We    can,  however,    construct   a   new   scale  of
+       functions    ¥,  such  that
+            (a)   w, is identical  with  ¢,  for all values  of w  from   a certain  value
+       Z»  onwards   (#,,  of course,  depending    upon  2);
+            (6)   Was  > Wn  for all values  of x  and  z.
+            For  suppose   that  we   have  constructed    such   a scale  up  to  its th
+       term    y,.   Then    it  is  easy  to   see  how   to   construct   Yaw.     Since
+       gas   > Gn,  Pn~a,     it follows   that  ¢ai:>Yn,     and   so  dayi>  Y,  from   a
+       certain  value  of x (say  241)  onwards.     For  #2   aa;   we take  Wasy=dnati-
+       For  & <  aii  We  give  Way   a value   equal  to  the greater   of the  values  of
+
+           * For some  results as to the increase of such iterated functions see vit. § 2 (vi).
+          +  dati    ¢n implies $,1;>%,   for sufficiently large values of x, say for r>2,.
+       But  «, may  tend to o  withn.   Thus  if ¢,=2"/n!  we have «,=n+1.
+                             SCALES    OF   INFINITY     IN  GENERAL                        9
+
+        asi,   Yn.    Then    it is  obvious   that   a+,   satisfies  the   conditions   (a)
+        and   (bd).
+            Now    let                    J  (n) = n(n).
+        From   /(n)   we  can   deduce   a continuous     and  increasing   function   f(z),
+        such  that
+                                      Yn(x)  <f  (x) < Ynii(2)
+        for n<x<n+1,         by  joining   the  points   (n, W»(z))  by   straight  lines  or
+        suitably  chosen   arcs  of curves.
+
+            It is perhaps  worth  while  to call attention  explicitly to a small point  that
+        has  sometimes    been  overlooked   (see, ¢.g.,
+        Borel, Lecgons  sur  la théorie des  fonctions,
+        p. 114; Lecons  sur les séries & termes positifs,                           o   Vary
+        p. 26).   It is not always  the  case that  the
+        use  of straight lines  will ensure
+                          L(#) >  bal)                                              a    Vn
+        for «>  ~n (see, for example,   Fig.  2, where
+        the dotted   line represents   an  appropriate
+        arc).
+
+            Then        St / Vn > Vnaa/ Yu
+                                                                      4 / /
+        for z>n+1,       and   so    f>wW,;  therefore                 /
+       J  >4%,,   and   the  theorem    is proved.
+            The  proof which   precedes  may  be  made             PAL            n+l
+        more  general  by taking  F(m)=y,    (n), where         fe
+        A,  is an  integer               upon   2  and
+
+            (ii) The   second  proof   of Du   Bois-Reymond’s      Theorem     proceeds   on
+        entirely  different  lines.   We   can   always   choose   positive  coefficients  a»
+        so that
+                                         f(a)  =  Say  Ya(2)
+
+        is convergent    for all values   of 2    This   will  certainly  be  the  case,  for
+        instance,  if
+                                   1 fan =i  (1) ¥2(2)  --- Yan).
+        For  then,   if v is  any  mteger    greater   than   2, Wa(2)     <»(n)  for n  2»,
+       and   the  series will certainly   be convergent    if
+                                   3               1
+                                   v W1(1)Yo(2)   --- Ya_a(m—   1)
+       is convergent,    as is obviously   the  case.
+
+[set sideways on the page: depending : ly to infini . ; tending steadily to infinity with 2. Fra. 2.]
+        10                   SCALES     OF   INFINITY     IN   GENERAL
+
+            3.  Suppose,    eg., that  d,=2%      If  we  restrict  onrselves   to values   of x
+        greater  than  1, we  may  take  ~,=¢,=2".        The  first method    of constrnction
+        would  naturally   lead to
+                                            f=  n=   enlogn,
+
+        or f=(A,)",   where  A, is defined  as at the  end  of § 2 (i), and each of these  func-
+        tions has  an increase  greater  than  that  of any power   of x.  The  second  method
+        gives
+                                                2      an
+                                        JO)  =  3 Tiga 3
+            It is known*   that  when   x is large the  order  of magnitude    of this function
+        is roughly  the  same  as that  of
+                                          gh (log x)/log log x
+
+            As  a matter   of fact  it is by  no  means    necessary,  in general,  in order  to
+        ensnre  the  convergence   of the  series by which   f(z) is defined,  to suppose   that
+        @», decreases so rapidly.    It is very generally  sufficient to suppose  1/a,=,(7)     :
+        this is always  the  case, for example,   if ,  (7) = {¢ (x)}", as the series
+                                               {poo
+        is always  convergent.     This  choice  of a, would,  when   @=2,   lead  to
+                                  fe)  =2(2)'~       /(FE*)      et.
+
+            But  the simplest   choice  here is 1/a,=2!,    when
+
+                                                   ar
+                                         f@)=2       =e    -15
+
+        it is naturally  convenient   to disregard  the  irrelevant  term   —1.
+
+            4,   We  can  always  snppose,   if we  please, that  f(x) is defined  by  a  power
+        series 3 a,x”  convergent   for all valnes of x, in virtne of a theorem  of Poincaré’s {
+        which   is of  sufficient intrinsic  interest  to  deserve  a  formal   statement   and
+        proof.
+            Given   any  continuous   increasing   function   (x),    we  can  always   find  an
+        integral  function  f(a)   (te. a function   f(x)   defined  by  a power   series 3 a,x"
+        convergent  for  all  values  of x”) such  that f(x)  >  (x).
+            The  following  simple  proof  is dne  to Borel §.
+            Let  (x)   be any  function  (such  as the  square  of @)snch   that @>¢.      Take
+
+            * Messenger  of Mathematics,   vol. 34, p. 101.
+            t Lindeléf, Acta  Societatis Fennicae,  t. 31, p. 41; Le Roy,  Bulletin des Sciences
+        Mathématiques,   t. 24, p. 245.
+            + American   Journal  of Mathematics,  vol. 14, p. 214.
+            § Legons  sur les séries & termes positifs, p. 27.
+
+[set sideways on the page: Also F(a) Un (2) > OnsaWnsa(@)/Yn(@) >, so that 7 >¢, for all values of x.]
+                             SCALES     OF   INFINITY     IN   GENERAL                       11
+
+        an increasing  sequence   of numbers   a,, such  that a,»      , and another  sequence
+        of numbers    6,, such that
+
+                                  a   < by  < ag  << bg  a3  <  ...... ;
+
+        and  let                           f@)=s     (F)   "* ,
+
+        where  y,, is an integer and   v,,1>   vn.   This  series is convergent   for all values
+        of x;  for the th   root of the nth  term  is, for sufficiently large  values of n, not
+        greater  than  x/b,, and  so tends  to zero.   Now   suppose   a, <%<     d,41;  then
+
+        Since  a, >  b, we  can  suppose   v,  so chosen   that  (i) v, is greater than  any  of
+        yy Ygy ---) Un—1 and  (ii)
+                                          ()"     >    (dy  4)
+
+            Then                       F(#) >  @(Ga41)   >  & (2),
+        and  so f>    ¢.
+
+            5.    So  far we  have   confined   our  attention   to  ascending    scales, such
+        as 2, 2°, a,   ..., 2",... or  (a);   but   it is  obvious   that  we  may    consider
+        in a  similar   manner    descending    seales   such   as 2,  Ja,   4/a,...,  Ja,   ...
+        or (2/x).    It  is very   generally    (though    not  always)    true  that   if (¢,)
+        is an  ascending    scale,  and   y  denotes   the   function   inverse    to  ¢, then
+        (W,) 1s a  descending    scale.
+
+           If  @ > @  for all values of x  (or all values greater  than  some  definite value),
+       then   a glance  at Fig.  3 is enough   to show   that  if
+        y  and  ¥  are  the  functions   inverse  to  @  and  ¢,       y                ¢
+       then   y¥<   wy for  all  values  of  x  (or  all values
+       greater  than  some   definite value).    We  have   only
+       to  remember    that the  graph  of y  may  be  obtained
+       from   that  of  @  by  looking  at  the  latter  from  a                      /¢
+       different  point  of view  (interchanging   the  réles of
+       xz and  y).   But  it is not true that   ¢ > ¢  involves                 Wi
+       ~<y.        Thus   e*>   e/z,   The   function   inverse             “|
+       to  @   is logw:   the   function   inverse   to  e/g  is
+       obtained    by  solving   the  cquation    x=e"/y   with
+       respect  to y.   This  equation   gives
+                                                                               Fie, 3.
+                            y=log   x+ logy,
+       and  it is easy to see  that y ~  log x.
+
+            Given   a scale  of increasing   functions    by, such that
+
+                                       $1  > $2 >  $3 > +.  > 1,
+       12                   SCALES    OF   INFINITY    1N   GENERAL
+
+       we  can  find  an  increasing   function   f such  that  ¢,>-$   >1   for  all values
+       of  n.   The   reader   will  find  no  difficulty  in  modifying    the  argument
+       of  § 2 (i) so  as  to  establish   this  proposition.
+
+            6.   The    following    extensions    of  Du    Bois-Reymond’s       Theorem
+       (and   the   corresponding     theorem    for   descending    scales)   are  due   to
+       Hadamard*.
+            Given             Pix    to<  bs<    1  <XGn<...      <9,
+        we  can  find  f  so  that  da<f~<@®     for   all values   of  n.
+            Given             Uy >  Yo    Ya      ne         ee  >,
+        we  can  find  f  so  that  t,>f>W       for   all values   of n.
+            Given   an  ascending    sequence   (>,)  and   a  descending    sequence    (wp)
+        such  that  ¢r<    py for  all  values  of  n  and   p,  we  can   find f  so  that
+                                           bn<S     <p
+       Jor   all values   of n  and   p.
+            To  prove   the first of these  theorems    we  have   only  to observe   that
+                             D/ dy >  B/ ho >  0   > Bla    >  «> 1,
+        and  to  construct    a function    F' (as  we   can  in  virtue  of  the  theorem
+        of § 5)  which  tends   to infinity  more    slowly  than   any  of  the  functions
+        ®/$,.    Then
+                                              f=O/F
+        is a  function   such  as  is required.     Similarly   for  the  second   theorem.
+        The  third  is rather  more   difficult to  prove.
+            In the first place, we may   suppose  that  $,41  >,    for all values  of # and
+        n:  for if this  is not so  we  can  modify   the
+        definitions of  the functions  ¢,  as  in § 2 (i).
+        Similarly  we  may  suppose   Wp,,<    fp for  all
+        values  of. x and p.
+            Secondly,  we  may   suppose   that,  if x  is
+        fixed,  @d,>  0   as  na,       and   ~,>0     as
+        p~»>o,    For   if  this  is  not  true   of  the
+        functions   given,  we  can   replace  them    by
+        Ayb,   and  K,W,,  where  (H,)  is an increasing
+        sequence   of  constants,  tending   to  o  with
+        n, aud   (K,)  a decreasing   sequence   of  con-
+        stants  whose   limit as p-»o     is zero.
+            Since pp  > >, but, for any  given 2, pyr<oy                 Fie.  4.
+        for sufficiently large  values  of », it is clear
+        (see Fig. 4) that the curve  y=,    intersects  the curve  y=@,   for all sufficiently
+        large values  of 2 (say for n  > 7»).
+                           * Acta  Mathematica,  t. 18, pp. 319 et seq.
+                             SCALES     OF  INFINITY      IN  GENERAL                       13
+
+           At  this  point  we  shall, in  order  to avoid   unessential  detail, introduce   a
+       restrictive  hypothesis   which   can  be  avoided   hy a  slight modification    of the
+       argument*,    but  which   does not  seriously  impair  the  generality  of  the result.
+       We   shall  assume   that  no  curve  y=,     intersects   any  curve  y=@,    in  more
+       than   one  point;   let us  denote   this point,  if it exists,  by  Pp, ».
+           If p  is fixed, P,,»   exists for  x >  np;  similarly,  if x is fixed, P,,,  exists
+       for    p>p,.   And   as either  n  or p  increases,  so do  both  the  ordinate   or the
+       abscissa  of  P,,p.   The  curve  y,  contains  all the  points P,, , for which   p  has
+       a  fixed value: and  y=¢,,   contains  all the  points for which   x has a  fixed value.
+           It  is clear  that, in  order  to define  a  function  f  which   tends  to infinity
+       more   rapidly  than  any  ¢,  and   less rapidly  than  any  yp,  all that we  have   to
+        do is to draw  a  curve, making    everywhere   a positive  acute  angle  with  each  of
+        the  axes  of  coordinates,  and   crossing  all the   curves  y=,     from   below   to
+        above, and   all the curves  y=y,   from  ahove   to below.
+            Choose  a positive  integer  V,,  corresponding    to each  value  of p, such  that
+        (i) Vp >  mp and  (ii) V,~   0  asp—>o.       Then  Py,»   exists for each  value  of p.
+        And   it is clear that we  have  only. to join the  points Py, ,1, Prxy,91 Pyg,39 +++ bY
+        straight  lines  or other  suitably   chosen  arcs  of  curves  in  order  to obtain   a
+        curve  which  fulfils our purpose.    The  theorem    is therefore established.
+
+             7.   Some    very    interesting     considerations     relating   to   scales   of
+        infinity  have    been   developed    by   Pincherlet.
+            We    have    defined    (>  ¢  to  mean    //¢-%,       or,  what   is  the  same
+        thing,
+                                         log  f—log    PO         occ             ecco ee (1).
+
+             We   might   equally   well  have   defined  (>   ¢  to  mean
+                                         Ff)     — Fp)    H2      ceeeccccceseeecseees   (2),
+
+        where    (2)     is any   function    which   tends   steadily    to infinity   with   x
+        (e.g. x, &).    Jet  us  say  that  if (2) holds   then
+                                              POO      (By  cereeccccceeteceseetessnees  (3),
+
+        so  that   f>@      is eqnivalent     to     f>@   (log  z).   Similarly    we   define
+       f<        (F)   to   mean    that   P(/)-F(¢)>-»%,               and   f/x   ¢  (F)    to
+        mean   that   F'(/)—F'(¢)       remains    between   certain   fixed  limits.    Thus
+                              a+loge#x2,           xt+loguz>w        (a),
+                                   at+1xXz       (a),  w«+1>2        @),
+        since  ¢+1—    @=(e-1)e>         a.
+
+             *  See Hadamard’s    original paper quoted  above.
+             +  Memorie  della Accademia   delle Scienze di Bologna  (ser. 4, t. 5, p. 739).
+        14                 SCALES    OF   INFINITY    IN  GENERAL
+
+            It is clear that  the  more  rapid  the  increase  of  F, the  more   likely
+        is it  to  discriminate   between    the   rates  of  increase  of  two   given
+        functions  f  and  ¢.   More   precisely,  if
+                                         t>¢     (F),
+       and   F=  FF,    where  F,  is any  increasing  function,  then  will
+                                         f>$     (F).
+            For
+        Pf)      F (6)  =F  S)Fi(S)-    F($)    Fuld)   > (F(S)   — FU)        $) >.
+
+            8.   The  substance    of the  following   theorems    is due   in part   to
+       Pincherle   and   in part  to  Du  Bois-Reymond*.
+            1.  However    rapid  the  increase  of f, as compared    with  that  of 4,
+       we  can  so choose  F that   fx    (F).
+            2.  If  f—o     is  posite    for  x>   2,   we   can  so  choose  F   that
+       f>e     (P).
+           3.   If  f-¢&    is  monotonic    and    not  negative   for   #>  mm,  and
+       Sx      (F),  however   great   be  the increase   of F,   then    f=   from   a
+       certain  value  of  x  onwards.
+           (1)   If/>4¢,    we  may  regard   / as an  increasing  function  of  ¢, say
+                                          f=4(¢),
+       where   6(z)>a.     We   can  choose  a constant  g  greater than   1, and then
+       choose   X  so that  6(#)>  gx  for a>   X.    Let  a be  any  number    greater
+       than  X,  and  let
+                            a=  O(a),  @2=   (a),   Gs = O(a),  «...
+       Then   (a)  is an increasing  sequence,   and  a, ~  %,  since a, >  g"a.
+           We   can  now  construct  an  increasing  function  F’ snch  that
+                                       F(a,)=    4nk,
+       where    K  is a  constant.    Then   if a,.,=a=a@,      a =6(2)   Sa,,,,   and
+                       FU  6(a)}  - F(a)  < F(a)      - F(a)      < K.
+       Accordingly    #'(/)-   F'(¢)  remains    less than  a  constant,  and   so  the
+       first theorem  is established.
+
+           (2)   Let    f-p#=A,   so  that  A>O.     If  A, as  2  increases,  remains
+       greater  than  a constant  ,   then
+                                  eo’ — 6 > (6-1)?     >a,
+       so that  we may   take  f(a)  =e.
+
+           * Pincherle, l.c.; Du Bois-Reymond,  Math, Annalen, Bd.  8, S. 390 et seq.
+                            SCALES    OF   INFINITY     IN  GENERAL                       15
+
+           If  it  is  not  true   that    42  XH,  A  assumes    values   less  than   any
+       assignable    positive  number,     as #0.         Let   A(x)   be  defined   as  the
+       lower  limit  of A (é) foré   =a.    Then   d  tends  steadily   to zero  as a>,
+       and     X<A.    We   may   also  regard   A  as  a  steadily  decreasing    function
+       of  $,  say   X=  4 (¢).
+            Let  a(#)  be  an  increasing   function  of  ¢  such  that  a>   1/p,  pa  >  1.
+       Then   if
+                                         P=   |  *a(t)dt,
+
+                 Bf)~      Fb)=     [edt         & [edt          > nlpyer(4)>     1,
+
+       and     (a)  fulfils the  requirement     of theorem    2.   The  third  theorem    is
+       obviously    a mere   corollary  of the  second.
+
+           The   reader  will find it instructive  to deduce   or prove  independently   the
+       following   three theorems,   which   are  closely analogous   to those  which   have
+       just  been proved.
+
+           1.   However  great  be the increase of f  as compared   with that  of >, we  can
+        determine  an increasing  function  F such  that F (f)  < F(¢).
+           2.   If  f—   ts positive for x >  x9, we can  determine  an increasing  function
+        F such  that F(f)   >  F(o).
+           3.   If  f—¢  ts monotonic   and  not negative for «>   x1, and  F(f)   X  F(),
+        however great  the increase of F, then f=    from  a certain value  of « onwards.
+           To  these he  may  add  the theorem   (analogous   to that proved  at the  end  of
+       §  7) that  f >  @  involves  F(f)   >  F(o)   tf log F(x)/log   x  is an  increasing
+       function   (a  condition   which   may   for  practical  purposes   be  replaced   by
+       F>     x).
+
+           9.   Let us  consider some   examples   of the theorems   of the last paragraph.
+
+           (i)  Let  f=x2™(m>1)     and  d=.     Then,  following  the argument    of § 8 (1),
+        we have  8(6)=o".      We  may   take
+                             a=e8, a=",     ag=e™,    ..., dya=e™,  ...,
+       and  we  have  to define F’ so that
+                                          Fem)    =3nk,
+
+       The   most  natural  solution of this equation  is
+                                   F'(2)=£   log  log #/2  log m.
+       And   in fact
+
+                     F (g”)—  F(a)=   Sloe 3 m 108 (m log x) — log log x}  =4.4K,
+
+       so that  2” <x     (F).
+        16                  LOGARITHMICO-EXPONENTIAL                 SCALES
+
+            (li)  Let  f=e*+e7*,     =e.       Following   the  argument    of § 8 (2), we  find
+                                       A=e“#=H,        w(G)=1/4,
+        and  we  may   take  w($)=d!*t*(a>0).           This  makes   Fa   constant   multiple   of
+        a°**   and  it is easy to verify  that
+
+                                          (e% + e~)k  — cht »  2,
+        ifk  >  2.
+
+            (iii) The   relation  F(f)    <  F'(#)  is equivalent    to   f<¢    (log F).   Using
+        the  result of  (i) we see that  #'(a")   x F(x)   if   F< loge.    Similarly,  using  the
+        result  of (ii), we see that  #(e"+e—-*)    >  F(e*)  if  F >  ex (& >  2).
+
+             10.    Before   leaving   this  part  of our   subject,  let  us  observe    that  all
+        of  the  substance    of  §§ 1-6   of this   section  may    be  extended    to  the  case
+        in  which   our  symbols    >,   etc., are  defined    by  reference    to  an  arbitrary
+        increasing    function    F.    We    leave   it  as  an   exercise   to  the   reader  to
+        effect  these  extensions.
+
+                                                   III.
+
+                          LOGARITHMICO-EXPONENTIAL                     SCALES,
+
+             1.   Tue   only   scales  of infinity   that  are  of  any  practical   importance
+        in   analysis   are   those   which     may    be   constructed     by   means     of  the
+        logarithmic     and   exponential     functions.
+             We   have   already   seen   (11. § 3) that
+
+                                                  >    a”
+
+        for  any  value   of x  however    great.     From    this it  follows  that
+                                               log a<    a"
+        for  any  value   of n*.
+             It is easy   to deduce    that
+                                       o>     et", 6    >  ee,   ...,
+
+                    log log  #  < (log x)",    log log  log #  ~« (log log  #)'”,  ....
+
+            * It was  pointed  out above  (11. § 5) that ¢ > @ does not necessarily  involve  y~< yp
+        (¥, ~  being the functions  inverse  to ¢, ¢).  But  it does involve y<y    for sufficiently
+        large values  of z, and  therefore  y<.       Hence   ¢>¢,    (for any 7) involves  y<y,,
+        (for any  )  and  therefore,  if (y,) is a descending  scale, as is in  this case obvious,
+        ¥~<y,    for any n.   For  proofs of the relations  e* >  2,  log xz < 21/", proceeding  on
+        different lines, see my  Course  of pure mathematics,   pp. 345, 350.
+                         LOGARITHMICO-EXPONENTIAL             SCALES                  17
+
+           The   repeated    logarithmic   and   exponential    functions   are  so  im-
+      portant   in  this subject   that  it is worth  while  to  adopt  a  notation   for
+       them  of a  less cumbrous   character.    We   shall write
+                         Lazlr=logaz,       Lar=liz,   law=lha,...,
+                          US    CLE  EO, pL  =OCH,   C2  SOOT,   »..
+           It  is easy,  with   the  aid  of  these  functions,   to  write  down    any
+       number    of  ascending    scales,  each   containing   only   functions   whose
+       increase  is greater   than  that  of  any  function  in  any  preceding   scale ;
+       for example
+                         Hy  Ue       Be            OM, wee  Oe
+                      CP   Ey  ce    Py  nee fC yy    Ogy  v0ey  Og By vere
+           In  among   the  functions  of these  scales we  cau  of  course  interpolate
+       new  functions   as freely as we  like, using, for instance,  such  functions   as
+                                           gneparedee
+       where   a, 8,  y, 6, « are  any  positive   numbers;    and   we  can  of  course
+       construct    non-enumerable      (11  $1)   as   well  as   enumerable     scales.
+       Similarly   we   can  construct   any   number    of  descending    scales,  each
+       composed    of functions  whose   increase  is less than  that of  any  functions
+       in any  preceding   scale:  for example
+                    da,  (la),  0,    (dr),   05     ba, kya, ..., na,
+           Two   special  scales are of particularly   fundamental    importance    ; the
+      ‘ascending   scale
+                  (EF)               Hy, CX, Only  Cgh, ory
+       and  the  descending   scale
+                  (£)                 2, la,  la,  la,  ...
+           These    scales mark    the  limits  of all  logarithmic   and   exponential
+       scales:   it is of course, in virtue  of the  general  theorems   of 11., possible
+       to  define  functions  whose   increase  is more   rapid  than   that of  any  ¢,%
+       or  slower  than   that  of  any  /,2;  but,   as we   shall see  in  a moment,
+       this  is not  possible  if we   confine   ourselves   to  functions   defined   by
+       a  finite  and  explicit  formula   involving   only   the  ordinary   functional
+       symbols   of elementary    analysis.
+           2.    We   define   a  logarithmico-exponential     function    (shortly,   an
+       L-function)    as  a  real  one-valued    function   defined,  for all  values  of
+       «  greater   than   some   definite  value,  by  a  finite  combination    of  the
+       ordinary   algebraical  symbols   (viz. +,  -—,  x,  +,  %/) and  the  functional
+       symbols    log (...) and   e!-),  operating   on  the  variable   2  and  on  real
+       constants.
+             H.                                                                    2
+       18                 LOGARITHMICO-EXPONENTIAL              SCALES
+
+           It  is to be  observed   that  the  result of  working   out  the  value  of the
+       function,  by  substituting  x  in the  formula   defining  it, is to be real  at all
+       stages  of the work.   It is important  to exclude  such  a function
+                                     gtev(-  7)  p¢-N(-),
+       which,  with  a suitable interpretation  of the roots, is equal to cos 2.
+            Theorem.       Any    L-function    is ultimately   continuous,    of constant
+       sign,  and   monotonic,   and,  as za,       tends  to ©,  or  to zero  or  to some
+       other  definite limit.    Further,   if f and   > are  L-functions,    one  or other
+       of the  relations
+                                     S>,      SRO,     I <¢
+       holds  between   them.
+            We   may    classify  Z-functions     as  follows,  by   a  method     due   to
+       Liouville*.     An   Z-function   is of order   zero if it  is purely  algebraical  ;
+       of  order   1  if the  functional    symbols    /(...)  and   e(...)  which    occur
+       in  it bear  only  on  algebraical   functions  ; of  order   2 if they  bear   only
+       on  algebraical  functions   or Z-functions    of order   1 ; aud  so on.    Thus
+                                         or  = elonxet ee
+
+       is  of  order   3.  As   the   results  stated   in  the   theorem    are   true   of
+       algebraical    functious,   it  is sufficient   to  prove   that,  if  true   of  L-
+       functions    of order   x—1,    they  are  true   of Z-functions    of  order   n.
+            Let  us   observe   first that  if  f and   ¢  are  Z-functions,    so  is //¢.
+        Hence   the  last  part  of  the  theorem    is  a  mere   corollary   of the  first
+       part.    Again,   the   derivative   of  an   Z-function   of  order   »  is an   L-
+       function    of order      (or less).   Hence    it is  enough   to  prove   that,  if
+        the  results   stated  are   true  of  £-functions    of  order   2-1,    then   an
+        L-function   of  order  7  is ultimately    continuous    and   of constant   sign,
+        7.¢. that it is continuous   and  cannot   vanish   for  a series  of values   of a
+        increasing   beyond    limit.   For,  if  this  is true   of any   Z-function     of
+        order  7, it is true  of the  derivative   of  any  such   function;   and   there-
+        fore the  furiction   itself is ultimately   continuous     and  monotonic.
+            Now   any  Z-function    of order  #  can be  expressed   in  the form
+             Fr  =A   feb,     OP   ay ey   CP eas   yy        Wy      Xela   ee Xe
+
+                 =A   {ay  2a,  ones Zag} y
+        say, where   g=r+6+4,      the  functions   with   suffix    »—1  are Z-functions
+        of order   »—1,   and   A   denotes   an  algebraical   function:    and   there  is
+        therefore   au  identical  relation
+                             Fam       srt   MU  fe +..+M,=0,
+
+           *  See my  tract The  integration of functions of a single variable (No. 2 of this
+        series), pp. 5 et seg., where references to Liouville’s original memoirs are given.
+                          LOGARITHMICO-EXPONENTIAL               SCALES                   19
+
+       where    the  coefficients  are  polynomials     in  2,, 2:, .... 2g.  These    poly-
+       nomials   are  comprised    in the  class  of functions
+                         M  =  Spy  ye   p—r (tga)   (lrg ay   on (lagna),
+       in  which    the  «’s  are  positive   integers,  the   number    of  terms   in  the
+       summation      is  finite,  and   the  functions    with   suffix  »—1    are   again
+       L-functions     of order   2-1.     So   also  are
+                                    dM,     4M,         dM,
+                                     dz’    da’?        dx’
+       and   the  discriminant   of   # gua  function   of /,.
+            Let  us  suppose    our  conclusions    established   in  so far  as  relates  to
+       functions    of the  type   MZ    Then    it follows  by  a well known     theorem*
+       that  f,  is continuous,    and,  since f,  =0   involves   M,  =  0, that f,  also is
+        ultimately   of constant   sign.
+            Hence   it is enough   to  establish  our  conclusions   for  functions   of the
+       type   M@.   Let  us  call
+                                         Ky t Kg t ... + Ky
+        the  degree  of a term   of AZ, and   let us  suppose   that  the  greatest  degree
+        of a term   of Mis   4, and   that  there  are  «  terms   of  degree  A,  and  that
+       the  term   printed  in  the expression    of Af above   is one  of them.
+            In  the  first place  it is  obvious,   from   the  form  of  AZ  and   the  fact
+       that   ey  and   Jy are  ultimately    continuous     when   y  is ultimately    con-
+       tinuous    and   monotonic,    that  M/Z  is ultimately   continuous.      Again,   if
+       M   vanishes   for values   of z surpassing    all limit, the  same   is true of
+                                         Mi(pn-1   CF n-1)
+       and    therefore,   by  Rolle’s  theoremt,     of  the   derivative   of  the   latter
+       function.     But  the  reader  will  easily  verify that  when   we   differentiate,
+       and   arrange   the  terms   of  the  derivative   in  the  same   manner    as those
+       of  AM, we   obtain   a function    of the  same   form   as JZ  but  containing    at
+       most   «—1    terms   of order  A.   And   by  repeating   this  process  we  clearly
+       arrive  ultimately   at  a function   of the  form
+                                        N=%     Pn—1 0Fn-1)
+           * If F (x, y) is a function of « and  y which  vanishes  for c=a,  y=b,   and  has
+       derivatives aa  , iy  continuous  about  (a, 0), and if -  does  not vanish  for z=a,
+       y=b,  then  there is a unique continuous  function  y which  is equal to b when  «=a,
+       and  satisfies the equation  F (x2, y)=0 identically.  See, ¢g., W.  H. Young,   Proc.
+       Lond.  Math.  Soc., vol. 7, pp. 397 et seq.
+           + If a  function  possesses  a  derivative for  all values  of its argument,   the
+       derivative  must  have  at least  one root  between  any  two  roots  of the function
+       itself.
+                                                                                  2—2
+       20                LOGARITHMICO-EXPONENTIAL             SCALES
+
+       in which   there are  no factors  of the  form  dr,-1, and  which   must  vanish
+       for  a  sequence    of  values   of 2   surpassing   all  limit.   Hence    it  is
+       sufficient for our  purpose  to  prove  that  this is impossible.
+           Let  the number    of terms  in   NW be a    Then
+                                     FAW (bua      eta)
+
+       must   (for reasons   similar to  those  advanced    above)   vanish  for  values
+       of  #  surpassing   all  limit.   But  when    we  differentiate,  and   arrange
+       the  terms   of the  derivative   in  the  same   manner    as those   of N,   we
+       are  left with  a function   of  the same   form   as N,   but  containing   only
+       @—1terms.        And  it is clear that  a repetition  of  this process   leads to
+       the  conclusion  that  a function  of the  type
+                                           Pr-1€Fn-1
+       vanishes   for  values  of  #  surpassing   all  limit, which   is  ew  hypothest
+       untrue.    Hence   the  theorem   is established.
+
+           3.   The   proof  just  given, it may   be observed,   does  not in any  way
+       depend    upon   the  fact that  the   symbols   of  algebraical  functionality,
+       admitted   into the  definition  of Z-functions,  are  of an explicit  character.
+       We   might   admit  such  functions   as
+
+                                           2 Ni (ly );
+       where   y°+y—a2=0.         But   the  case   contemplated     in  the  definition
+       seems   to  be  the  only  one  of  any  interest.
+           Another    interesting  theorem   is: if f is any  L-function,   we  can find
+       an  integer  k such  that
+                                           SK    Ot;
+       and,  if  f   >1, we can find  k so that
+                                           S>    ha:
+        that is  to say,  an  L-function   cannot   increase  more   rapidly   than  any
+       exponential,   or more  slowly  than  any  logarithm.
+            More   precisely,  an  Z-function   of order  2 cannot   satisfy / >  e¢, (a4)
+        or   1~ f~<   (i,2).    The  first part  of this  result  is easily established ;
+        the  second   appears  to  require  a  more   elaborate  proof.
+
+            4.   Let  f  and  ¢  be  any   two  L-functions    which   tend   to infinity
+        with  2,  and  let a  be  any  positive   number.     Then   one   of  the  three
+        relations
+                                 I>,        SRO,       I<
+        must   hold  between   /  and  ¢;  and  the  second   ean hold  for at most   one
+                           LOGARITHMICO-EXPONENTIAL                SCALES                   21
+
+       value   of «,   If the  first holds   for any  o  it holds  for any   smaller   a;  and
+       if the  last holds   for any   « it holds  for  auy  greater   oa.
+            Then   there   are  three   possibilities.    Either   the  first relation   holds
+        for every   a;   then
+                                              t>9?.
+        Or  the   third  holds   for  every   u;   then
+                                              S<#.
+        Or  the  first holds   for  some   values   of  a  and  the  third  for  others;   and
+        then  there  is a  value  a@ of a which   divides   the  two  classes  of values  of a,
+        and  we  may   write
+                                              t =  Ohi,
+        where   ¢-°<f,<        ¢°.   We    shall  find   this  result  very   useful   in   the
+        sequel.
+
+                                                 IV.
+
+            SPECIAL      PROBLEMS         CONNECTED        WITH      LOGARITHMICO-
+                                    EXPONENTIAL          SCALES.
+
+            1.  The  functions   ¢,(/,7)“.   We    have  agreed   to  express  the  fact  that,
+        however   large be a and   however   small  be 8, «* has  an  increase  less than that
+        of ee,  by
+                                              OK     OO  ecccssnseesscsssssessesesssnsess (1.
+
+           Let  us endeavour    to find a function  f such  that
+                                            ae                              ee           (2).
+
+            If di > go,  e? >  e   (1. § 8).  Thus   (2) will certainly  be satisfied if
+                                         log   <  log f <  2°.
+        Hence   a solution  of our problem   is given  by
+                                            f _ e(log aye
+
+           * Such  a relation as
+                                      a2  (Unyoe<  oft a? (lay 4s
+
+        wight  at first sight appear to afford more information  than  (1): but
+                               As  (1x) 49 < athe” Ban  (Ie)  48 > oo’,
+       where   A,’, 6,’ are any positive numbers   greater  than  A, and  less than  6, respec-
+       tively.  Hence  our  relation really expresses no more  than  (1).
+       22                  LOGARITHMICO-EXPONENTIAL               SCALES
+
+           Similarly  we  can  prove  that
+                                           f=   elloe ayi-é
+
+       satisfies                          (log 2)4 < f «  #8.
+           It will be convenient   to write
+                                           OgveHhre=n,
+       and  then  we  have  the relations
+                      9 (010)¥ X ey (yx)!  8 < eo (lou)! K e1 (Lp) Fo  K ey (Ly t)Yeveeeeeee (3),
+        where  y denotes   any positive  number*,
+           Let  us now   consider  the functions
+                                    fHer  (leas    f =er  (lex),
+                    are positive  and  not equal  tol.   Ifr=r,f>/'       or  f< f’ according
+        where  p, p’
+                             Ifs=s’, the  same  relations hold  according  as 7 > 7  or r<r’,
+        ass <8’  ors>s’.
+                 and  s=s’, then  f > f’ or f</'   according  as    p> p’ or  p< yp’. Leaving
+        If r=’
+              cases  aside, suppose  s >  8’, s—s’'=o0 > 0.   Putting  J,#—y,   we  obtain
+        these
+                                      f=e(ley)',     f=ery".
+        Ifr  <r   it is clear that f{<¢.    Ifr  >’,   let r—r’'=p;   then
+                                  Lf=(ey,        bf  =by"    Rey:
+        if p > 1 the  symbol   =   may   he  replaced  by  ~.    Ifo  >p,   t.f<,f'    and  so
+       f<f.      Ifo<p,      f>f.      Ifo=p,    f>f'    or  f<f'    according   as  p >  1 or
+        p<il.    Thus
+                          f>f     -s>r-s),          f<fi     r-scr-s)
+        while  if r—s=r'—s',    f>f’   or f < f' according   as z >  1 or p <1,   » being  the
+        exponent   of the logarithm   of higher  order  which  occurs  in f or f’.
+            From   this it follows that
+                 vu €4(Igat)*”8 <5  (1, 2)¥ = (Ley < @y (Lyar)! #8 < e9(lgax)!¥8 <...
+                 van X €p(Ig.0)'7 8 < (x)     8  < eg (lox  = at K  a (l,0)'*? <...
+                 vas X05 (dg)!  8  X €2(Lyx)'—8  X @ (Ugx)’ S en? <  e,(l,0)'t? <....
+            These  relations  enable  us to interpolate  to any  extent  among   what  we may
+        call the  fundamental    logarithmico-exponential     orders  of  infinity, viz. (2,7),
+        w’,e,a%.   Thus
+                                       gare       elle   +6
+                                                            BL eey
+                                            1-8        Ux)i—6
+        and                           ee")      ’  ee        p00}
+        are  two  scales, the  first rising from  above  27, the  second  falling  from  below
+        ex’, and   never  overlapping.
+            These  scales, and  the analogous   scales which   can  be  interpolated  between
+        other   pairs  of  the   fundamental     logarithmico-exponential     orders,  possess
+
+            * Here  5, as usual, denotes ‘any positive number   however  small.’  Of course, in
+        using  the index 1 - 6, it is tacitly implied that 6<1.
+                           LOGARITHMICO-EXPONENTIAL                SCALES                    23
+
+       another   interesting  property.    The   two  scales written  above   cover up  (to put
+       it roughly)   the whole interval  between  x¥ and  ex’, so far as  L-functions  (111. § 2)
+       are  concerned:   that  is to  say,  it is impossible   that  an  Z-function   f should
+       satisfy
+                                           F>   era,                            (every r),
+
+                                           I<   Cre] (a),                       (every r);
+        and  the  corresponding    pairs  of scales  lying  between   (2,412)   and   (j,x)’, or
+        between   ¢,27  and   e427,     possess   a  similar  property.     This   property   is
+        analogous   to that  possessed   (111. §3)  by  the scales  (2,7), (e,©);  viz. that no
+        L-fanction   f can  satisfy  f>e,«,     or   1< f~<  l,., for all valnes ofr.  A  little
+        consideration   is  all that  is  needed   to  render   this  theorem    plansible:   to
+        attempt   to carry ont  the  details  of a formal   proof  would   occupy  more   space
+        than  we  can afford.
+
+            2.  (i)   Compare   the rates of increase  of
+                                     faa,            gaat,
+            These  functions   are the same   as ¢{(lx)*dx},  e{(lz)'—}.   Ifuty21,        f>o3
+        ifptv<l,       f<¢.
+            (ii)  Compare    the rates of increase of
+                                    frar(lay,      predomi,                (a, A, a  > 0).
+        Here  f=e(alx+    bliz).   If a<1,   then  {>    ¢;  ifa>1,    then  f<¢.      Ifa=1,
+        8<0,    then  f>   ¢;  ifa=1,    8>0,    then  f<¢.      If a=1,   8=0,a>      4A, then
+       f>    $3  if a=1,  B=0,    a<  A,  then  f<¢.       If a=1,   B=0,   a=A,    then  f>o
+        if b>0  and  f<¢    if 6<0.   Finally  ifa=1,   8=0,    a= A, b=0   the  two  functions
+        are identical.
+            (ili)  Compare   the increase of fast!   (1+9), where  pis   a funetion   of x such
+       “that @  >  1, with that of x”.
+            It is clear that   f=< x, but f>   x? for any  value  of y Jess than  unity.   For,
+        if x is large enough,   @ >  n, where  7  is any positive  integer,  and  so
+                                             f >  git (1+) |
+        Again  f=me~'*/A+4),      and  so, if @ < lx, f    <x: butif    px lx,   f< x;  while  if
+        b  >  la, fr   x.
+            3.   Successive    approximations       to a  logarithmico-exponential        func-
+        tion.   Consider   such   a function   as
+                               f=    (2) (la)? eV ()  (22?  MEE)    ae
+        If we  omit  one  or more  of the  parts of  the expression   of f we   obtain  another
+        fonction   whose   increase  differs  more   or  less widely   from   that  of   £  The
+        question  arises  as to which   parts  are of  the  greatest  and  which   of the  least
+        importance   ; z.e. as to which  are the  parts  whose  omission   affects the increase
+        of f most  or least fundamentally.
+            Taking   logarithms  we  find
+                             Uf = fla  +  (Lae) (dg)? eV Co) 98)?  400   wi  eaceseeesncene (a),
+        24                  LOGARITHMICO-EXPONENTIAL                SCALES
+
+       the  three  terms  being  arranged   in  order of importance.      Again
+                                   f=lz—l2+e,           Isf=lkete,
+        where   (I. §  5) in  cach  of the  last  equations   e  denotes   a function   (not the
+        same   function)   which   tends  to  zero  as oo.        If we  neglect   this term   in
+        each  of  them   in turn   we  deduce   the  approximations
+                                       (1) f=2,       (2) frre.
+            By  neglecting  the  last term  in the  equation   (a) we  obtain  the  much   closer
+        approximation
+                                 (6)  fe(2)     pvite)(tqz) eV Em Gsey,
+
+            In order  to obtain   a more  complete    series of approximations     to f we  must
+        replace  the equation   (a) by  a series  of approximate    equations.    Now   if
+                                      p=V(lx)    (lp2)2eV   2)   ae?
+
+        we  have                   lp =4l,   e+  Jf (lox) (Ig2)? + 21,2,
+                                   Lp=lza—l2+e,          p=lyete.
+        Hence    we  obtain   (0)  @=dz,   (3)   p=   (dz), and   (5)  P=   J (la) eV (22) (sa? as
+        approximations     to the  increase  of @:  of these,  however,   the first is valueless,
+        inasmuch    as it would   make   @  preponderate     over  the  first term  on  the right
+        hand   side of (a).
+            A  similar  argument,    applied  to the  function  éV %*)  s*)"  leads  us to inter-
+        polate   (4) 6=VJ(lz)   éV(2™)   between   (3) and   (5).  We   can  now,   by  adopting
+        a  series  of approximate    forms   of the  equation  (a), deduce   a complete   system
+        of closer  and  closer approximations     to the  increase  of /, viz.
+
+         This  order corresponds    exactly  to the order  of importance    of the various  parts
+         of the expression   of f.
+
+            4.   legitimate     and   illegitimate     forms   of  approximation       to  a log-
+        arithmico-exponential         function.     In  applications   of this  theory,  such  as
+        occur,   for instance,  in  the  theory   of  integral  functions,  we   are continually
+        meeting    such  equations    as
+                               fa(ltee™,        feett92"         fad,         (a>0).....(1).
+
+             It is important    to have   clear ideas  as  to the  degree   of accuracy   of such
+        representations    of f.   The  simplest   method   is to  take logarithms   repeatedly,
+        as  in § 8 above,
+            In  the  first example   the term   e does  not affect the  increase  of f:  we  have
+        f ~exz*.    This  is not true  in the second;    but if  ~ 2°,  so that the  term  e does
+        not  affect the  increase  of Jf; while  in the third  this is not true, though   Uf    a.
+        Of  the  three  formulae   the first gives the  most,  and  the last the  least, informa-
+        tion  as to  the increase  of f  (see also viz  § 3).
+
+[set sideways on the page: (1) 2, (2) Na (8) J@eV(), (4) Yavin eV”, () (a) en (la) eN (a) Cae)” 6) 0) eN U2) (laa)? &V ae) (a2)]
+                            LOGARITHMICO-EXPONENTIAL                  SCALES                    25
+
+            Such  a  formula   as
+                                             fant          ee       a    seeseecsssessseesees (2)
+        would  not  be  a legitimate   form  of approximation     at  all. For  the  factor  e(«x*)
+        which   is not completely    specified  may   well  be  far  more   important    than   the
+        explicitly  expressed    factor  2:   we  might    for  example    have   e=a7~®,    where
+        0 <  8 <a,   in which  case  e(ev*)-is  more  important    than  any  power   of x    Thus
+        (2) does  not   really  convey   more   information    than   the  second   equation    (1),
+        and  to use  it would   involve a  logical error  similar   to that  involved    in saying
+        that  the  sun’s  distance   is  92,713,600   miles,  with   a probable    error  of  some
+        100,000   miles.
+
+            5.   Attempts      to   represent    orders    of  infinity    by   symbols.      It  is
+        natural   to  try   to  devise   some   simple    method    of  representing    orders   of
+        infinity by  symbols    which   can  be  manipulated     according   to  laws  resembling
+        as  far as  possible   those  of  ordinary   algebra.    Thus   Thomae*     has  proposed
+        to  represent   the  order   of infinity  of   f=.x* (2x)* (,4)™...    by
+                                        Of =a+ayl,+agigt...       t,
+        where   the  symbols   /,, 2, ... are to be  regarded   as new   units.   It is clear  that
+        these  units cannot,  in  relation to one  another,  obey  the  Axiom   of Archimedes    {:
+        however    great 7,  nJ, cannot  be  as great  as 1,  nor  nl, as great  as 1.
+            The   consideration   of  a few  simple   cases  is enough   to show   that  any  such
+        notation,   if it is to be of any  use, must   obey  the  following  laws:
+                               G@)  iff>¢,       O(f+9)=OFf;
+                              Gi)      O(fo)   =  Of + O¢ ;
+                              (ii)     OL   F(h)}=  OF x OG.
+            And    Pincherle§    has  pointed    out  that  these   laws   are  in  any   case  in-
+        consistent   with   the  maintenance      of the  laws   of  algebra   in their   entirety,
+        Thus   if
+                                            Ov=1,     Olz=d,
+
+        we  have,  by  (iii), Oldx =X", and  by  (iii) and (ii),
+                                       Ol (ela)=A(L4+    A =A+A?;
+        and  on  the  other  hand,  by  (i),
+                                        Ol (sel) = O (la + bla) =r.
+            Pincherle   has   suggested   another    system   of  notation;    but  the   best  yet
+        formulated    is  Borel’s||.    Borel  preserves    the  three   laws   (i), (ii), (iii), the
+
+            * Elementare   Theorie  der analytischen  Funktionen,   8. 112.
+           +  The  reader  will not confuse  this use of the  symbol  O  (which   does  not extend
+        beyond  this paragraph)   with  that explained  in 1. § 5.
+           t  ‘Ifa>y>0,     we  can  find an integer  n such  that ny>=<.’
+           §  l.c. (see p. 18 above).
+           || Lecons  sur les séries & termes  positifs, pp. 35 et seq.;  for further  information
+        see his recently published   Legons  sur  la théorie de la croissance, pp.  14 et seq.
+       26                  LOGARITHMICO-EXPONENTIAL               SCALES
+
+       commutative     law of addition,  and  the associative  law of  multiplication.    But
+       multiplication   is no  longer  commutative,    and  only distributive  on  one side*,
+        He  would  denote  the  orders of
+                      ea,     a(n,        6,      ot,   ot,               $2,
+
+       by            w+    ’   n+  P Pp  28.0, +@), 0.2, + ay 0% an o. 1 5 sr
+
+        But  little application,  however,   has  yet been  found   for any  such  system   of
+        notation;   and   the  whole   matter  appears    to he   rather  of  the  nature   of
+        a mathematical     curiosity.
+
+                                                 V.
+
+        FUNCTIONS       WHICH      DO   NOT    CONFORM       TO   ANY    LOGARITHMICO-
+                                    EXPONENTIAL          SCALE.
+
+            1.   WE    saw  int.  (§ 2) that,  given  two   increasing   functions   ¢ and
+        (¢  >  #), we   can  always   construct   an  increasing   function   / which  is, for
+        an  infinity  of  values   of w  increasing   beyond    all limit,  of  the  order  of
+        ¢,  and  for another   infinity  of values   of # of the  order   of y.   The  actual
+        construction    of such   functions   by means    of explicit  formulae   we  left till
+        later.   We    shall  now   consider   the  matter   more   in  detail, with   special
+        reference   to the  case  in  which   ¢ and   wy are Z-functions.
+             We   shall  say  that /  is an   irregularly   increasing   function   ( fonction
+        &  croissance  irréguliére)   if we  can  find  two  Z-functions   ¢  and  y (¢  >  yw)
+        such   that
+                       S2>$    (LHR,     Hy,  ),    FEY     (w=   4X, HY,  «..),
+
+        2y, Ly,  ... and  2’, &',...  being  any   two  indefinitely  increasing   sequences
+        of values   of      We    shall  also  say that   ‘the  increase  of /  is irregular’
+        and   that  ‘the  logarithmico-exponential       scales  are inapplicable    tof.’
+
+            The  phrase   ‘ fonction & croissance  trréguliére’ has  heen  defined by  various
+        writers  in  various   senses.   Borelt   originally  defined  f  to  be  @  croissance
+        réguliére  if
+                                            a—s             +85
+                                          eo     <f<    ee    ?          (@ >  ao),
+        or in  other words   if Uf ~  alz  or lifx<iz.
+            This  definition was   of course  designed  to meet  the  particular  needs  of the
+
+                         * (a+b)  c=ac+   be, but in general a (b+c)+ab+ac.
+                         + Legons  sur les fonctions entiéres, p. 107.
+                          LOGARITHMICO-EXPONENTIAL               SCALES                   27
+
+       theory  of integral  functions:  and   has  been  made   more  precise  by  Boutroux
+       and  Lindeléf*,   who  use inequalities  of the form
+                          gt  (Ia)... (Tyee       f<   gt (lay™ (Tyre
+
+           All  functions  which   are  not @  croissance  réguliére for  these  writers  are
+       included   in our  class  of irregularly  increasing  functions.
+
+            2.   The   logarithmico-exponential      scales  may   fail to give a  complete
+       account    of  the   increase   of  a  function   in  two   different   ways.     The
+       function    may   be   of  irregular  increase,   as  explained    above,   and   the
+       scales  inapplicable:    on   the  other  hand   they  may   be,  not  inapplicable,
+       but   insufficient  (en  défaut).    That   is to  say, although    the  increase   of
+       the  function   does   not  oscillate  from   that  of one  L-function    to  that  of
+       another,    there  may   be  no   Z-function    capable   of measuring     it.  That
+        such  functions   exist  follows   at  once  from   the  general   theorems    of  11.
+        Thus   we   can  define  a  function   which    tends  to  infinity  more    rapidly
+       than   any  é,z,  or more   slowly  than   any  /,2:  and  the  increase   of such   a
+       function    is more   rapid  or slower  than   that  of  any  Z-function   (m1.  § 2).
+        Or  again,  we   can  (11. § 6) define  a  function   whose    increase  is  greater
+       than   that  of ¢,(1,2)'+@  (any  7) and  less  than  that  of ¢,.;(,@)'~*   (any  7);
+       and   the  increase   of such  a  function   (1v. § 1) cannot   be equal   to that-of
+       any   L-function.
+            We   shall  now  discuss   some   actual  examples     of functions   for which
+       the  logarithmico-exponential       scales  are inapplicable    or insufficient.
+
+            3.   Irregularly      increasing      functions.       Functions     whose    in-
+       crease   is irregular   may    be constructed     in  a variety   of  ways.
+           (i)  Pringsheim+    has  used,  in  connection   with   the  theory  of  the  con-
+       vergence   of  series, functions   of  an  integral  variable  x  whose   increase  is
+       irregular.   A  simple  example   of such a function  is
+                                                         Vfryr
+                                      f(n)=10   [(logyo 7)            (r > 1),
+                                                           J ?
+       where   [z] denotes  the  integral  part  of 7.  It  is easily proved,  for instance,
+       when   7=2,   that the  increase  of /(n)  varies  between   that  of »  and  that  of
+       m.10!~2V    (oe),    We   shall not do  more  than  mention   functions  of this type.
+       They   are defined, most  naturally,  as functions  of an  integral variable 7:  if we
+       extend   the  definition  to the  continuous    variable, the  resulting  function  is
+       discontinuous.     The  definition  can  of  course  be  modified   so  as  to give  a
+           * Boutroux,   Acta   Mathematica,   t.  28,  p.  97;   Lindeléf,  Acta  Societatis
+       Fennicae, t. 81, p. 1.  See  also Blumenthal,   Principes de  la théorie des fonctions
+       entiéres @ordre infini.
+          +  See Math. Annalen,  Bd.  35, 8. 347 et seq. and Miinchener Sitzungsberichte, Bd.
+       26, S. 605 ez seq.
+       28                  LOGARITHMICO-EXPONENTIAL                SCALES
+
+       continuous    function   of #  with  substantially   the  same  properties;   but  it is
+       not  easy  to effect this by a  simple, natural,  and  explicit formula.
+           (ii)  A  more  natural  type  of function  is given  by
+                                        f=    cos? 6+    sin? 6,
+        where   ¢,  ¥,   @ are   increasing   Z-functions.    We    have   to  consider   what
+        conditions  ¢,  y,  6 must   satisfy in order  that f may   increase  steadily with  «.
+        That  its increase  oscillates between   that of @  and  that of y  is obvious.
+            Differentiating,
+                           f' = 9' cos?6 +1’ sin?  +2  (yr — @) 6’ cosé sin 6.
+        Suppose    ¢>y:      and  let  us  assnme   that   (as will  be  proved   in  the  next
+        chapter)  relations  between   Z-functions   involving  the  symbols   >,  etc. may  be
+        differentiated   and  integrated.     The   condition   that   f’  should   always   be
+        positive  is gy   >  (6—y)?    6? or  hy’   >  G26%.   A  fortior?, since  d’ >  Wy’, we
+        must  have   ¢’ > $6’, or  log@  >  6.  Thus   / is certainly  monotonic   if
+                                  b>,      log gd > 6  Hy >  $767/¢".
+        If, 2g.,    =x,   we   require   log¢  >   #, which    is satisfied,  for  example,   if
+        to) = ter?  (p >  1).  It  is convenient    to write   a+p—1      for u.  Then,   since
+        d'~   pxtte-}  ewe      must   have  vl  >  at ets  and  so
+
+                             at
+                                at?  5,  1       -p+1d   , 4°    mot     pet    a?
+                      v>f      te    ara}   [a         FAG   )dt    mae        e,
+
+        as  is easily  seen  on  integrating   by  parts.    Thus   we  may   take  y=ah    rut ;
+        where   a—2p+2<8<a.            Changing   our  notation  a little we see that
+                                   f=  (a1?  cost   +a2¥~ > sin?) e®
+        is  monotonic    if   O<8<p-—1;      and   the  increase   of f   obviously   oscillates
+        between   that   of a¥*%e*    and  that  of  27~%e**,    Similarly  it may   be  shown
+        that
+                                    f=   (e  costa +e”   sin?x\ee™
+
+        is monotonic    if »<p<v+2*;         and  again   the  increase  of f  is irregular.
+
+             4.   Irregularly       increasing      functions      (continued).     We    shall
+        now    consider   two   more   general   and   more   important     methods    for  the
+        construction     of  irregularly   increasing    functions.
+             (iii)  Borelt    has   shown   how,   by   means    of  power    series, we   may
+        define   functions    which   increase    steadily   with  x,  while   their  increase
+        oscillates   to  an  arbitrary    extent.
+
+            *  Cf. Messenger of Mathematics,   vol. 31, p. 1.
+            +  See Borel,  Legons  sur les fonctions  entitres, pp. 120 et seg.; Legons  sur  les
+        séries &  termes  positifs, pp. 32 et seq.  Borel  considers  the  cases only  in which
+         poe,   g=e*    or  e;   but  his method   is obviously  of  general  application.  The
+        proof  here given is however  more  general  and much   simpler.
+                         LOGARITHMICO-EXPONENTIAL             SCALES                   29
+
+           Let                (x)    =Sa,2",        (x) = 3b,a"
+      be  two  integral  functions   of  2 with   positive  coefficients;  suppose   also
+      @  >  wy.  The   increase  of  ¢  and  #  may  be  as  large as  we  like (11. § 4);
+      bnt  in  each case  it must   be greater  than  that  of any  power   of 2.
+           Then   we can  define  a function
+
+                                        F(z)  =  Xen2™,
+       where  every  ¢, is eqnal  either  to @,  or to b,, in such  a  way  that,  for an
+       infinity of values   2,  whose   limit is infinity,  we  have  f ~   ¢, and  for a
+       similar infinity  of values  x,’ we  have  f ~  w*.
+           Let  (4,) be a sequence   of decreasing   positive  numbers   whose   limit  is
+       zero.   Take  a  positive number    z, such  that  ¢(%)>1,      W (a)  >1,  and  a
+       number   2, greater  than   z,.   When   2,  is fixed we  can  choose  m, so  that
+
+                                [-.}             [-}
+                                      :                     1
+                                Ba,  2y" < aM    bay"    <  3»
+                                ny               ny
+       and  80, if c, is either of @,,  b, (however   the  selection  may   be made   for
+       different  values  of 7),
+                               oO         oO
+                               Bena"   <    Bay + bn) ay” < Fy).
+                               ny         ny
+           For   0<n<z,      we  take   c,=a,.     Then
+
+                           | F(a)  ~  $ (am) | < 2 (Qn + Cn) 21" <1,
+       and  so, since  ¢ (2)  > 1,
+                                               -i1
+                                          (a)
+           Now   let 2, be  a number    greater  than  z,; we   can suppose    x, chosen
+       so that
+                  (‘=   ana?)   |  (#2) <4,       (‘=   bye)    |p (a)  <4.
+
+       When    2, is fixed we  can  choose  7  (72>   %)  so that
+                                 oa               ao
+                                 Bante”  <4,     Bye"     < FI.
+                                 Ne              Ne
+           For   min<n,       we   take  c,=6,.     And,   however    c,  be  chosen   for
+       n  2 M,, we  have
+                                oO         oO
+                                B6n@e”  <  3 (An + Bn) ao" < 2m.
+                                ‘thy      Ny
+
+           * By  ‘f~¢  for an infinity of values 2,’ we mean of course that f/p->1 as «a
+       through  this particular sequence of values.
+         30                  LOGARITHMICO-EXPONENTIAL                 SCALES
+
+         Also
+                                         m-1           N-1           OC          °
+                   | F (as) —  b (a)  |<   3S ana    +   3% bya”   +  Sena,”   + Bbpae"
+                                           0             0           a           Te
+
+                                     <3 mw    (a)  +  $m  <  my   (a2),
+
+                                            F(a)     |   |
+         and   so                           D(a.)  -1    | St    errr                      (2).
+
+              It  is plain   that,   by  a  repetition    of  this  process,    we   can  find   a
+         sequence    2,  22,  Z3, ... Whose   limit  is infinity,  so  that
+                   fle)    _,                        f(a)
+                                <  1g eceeee (3),           -1)<n      beeees (4),    3
+                      (#3)                           Y (%4)
+
+         and   our  conclusion     is thus   established.      Incidentally    we  may   remark
+         that  not   only  /  itself, but   all its  derivatives    also,  are  increasing    and
+         continuous.
+             It  is clear  that,  if we  were   given   any   number    of  integral   functions
+         gi,  $2,  ---, %%,   With   positive   coefficients,   we   could   define  f   so  that
+        J/¢s;-~1,    a8  z-»   o   through    a  suitably   chosen   sequence     of values,   for
+         each   of  the  functions    4,.
+
+             (iv)  Power    series  with   gaps.    There  is another   method   of constructing
+         irregularly  increasing   functions  by  means   of  power   series which,  though   less
+         general   theoretically   than   that   explained   above,   is  in  some   ways   more
+         interesting,  inasmuch     as  the  functions   to  which   it leads   us  are  of a  far
+         simpler   and  more    natural   type.   We    shall  confine  ourselves   here  to  ex-
+         plaining  in general  terms   the  general  principle  of the  method    and  indicating
+        a  few  simple   examples*.
+            Let                              P(E)  HSL          ec ccccccsccccccceecsevsecneeeees (1)
+
+        be  an  integral  function   with   positive  coefficients: suppose,   to  fix our ideas,
+        that  the  coefficients  decrease   steadily as  »  increases.   Suppose   also that, for
+        a particular   value  of x,
+                                              aw (2) = a,x”
+
+        is the greatest  term   of the  series.   In  general  one  term  will be  the  greatest,
+        but  for  certain  particular  values   of x, say  &,  é,  ..., two  consecutive   terms
+        will  be  equalt.
+
+            * For  fuller details see Hardy,   Proc. Lond.  Math.  Soc., vol. 2, pp. 332  et seq.;
+        Messenger  of Mathematics,   vol. 39, p. 28:  Borel, Rendiconti  del  Circolo Matematico
+        di Palermo,   t. 23, p. 320;  Legons  sur la  théorie de  la croissance, pp. 111  et seq.:
+        Blumenthal,   Principes  de la théorie des fonctions entidres d’ordre infini, pp. 5 et seq.
+           t  We   leave aside  the  possibility, which   obviously  applies  only  to particular
+        cases, of more   tban  two  terms  being  equal.
+                           LOGARITHMICO-EXPONENTIAL                SCALES                   31
+
+           As  x  increases, the  index   v of w()    increases,  and  tends  to  o with  a:  it
+       thus  defines  a  function   »(#)  such  that
+
+                                     vijay       (Eo   2<   41).
+       At  the  point  of discontinuity    £;, where  »(#)  jumps   from  7-1    to 7, we  may
+       assign  to  it the  value  7.  When    »  is thus  defined  for  all values  of x, w(x)
+       defines  a function  of # which   tends  continuously   and  steadily  to  0 with  x.
+           The   increase  of  @ is obviously   at least as  great  as that  of w;  it may   be
+       expected   to  be   greater:  but   it is,  in  ordinary   cases,  not  so  very  much
+       greater—the     increase  of  @  gives  a  very   fair approximation     to  that  of @.
+       Thus,   if d(#)=e*,    a,=1/n!,     and  &=7.     And   for?7<xz<7+1       we  have
+                                                  eo                     gitl
+                     e<cgpcetti          —«)   ——      <@w<(1+«)        #*
+                                    »  Oe)     Tam)                    Jeni)”
+       Thus   ¢  >  a,  but  log¢   ~  loga:   the  difference  between   the  increases   of }
+       and  @  is small  compared    with  the increases  themselves.
+           Now   let                     f (at) = Bay (0)   Oe  accecccceseccseeceenenees (2),
+
+       where   x  (z) > 2:  and   let p(x)  be  the function   related  to f  as q@ (x) is to d.
+       The   laws  of increase   of @w (x) and  of p(#)  may   be  expected  to be  very  much
+       the  same,   for p(x)  is defined  by  a selection  from  some  of  the terms   from  all
+       of which   @  (#) was  selected.   The   increase  of f(x)  clearly cannot   be greater,
+       and  may   be  expected  to be  less, than that  of   (a):  but it cannot   be less than
+       that  of p(2).   Hence   we  may   expect  relations  of the type
+                                         prwx<f<ot
+       Also  it is clear that, the  more  rapidly  we  suppose   x (2)  to increase,  the Iower
+       in  the gap  between   @  and  ¢  will f sink, and  that, if we  suppose  y  to increase
+       with  sufficient rapidity,  we  may   expect  to find w  =f,   so that  the  increase  of
+       f  is completely   dominated   by  that  of one  (variable) term.
+           We   then  shall have
+                                         F(®)  XR ayia  e™™,
+
+       where   V(x)   is a function  of #  which  assumes    successively  each  of a  series of
+       integral  values  V;,  so that
+                                               NV (x)= .V;,     (aj Su  <ay44,)t.
+
+        But,  as  x increases   from   x; to  2,1,  the   order  of ay,2%i,   considered   as  a
+        function   of 2,  may   vary  considerably,   since  V;,  though   depending    on   the
+        interval  (#;, z;,,), does  not  depend    on the  particular   position  of x  in  that
+        interval.   And   so  it is  clear that   we  are  in  this way   likely  to  be led  to
+        functions  whose   increase  is irregular in the  sense  explained  in § 1.
+
+            * The  second  pair  of inequalities  are an  immediate   consequence   of Stirling’s
+        theorem,   that i! Wit!   e-t,/(2m).
+            + We   must  have  p<      a,p<fiax<¢,      f<¢.
+            £ N;, 2; are, of course, not  the same  as »;, £, above.
+        32                  LOGARITHMICO-EXPONENTIAL                 SCALES
+
+            Suppose,   for example,   that  a, =  2~*,  so that
+
+        and  it is easily shown   that  a  (x) >< e*¢,
+            Now   let x (n)=2",   so  that
+                                                     ot"
+                                           f(@=    ora      ZU,
+
+        say.   Then   o;_,;=  2, if ¢=2**!,   so  that #;  = 2'*! and   WV, = 2' for
+                                             Qitl Ka<      Qit2
+
+        For   this range  of values  of x, v; is the  greatest  term;  when   «=  2'+2,  »,=9,,).
+        Further,   it  is not  difficult to  show   that  f(#)  <p(%)=»,,      the  behaviour    of
+        f («) being  dominated    by  that  of its greatest  term  +.
+             If we put  2=2't!*?      where     0< 6 <1,  we  find
+                                       FA)      y=   204         998,
+         where     a=(1+6)271~*%,      This   is  a maximum     when    1+6=1/(log2),     when   it
+        is  equal  to 1/(elog2)=°53....      Hence    the increase  of f(x)   oscillates (roughly)
+
+             Similar  considcrations    may   be applied   to the more   general  series
+                                                        7
+                                                      ae
+                                                     bna” ,
+
+         where  a  is an integer  greater  than  unity.   This  series is derived  from  3 (x/n*)",
+         where  a =  (log 6)/(log a), by  taking  y(”)=a".      Another    example   of an  irregu-
+         larly increasing   function  defined  in a  similar  manner   is
+                                                         on
+                                              f(@)=z    (ry?
+
+         the increase   of which   oscillates between   the  increases  of ¢*/,/x and
+
+                                               ete      ~ Baie
+         These  examples    are  of course  typical  of a large class  of functions.
+             Before  we  leave  this subject  let us  call attention  to a  point  of considerable
+
+             * See  nm. § 3, and  the  references  given  in  the footnote  to  p. 10.   We  might
+         have  taken  ¢ (x) =e*, but our  choice of ¢ (x) leads to the simplest  examples.
+            +  We  may   say roughly  that  in general f ~  p—that   is to say, f/p—>1   as   t-»
+         through  any   sequence   of values  not  falling inside  any  of  certain  intervals  sur-
+         rounding   the values  ¢;.  Ata    point  ¢;, f/p is nearly  equal  to  2.
+            +  The  latter function   is multiplied  by  2, as  there are  two  equal  terms  when
+         6=0   orl.
+            § Messenger   of Mathematics,   vol. 39, p. 28.
+
+[set sideways on the page: b= (FE) wd / (A) eee. Here &=t @ + i) ~ et, between that of 2°°?---* and ght tly,]
+                          LOGARITHMICO-EXPONENTIAL               SCALES                   33
+
+       interest suggested   by the  foregoing  examples.    In  forming   the logarithmico-
+       exponential   scales we  started  from   the  scale 2, #*,... and  then  formed   the
+       function   3 .     If we  had  started, as we  equally  well might  have  done,  from
+       the  scale «?, x4, 28, ... (cf. mm. § 1), we should  have  becn  led  to choose, as  a
+       function  transcending    this  scale, not  e* but  some  such   function  as
+                                                   im
+                                              s=
+                                                (2)!
+       This  is one  of the irregularly  increasing functions   of the type just considered.
+       Had   we  proceeded   thus, and  completed   the  construction   of our fundamental
+       scales  on  similar lines, our  fundamental    functions  would   for the  most  part
+       have  been  among   those  which  do  not conform   to the logarithmico-exponential
+       scale, and  it would   have   been  the  functions  of that  scale  that would   have
+       appeared   as  irregularly  increasing  functions.
+
+            5.   Functions       which      transcend      the    logarithmico-expon-
+       ential    scales.     We   turn   our  attention    now   to  functions    for which
+       the  logarithmico-exponential       scales are  not  inapplicable   but   insufficient
+       (§ 2).   Of   the   existence   of  such   functions    we   are  already    assured.
+       Thus    a function   which   assumes   the  values  ¢, (1), ¢.(2), ..., é(v),  ... for
+       a=1,2,...,v,...        certainly   has  an  increase   greater   than   that  of  any
+       logarithmico-exponential       function.     No   such  function,   however,   has  as
+       yet   made   its  appearance    naturally    in  analysis;   it  will  be  sufficient,
+       therefore,   to mention    two   examples    of  such  functions   which   transcend
+       the  logarithmico-exponential       scales in  quite  different  manners.
+
+            (i)  The   series                 3 ae
+
+       has   obviously,   if  it converges,    an  increase   greater   than   that  of  any
+       é,(z).    Supposek-1sa<k.               Then
+                    C(t),          _Ortv(@)        atv   (ht)       eet  (A)
+                     en (hk)   7 Ceiv(k+v)       ~Chav(h+v)       Cray (4+  1)"
+        But,  by   the  Mean   Value    Theorem,
+                  Crty (k +  1) = Cepy  (ED + Cty  (Y) Cetv—1  (Y)  ++ & (Y) &  (Y),
+        where   y is some   number    between   &  and    +1;   and   so
+                            Gety (+   1) >  euey (A) Cety-1(h)   «- & (Bi).
+        It follows  that  the  terms   of the  series
+                                               S  &  (&)
+                                              >
+                                              vik @y (vy)
+        are  less than   those  of the  series
+                                      2               1
+                                1+3
+                                     v=1 4 (k) €y (4) see Chtv-1 (k) ‘
+         34                  LOGARITHMICO-EXPONENTIAL               SCALES
+
+         which   is  plainly  convergent,     and  therefore    that  the   original  series  is
+         convergent;     and   it  is obviously    only   one   of  a  large   class  of  series
+         possessing    similar   properties.
+
+             (it)  Let  ¢ (x) be  an increasing  function   such  that $(0)>0,@      >a.     We
+         can define  an  increasing  function /, which   satisfies the equation
+         ae                                  AOL         1)                               (1),
+
+             Draw   the curves  y=#,   y=@(#)     (Fig. 5).  Take   Q, arbitrarily on  OP,  (see
+         the  figure); draw   Q)#,   parallel         Yy
+         to  OX   and   complete   the  rect-                                y=  9(2)
+         angle  QQ.     Join  Qo, Q: by  any                           P,
+         continuous    arc  everywhere    in-                                             Qs;
+         clined at  an  acute  angle  to the                         ,
+         axes.    On   this  arc  take   any                        y           Q"
+        point   @;  draw  QP,   QF  parallel                     P
+        to  the  axes,  and   complete   the                              Qe
+        rectangle    QQ.     As   Q   moves                                          yaa
+        from   @Q  to  @1,  Q  moves   from                           Qi
+         @   to  Qe,   say.   AS   we   con-           P,
+        structed   @’ from   @,  so we   can      #0)              Ql     7Re
+        construct   Q”  from   Q’: proceed-       f(0)       Q        R
+        ing  thus  we define  a continuous            Q            Ri
+                                                        O
+        curve   9  41 92Q;.-.  correspond-
+        ing   to  a  continuous    and   in-
+        creasing   function   f(r).    Then             o                                    x
+        Ff (#) satisfies (1). For if y=/(x)                         Fre.  5,
+        is the ordinate  of  Q, it is clear that /f(x)  is the ordinate  of Q’, which  is equal
+        to ¢  (x), the ordinate  of P.
+            Let  us write
+
+                 f@)=A@,          €M=fhA@=h@),               16)     =f   (@) =f(o),
+
+        and  so on,  so that @,  is the  point 7,(0),  fr+1(0).   Also  let y  be the function
+        inverse  to ¢,  and  write >,  for yy,   and  so  on.   Finally,  let the equation   of
+        9091  be  6(z, y)=0.     Then   it is easy  to see  that the  equations   of Qn  Qan+1
+        and  of  Qon41Gea+2    are  respectively
+
+                          Ofra(®),   ba(Y}=9        Oibnaily)s   Vn  (#)} =0.
+           Suppose    for example    that  ¢(#)  =e*%,  OQ)=a    <1,   and  that  Q)Q,   is the
+       straight   line y=a+-a%,    where   a=(1—a)/a.      Then   the  equations  of Qs, Qon+1
+       and  of  Qon+1 Qan+2  are
+                                 bY  =Atalyt,      Igt=a+alayiy,
+
+       or                 y=   Cn —1{e%(In-10)},    yen   fe  F/9(,_  x),
+                          LOGARITHMICO-EXPONENTIAL               SCALES                   35
+
+       For  simplicity  let us take  a=4,a=1.       Then  the  equations   of Qs, Qan41  and
+       Of Qon+1 Qen+2  are respectively
+                        Y = ne       (En —1)} =  ena  {(ln~20)V9}   = An()s
+                        Y = en (ln—-18) (JE   =  en 1 {ln 2.)    }  = pn),
+       say.   Now   (rv. § 1)
+                        aY  <3       Ke  An   Ke     KX pn KX oe <\ peg XO?
+       and  a  function  f, such  that  A, <f~<    yp, for all values of »,  transcends  the
+       logarithmico-exponential     scales.  But  7  clearly satisfies these  relations, and
+       so its increase is incapable  of exact  measurement    by  these scales.
+           Tt is easily  verified that  A,A,#   < e* and  pypax   > e*  for all values  of x.
+       Hence   it is clear  a priori  that  any  increasing  solution  of  (1) must   satisfy
+
+       An <SF<    pa:
+
+           This  kind  of ‘graphical’ method   may   also be employed    to define functions
+       whose   increase, like that of the  function  considered  under  (i) above, is slower
+       than  that  of any  logarithm   or more   rapid than  that  of any  exponential.    It
+       can  be employed,   for example,  to solve  the equation
+                                           (2*) =  2  (2) 5
+       and  it can be  proved  that  the increase  of a function  such  that  ¢ (27) <  ¢ (#)
+       is slower  than  that of any  logarithm  (vi.  § 3).
+
+            6.   The    importance      of  the  logarithmico-exponential           scales.
+       As  we   have  seen  in the  earlier  paragraphs    of this  section, it is possible,
+       in  a  variety  of  ways,  to  construct    functions   whose   increase  cannot   be
+       measured     by  any  £-fanction.     It  is none  the  less true  that  no  one  yet
+       has  succeeded    in defining   a mode    of increase   genuinely   independent     of
+       all  logarithmico-exponential       modes.     Our   irregularly   increasing   func-
+       tions  oscillate, according   to a logarithmico-exponential       law of oscillation,
+       between    two   logarithmico-exponential       functions;    the  functions   of §  5
+       were   constructed     expressly   to  fill certain   gaps   in  the  logarithmico-
+       exponential     scales.   No   function   has   yet  presented    itself in  analysis
+       the  laws  of whose   increase,  in  so far as  they  can be  stated  at  all, cannot
+       be  stated,  so to  say, in  logarithmico-exponential      terms.
+            It would   be natural   to expect   that  the  arithmetical   functions   which
+       occur   in  the  theory   of  the  distribution   of  primes   might    give  rise  to
+       genuinely    new  modes    of increase.    But,  so far as  analysis  has  gone,  the
+       evidence   is the  other  way.
+           Thus  if we  denote  by aw(s) the  number   of prime  numbers   less than  -, it is
+       known   that
+                                                      zx
+                                           OT        re
+        36                DIFFERENTIATION        AND   INTEGRATION
+
+           More   precisely              4
+                             w(e)=    fo = soe at + 0) = Lele) 5 +p (@)
+
+        where   |p(x)|<  a (log#)~4.    The  precise  order  of p (x) has  not  yet  been
+        determined,  but there is reason to anticipate that  p (x) < /x/(log «).
+
+                                              VI.
+
+                      DIFFERENTIATION           AND     INTEGRATION.
+
+            1.  Integration.       It is important    to  know   when   relations  of the
+        types  f(x)  >9(@),     etc., can   be  differentiated    or  integrated.    The
+       results   are  very   much   what    might   be  expected    from  analogy   with
+       similar   results  in  other  branches    of analysis,  and   may   therefore   be
+        discussed   somewhat    summarily.      For  brevity   we  denote
+                                    f- f(b) dt,  fee     dt
+
+        (where  @  is a constant)  by  A(x)    and  ®(w7).   And   we   suppose  for  the
+        moment    that fand   ¢  are  positive for    «Za.
+            It may  be  well to repeat  (cf. 1. §4) that   fand  ¢ are always  supposed
+       to  be (at any  rate  for 2 >)    positive, continuous,   and  monotonic,   unless
+       the  contrary   is stated or  clearly implied.    Some   of our  conclusions   are
+       valid   under  more   general   conditions;   but  the  case  thus  defined,  and
+       the  corresponding     case in  which   / or  ¢  or both  of them   are negative,
+       are  the  only   cases  of importance.
+            Lemma.       Jf    ®>1,   and  f>  H¢   for  «>   %,  then  x, can  be found
+        so that  F>(H—8)®         for  «>a:     similarly   f<hdb   for   «>  x, involves
+        F<(h+8)®       for  x>  a.
+            For  if f> H¢   for  «>  a,  we  have
+             =|     fat  >|  "sae     Hf    odt>    He   +["rae-H        [oat
+
+        and  if we choose  2,  so that
+                                ([-sae+      H  [6   at)/o<«
+
+        for 22>,    as  we  certainly  can  if ® >  1, the  result  follows.   Similarly
+        in the   other  case.   From    this  lemma    we   can  at  once   deduce    the
+       following
+                          DIFFERENTIATION         AND    INTEGRATION                     37
+
+            Theorem.        Any   one of  the relations
+
+                            I>        F<OFS     ROSAS              YO
+        involves  the corresponding    one of the relations
+                          F>®,      FX6,      FXO,      FXO,      Fro
+       ¥ either          F>1or ®>  1.
+
+            To  this  we  may   add:   if  both J   fdt,   |  $ dt  are  convergent,   then
+
+       S>4,f<¢,fX6,f             So,   f~   $ involve  corresponding    relations  between
+                                   F-{     fat,   5-   |  dt.
+                                         u              ae
+            The   proof  we  may   leave   to the  reader.    These   results  have   been
+        stated  primarily  for  the case  in which   /  and  ¢  are positive  ; but  there
+       is no  difficulty in  extending   them   to the  case  in  which   either  function
+        or both  are negative.
+
+            2.   Differentiation.        It  follows  from    § 1  that     />#@  involves
+
+           In  interpreting  this statement   regard  must   be  paid to  the  conventions
+       laid down   in 1. § 4.   Thus  if  f>¢>1,     /’ and  ¢’ are positive, and  f’>  ¢’.
+       But   if  f>1>4,     ¢   is a  decreasing   function  and   ¢’<0.     In  this  case
+       f’>-—¢,    a relation which  we  have  agreed to denote  hy /’ >’.     If1>/f>¢
+       both 7’  and ¢’ are negative:   the relation  — /" < — ¢' would  involve
+                                      [ira           fo
+       or f~<  4, and  is therefore impossible   ; similarly for —/’ <—   ¢' ; so we  must
+       have  —/’>—¢’,     a relation  which  we  have  agreed  also to denote   by f’>  ¢’.
+       The  case in which  f <1   is exceptional;  any  one  of the relations /’ >  ¢’, etc.
+       may  then  hold.   Thus  if f=1+e-*,   f’ =1/«,  we have    f>¢, f’<¢'.    The  fact
+       is that  in this case  f, regarded  as  the  integral of f’, is dominated    by the
+       constant  of  iutegration.
+           Similar   results  hold,  of  course,  for the   relations    /~< 4, etc., with
+       similar  exceptions.     With    regard  to  all of  them   it is to  be  observed
+       that  the   assumption     that   one   of  the   relations   holds   between    /’
+       and   ¢’ is  essential.    We   can   never   infer  that   one   of  them   holds.
+       We   cannot  even   infer that /’  or ¢’ is a steadily  increasing  or  decreasing
+      function    at  all.  Thus    if   f=¢,   ¢=@+sinée,        we   have  /’=é     and
+      ¢   =      (1+cose*).   Thus   / and  ¢  increase  steadily  and     f~ ¢, f’  ~/;
+
+[set sideways on the page: f'>@¢ if f>1 or f<1 and i any one of the relations expressed by >, <, <<, &, ~ holds between f' and ¢'.]
+       38                DIFFERENTIATION        AND   INTEGRATION
+
+       but  ¢’  does  not  tend  to  infinity  (vanishing   for an  infinity  of values
+       of  #).   Again  if
+                                  o=&(/2+sin        v) + 42°,
+       we  have                @=€(/2+sinz+cosx)+a
+       and  @  <  é, while   ¢’ oscillates between    the  orders  of &  and  z.   It is
+       possible, though   less easy, to  obtain  examples   of this character  in which
+       ¢’  also is monotonic.
+            3.   Differentiation     of Z-functions.      If fand   ¢  are Z-functions,
+       so  are f’  and   ¢’, and   one  of  the  relations /’>    ¢', /’<¢,     /'<¢'
+        certainly  holds  (11. § 2).   Thus   in this  case  both  differentiation  and
+       integration   are   always   legitimate*—this      statement,   however,   being
+        subject to  certain exceptions   in the  cases in which    f/X 1 or  ¢ <1.
+            In what   follows  we  shall suppose   that  all the  functions  concerned
+        are L-functions,   or at any  rate  resemble  Z-functions   in  so far that one
+        of the relations   />¢,    /<¢,  /  <  ¢ is bound   to hold  between   any  pair
+        of functions,  and  that differentiation  and  integration   are permissiblet.
+            1.  If  f  is an  inereasing  function,   and  f’>f,     thn  f>&”.       Tf
+       S' </+s, then  f < &.    Similarly   if f ts a decreasing  function,  #' >}  and
+       S'<Sf    ineolve  fX<  e—4*   and  f>e-**      respectively.   If  f' sf,    then
+        gu  < f  < e®   or  e-4*  Kf   <e-,     and  we   can find   a number    p  such
+        that   f=e"*f,,  where   e—%*  ~ f, ~  e**,
+            The  proofs  of these  assertions  are  almost  obvious.    Thus   if  is an
+        increasing  function,  and /’  >,    we bave
+                                     S'if >1,    log  f > 2,
+        and  so  log f>Aw     for >a,      i.e. f>e,    or, what   is the  same   thing,
+       Sf >.       The  last  clause of the  theorem   follows at once  from  111. § 4.
+            2.   More   generally,   if v  is  any  increasing   function,   f'|f >v'/v
+        involves f >  v4 or f <  0-4, according   as fis an increasing  or a decreasing
+       Sunetion  ;  and  f'/f  <  vo   involves  f< 8   or f>v-%      And   f'/fxv'/o
+        involves 8   < f <  v4 or  v-A<f    <  v7;    and  then we  can find  a number
+        p such  that  f=v"f,,  where   v   <f,   <  v.
+            When   /  is an increasing  function  we  shall call f/f  the  type ¢ of  ft:
+        it being  understood    that  ¢ may  be  replaced  by  any  simpler  function  +
+        such  that  ¢<7.     The   type  of a  decreasing  function  / we   define to be
+           * A  tacit assumption to this effect underlies much of Du Bois-Reymond’s work.
+           + The  results which follow are all in substance due to Du Bois-Reymond.
+           { Du  Bois-Reymond   calls f/f’ the type; the notation here adopted seems slightly
+        more convenient.
+                            DIFFERENTIATION         AND    INTEGRATION                       39
+
+        the  same   as  that  of  the  increasing    function   1//     The   following   table
+        shews   the  types  of  some   standard   functions    :
+
+            Function       1     lle       le     at    &     oF     ea      ee       ae
+                                  1         1      1
+             Type      =   0   te         ale     2     1   28-1     ex     even
+            lf   f>¢,  then f'/f>¢'/p.       By  making   the increase  of f  large enough   we
+        can make   the  increase  of t=/’/f   as large as we  please.   The   reader  will find
+        it instructive  to  write  out  formal   proofs  of these  propositions,   and  also  of
+        the  following.
+
+            1.  As  the  increase  of f  becomes   smaller  and   smaller, /’/f  tends  to zero
+        more  and  more  rapidly,  but,  so long as  f >  o  at all, we cannot  have
+
+                                  Sif     <4,  fe    dau convergent.
+
+        On  the  other  hand,   if the  last integral  is divergent   we  can  find f  so  that
+       f>Lfif<¢.
+           2,   Although    we can  find f so that  /’/f shall have  an  increase  larger than
+       that  of any  given  function  of 7, we  cannot  have
+
+       On   the  other  hand,   if the last  integral  is divergent   we  can  find f  so that
+       PIf>    o(f)-
+           [Thus   we  cannot   find a  function f  which  tends   to infinity so  slowly that
+       Ff      <1/e* (a>).     But  we  can  find f  so that  f'/f~<  1/alallx   (eg. f=l3x).
+       We   cannot   find f  so  that f/'/f>f*    or f’>f't*     (a>   0).  But  we   can  find
+       f so  that  f'/f>f     (eg. f=en)]
+           3.   lf f >,     for all values of 4, f’/f satisfies the same  condition,  and
+                                            PF >FYflof      ef
+           He  will also find it profitable  to  formulate   corresponding   theorems   about
+       functions  of a positive  variable  « which   tends  to zero.
+
+           4.    Successive       differentiation.        Du   Bois-Reymond        has  given
+       the  following    general   theorem,    which    enables    us  to  write   down    the
+       increase   of  any   derivative    of  any   logarithmico-exponential        function.
+       We    write  ¢  for /’//,  as  in  the   last  section,  and   we   assume    that   no
+       derivative   /™   satisfies  /)   =< 1:  if this  should   be  the   case  the  results
+       of the  theorem,    go  far as  the  derivatives   /*,...      are  concerned,   cease
+       to be  true.
+                            (i)  [ft  >1/a    (so that  f >  #*)  then
+           Theorem.
+                          SS         tS      ORS      TO     RS OlM
+
+[set sideways on the page: lf>oh>s | sO convergent,]
+       40                 DIFFERENTIATION        AND   INTEGRATION
+
+            Gi)    If t~   1x  (so that  f ~  x*) then
+             .           Sf   [tS   af  [tS    OSL   tS      POLE...
+            Gil)   If   ts<1/x  (so that f=  a» f,, where  a-'  < f,  < a),  then  if p is
+       not  integral  either set of formulae    is valid.   But  if p ts integral
+               a  af’ 4   of"   _  =  att f (ud = ah f +0  it, =  getl  Pub,     a
+        where  t, is the type of fi.
+            Q@)  Ift>1/z,     1/t<   2 and  so  ¢/@~<  1;  hence   “/t<t=/'/f     or
+                                            St  <   ft.
+            Differentiating   the   relation /’  </¢,   and   using   the  relation  just
+        established,  we  obtain
+                                     PRS      tft    St
+            Thus   the   type  of /’  is the  same   as  that  of  /;   accordingly   the
+        argument    may   be repeated   and  the  first part of the theorem    follows.
+            Gi)   Ift~    i/a,  af'<fand      so
+                                         af   +f  <f"
+            But   this  cannot   possibly   be  the   case  unless   2f’</".      Differ-
+        entiating   again  we  infer
+                                       af    + 2f"<   7",
+        whence    af’  ></";     and   so  on   generally*.    Thus    the  second   part
+        follows.
+            Gi)        tx  1/z,    f=af,   and   4, the  type  of fA,  satisfies 4 <  1/2.
+        Then
+                     SI    war    f+  a8 ff Se 8     f, (Wt ah)  OS;
+        Similarly  /”  =  a-*f,   and  so  on.   We   can  proceed   indefinitely  in this
+        way  unless   p» is integral:  in  this case we  find    /M <A,    and  from  this
+        point  we  proceed  as  in case  (ii).
+            Examples,    (i)  If f=eN*,    then   t=1//2>1/x,      and   I se   oN)  fa),
+        If f=elosa),   then  ¢=(log x)/x >  1/x, and fl)  s< elloez? (log
+                                                                        w/a.
+            (ii)  If  f=(log x)”, then ¢=1/(4  log x) < 1/x, and
+                                FOSS   te“)     FS  log  2) ™-Va.
+            (iii) Iff=2lle,     t=<1/x.   Here
+                      Sf alla,    fla,      fl"   lala,  fl’     S1/a%ls, ....
+            (iv)  The  results  of the  theorem,  in the  first two cases,  can be  stated
+        more  precisely  as follows:
+            If ¢>  1/2, then
+                                         IOS STF      PS
+
+                      *  More  precisely af’~—-f',  af'"~ —2f",  and  80 on.
+                      DEVELOPMENTS        OF   THE   INFINITARCALCUL                  41
+
+           If  t<1/#,  then
+                               FOw(-1TP      3 (n-1)ta-@-U     Pf,
+           If f is a positive increasing function, then if ¢ > 1/z all the derivatives are
+       ultimately  positive, while if  ¢< 1/x they  are alternately  ultimately  positive
+       and  ultimately  negative.
+
+           5.   Functions       of  an   integral    variable.     The    theorems    for
+       functions   of an  integral  variable  n, corresponding    to those   of §§ 1—4,
+       involve  sums
+                                    An  =    + Got...   + Oy
+       in place  of integrals,  and  differences
+
+                                        Adin = On ~ Anti
+       instead   of   differential   coefficients.   The    reader   will  be   able   to
+       formulate    and  to  prove   for  himself   the  theorems    which   correspond
+       to  those  of    §1. Thus
+             “Qa >bay   An<   On,  On  X On,  Gy Xba,    by ~  by  involve   the   corre-
+            sponding    equations  for  Ax,   Bn,   if one  at  least of An,   By  tends
+             to infinity with  n’
+       and  so on*.    Considerations    of space  forbid  that  we  should  go  further
+       into the  subject  here.
+
+                                             VII.
+
+               SOME     DEVELOPMENTS            OF    DU  _ BOIS-REYMOND’S
+                                   INFINITARCALCUL.
+           1.   We   shall conclude   our  account   of the  general  theory  by a  brief
+       sketch  of some  interesting  results  due in the  main   to Du  Bois-Reymond.
+       For  further   details  we  must   refer  to his  memoirs    catalogued    in the
+       Bibliographical   Appendix.
+                                       .    fl(v+a)      fax)
+                           The  functions     Fla)?      FQ)’    ete.
+
+           It is often necessary   to obtain  approximations     to such  functions   as
+                                        J (w+  a)/f (2),
+      where    @  is itself a  function   of  2,  which   for  simplicity   we  suppose
+      positive,  and   which  may    tend  to infinity  with  w    In  this  connection
+
+          * This is of course the well known theorem of Cauchy  and Stolz: see Bromwich,
+      Infinite Series, p. 377.
+        42            DEVELOPMENTS        OF   THE   INFINITARCALCUL
+
+       Du   Bois-Reymond*       has proved   a  whole  series  of theorems:    it will be
+        sufficient for our  present  purpose   to give a few  specimens   of his results.
+        In what   follows  it will be  assumed    thronghont    that  all the  functions
+        dealt with  are  Z-functions,   or at  any  rate  such  that  any  pair of  them
+        satisfy  one   of  the  relations     f/>¢,  f=¢,     f<¢,      and   that  such
+        relations  may    be  differentiated    or  integrated.     This  being   so  we
+        have
+
+                 ;             S(@+a)    _      J  (@)  t(@+a)
+            Again                F@)     =e  {a Fla)      (a)    \,
+
+        where   ¢=/'//.    Hence
+                               S(e@t+a)_         J (#)
+                                 Wa)      =ofu   Fe Fas    (06S     d)eseccessssstsesee (2)
+
+        in  all cases   in which    ¢(@+a)/é(z)~1;         as  for  example    if  a<1,
+        e~'t  << ¢~< ¢*, or, what  is the same   thing, if
+                                      <1,       Kx  pK,
+            The  reader   will find it instructive   to write  down   conditions   under
+        which   the equation   (2) holds  when     w><@  is substituted  for  w~a,   and
+        to consider  in  what  circumstances    either relation  holds  when   a>  1.
+
+            2.   The    reader   is  also   recommended      to  verify   some    of  the
+        following   results :
+             (i)  fl<a<2z       and 2-4   « f <x*,  then f (a+a)/f     (#)~1.
+            Gi)   If f<s«anda<1/f',       or if fax  and  a<1,   then f(e+a)—f(a)<1L
+            (iii) Uf e-8* <  f ~     and a <  f'/f", then
+                                    f(a+a)—f    (a) ~  af" (x).
+
+                     *  Math. Annalen, Bd, 8, 8. 363 et seq.
+
+                     +  For | f-i-#f'  da is convergent, and so f'/flt" < 1/2.
+
+[set sideways on the page: ST (a +a) = gif (e+a)-Us (a) — efa Ser 2}, ST (a) J (@+ a) where 0<a<a. This expression has certainly the limit unity if J'<f and a<i. Hence F(EAA OS (R) cer recccccsccevcersenterens (1) if a<1 and e4%*#<fege. If f'/f~1, te if o%~« i ~<e, the relation (1) holds for a< f/f’: it certainly holds, for instance, if a=a{f(a)}-#, where »p>0, since a/fe~< f/f’ whenever f>1t. If ax//f' (as eg. if f= etf,, where e-&*< f, <e™, and a1), SJ (a+ a)/ f(a) will tend to a limit different from unity.]
+                       DEVELOPMENTS         OF  THE    INFINITARCALCUL                   43
+
+            The  condition  a <  /’//”  may  be  simplified  by means   of  the theorem   of
+        vi. § 4.  Thus  if ¢-~< 1/x (de, if f < 2°) it is equivalent to a <x.
+            (iv)  If a?   <a<a',      (le)-4<f<     (lu),  then f(ax)|f  (2) ~1.
+            (v)   Df e~4vU2)   ~  fg  eAN*),   then
+                              Fife,             , (ae       ser,
+                                F@)     ~~"?          Fl@)       Jo
+        and  the limits of the two functions  are the same:   and  if e~N@*)_<   AV)    this
+        limit is unity.
+           Suppose,   eg. f >  1, and let f(x} =¢  (ix); then, if a=/(r),
+                         L(A)   _ 16 0n+1a)—19 (te) —. glad! (tat 1a,)ip(la+a),
+                          F(a)  ~
+       where     1<a,<a.      The  exponent  is
+
+                                            p (lxt+lay) Ip (le +l)”
+           Now   a=  f (a) < 2° and  therefore Ja, <  la < tx, and  so, by (3),
+                                      I   (la + lay) ~ Ip (Lee)
+       if lp < a4  or if f < e)*,   which   is certainly the  case.   Hence  the  exponent
+       is asymptotically   equivalent  to
+                                        Id (u) G' (u)/ (w),
+       where   w=lr+la,       And   Ip('/p)<1        if (Ip?  xu,    te.  if P<eAV”      or
+         <evi)        In   this case  f(ax)<f(x);       and   it is  easy  to  see  that  if
+       f <2        the  symbol   =   may   be replaced  by  ~.
+           (vi)  If f (w) =m   (2), and eV")      <<      eV 02), then
+                             h@eff      (2) ~ 2,   ...5 far  0g,  ...
+           The  reader will easily prove  this by the  aid of the preceding  results,   He
+       will also find it instructive to calculate  the increase of f, when   f =e¥*)   and
+       when  f =e™)",  where   a>  #4.
+
+                             The   accuracy   of  approximations.
+           3.   We    have  already   (1v. §§ 8—4)    had  occasion   to  use  the  notion
+       of an  approximation      to the  increase   of a  function,  and   to distinguish
+      legitimate   and   illegitimate  forms  of approximation.       Du  Bois-Reymond
+      has  given   the following   more   precise  definitions.
+           He  defines  y  (#, u, %,  .-.) to be an  ‘approximate     form’   of y if
+
+                                     y=¥    (2, U, Un, as
+      y   being   a  known    function,   and   w,  m,...   unknown     functions   whose
+      increase   is, however,    subject   to certain   limitations.    It  is clear  that
+      it is really useless,  however,   to  insert  more  than   one  unknown    function
+        44,            DEVELOPMENTS        OF   THE   INFINITARCALCUL
+
+        winy.     The   effect  of the  presence   of u  is to  define  a certain  stretch
+        within  which   the increase   of y lies, and  the  presence  of  several  w’s can
+        effect no  more.     We   shall therefore   consider   only  approximate     forms
+        of the   type
+                                          Y=   WA,   UW) veccrecesccresensenesensenenee (1).
+
+            Thus         &   (unl),     e044    (u<1),    atte?   (U<1)reeeceeeeee   (2)
+
+        are  approximate    forms   of  y=#e/lz;      the  second    clearly  closer  than
+        the  first and   the  third  than   the  second.
+            The   closeness   of an   approximation     may   be  measured     as  follows.
+        The   presence   of w  in  (1) lends  a  certain  degree   of indeterminateness
+        to  the  increase   of  y:  all  that  we  can   say  (the  increase   of w  being
+        known   to  lie between   certain limits)  is that  y lies in a certain  interval
+
+                                           MEY     XN
+            Now    (i.   §8)   we   can  find   an  increasing    function    2   so  that
+        F(y)    X  F(a):    if  #'  satisfies  this  condition,   any   more   slowly   in-
+        creasing   function  will  do  so  too.   The  slower   the  increase  of F’  must
+        be  taken,  the rougher    the approximation.
+            The   facts  may   be  stated   the  ether  way   round.     Given   y, and   a
+        function   #,   such   that    1<   #    <2, ve   can   determine    an   interval
+        m<y<m         such  that     (nm)  =< (my).    The   slower  the  increase   of F,
+        the  larger this  interval  may   be  taken;   if #’<  a  it vanishes,   if #’<1
+        it may  be  taken  as  large as  we please.    If F'=dw    it might   be (y', 4);
+        if  =  hw   it might  be
+                                            elu®   gta)
+
+        and  soon.     No  logarithmico-exponential      form  of #7, however,   can  give
+        an  interval  as large  as (log y, e”); a function   #  such  that  F'(y)<F    (&)
+        must   transcend   any  logarithmico-exponential      scale.
+
+            Let us consider  the approximations    (2) for xe*/lx.
+
+            (i)  If y=e®”   (uw),    y lies in the interval ent F  et®     Since
+                                 i (e@!—*) = (1—8)  le x Ud (er! *4)
+        we  may   take F=Jlx,    or even  F=(lx)*:     but  the  increase of  /  cannot  be
+        taken  as large as (x)°.
+
+            (ii) If y=el**)*    (y~< 1), y lies in the interval e@—5)*, ¢0+8)2    Then   we
+        may  take  F =(lx)4,  but  we cannot  take  F =e()*,
+            (iii) If y=x!+%e*   we  may,  as the reader  will easily verify, take F=e",
+        where  p» is any number  less than  unity.
+                     DEVELOPMENTS        OF  THE   INFINITARCALCUL                   45
+
+          Another  example   of an approximation   is given by the formula
+                               flea)        f  fila)
+                                 F(a)    =e{u   rot    (uma).
+          If, ¢.g., 2 is a constant,
+                                {tro}           rf   [L2]}
+                                     f(*)             Om
+      and   the degree   of accuracy   of the  approximation   is great  enough   to be
+      measured   by  the  function  F’ =z.
+
+                         The  approximate    solution  of  equations.
+
+           4.   It is often  important    to obtain   an  asymptotic   solution   of an
+       equation  /  (a, y)=0,   7.¢. to  find a  function   whose   increase  gives  an
+       approximation    to  that  of y.   No   very  general   methods   of  procedure
+       can  be  given,   but  the  kind   of methods    which   may   be  pursued   are
+       worth  illustrating  by   a few  examples.
+           (i)  Suppose   that  the  equation  is
+                                          DH  YR(Y)   ccccccccorsrccersssecenerecens (1),
+       where  y-'<x<y*.       If the increase  of « is so slow that  « {y« (y)} <«(y)
+       it is clear  that
+                                   y Kale   (y)    Ka]« (2):
+       and  if the increase  of « is slow  enough   we may   have  y ~  a/«  (@).
+           The  conditions
+                   eB         e  (y) <eAVO,      6~PV     MX Ke (y)<EVOD
+
+       are, by  the   result  (v) of  §2,  enough    to  ensure   the  truth  of  these
+       hypotheses;     and   then  y=wa/«(#),      where   w<1      (orw~1)      is  an
+       approximate    solution   of our  equation.
+
+          Du  Bois-Reymond    has  proved  that the more  elaborate approximations
+                            y aware   (exp     y= rare  Ut  ele}
+       have a wider  range of validity:  and that more   elaborate approximations   still
+       may  be constructed  valid within  the range
+                                 Ally)?      eg     eA(ly)
+
+           The  more   general  equation
+                                         a=y"«(y)
+       can  clearly be reduced   to  the  form  considered   above   by writing  2”  for
+       wv and «™  for x,
+        46             DEVELOPMENTS        OF   THE   INFINITARCALCUL
+
+             In general,  if  « = ¢(y),  the  more  rapid  the  increase  of  ¢  the  more
+        precisely  can  we  determine   the increase  of y  as a function   of 2   Thus   if
+                                              a=  ye!
+        we  have   Jz =y  + ly and
+                                     y=le—-lys=la(1      +4),
+        where   u~   ly/la  ~  Ia/lx.    This  is a  solution  of a  much   more   precise
+        kind  than   those  considered   above.
+
+            5.    The   reader  will  find it  instructive   to examine    the   following
+        results  :
+            (i)  Let                        gaye?
+            This is an example   of the work  of § 4: and
+                                          y~   neg (lays
+            Gi)  Let                        gaye
+            Here                 y~  we [ — (dar) 58 (1 — (Lar) - 313} 6/8]
+                                   mae  {— (Le)   + § (Le) 9,
+            (iii) Let             oy     (ly)  (Ugg)   «- Cog
+            Here             yw   gnitalm lim (dan) Ml |  (Lag) merle,
+            (iv)  Let                        zael'ly,
+           Here                     y=N(la-—lgn)    tu  (u<1).
+           (v)   As  an  example   of another  type, Du   Bois-Reymond     has considered
+        the equation
+                                       f(@ty)-F@=e,
+        where  Cis  a positive constant,   He  finds
+                                    yr   lf  (2) (F(t)  > lx),
+                           y=  a0 {Culaf  (a)} (ww,    le>  f(a)>Ua),
+        and so on:  the  forms of the solution  when  f =  lz, f >< Ula, ... are exceptional.
+           (vi)  As  an example   of an approximation   pushed   to greater lengths let us
+       take  the following result:  if
+                                             r=yly,
+                                _&         le   Ux?      Uae
+       then                    I=    {1   te  +  (ay  ~  aot     U,
+
+                                              &  lin}
+       where                               us    (aye
+
+           6.   Here    we  may    bring  our   account   of the  general   theory   to  a
+       close.   It  is a  theory   that   has  found,   and   is finding,  a  large   and
+       increasing   variety  of applications   in various   branches   of mathematics    :
+       the  nature   of some    of these  applications    the  reader  may   glean   from
+       Appendix    IT.
+                                GENERAL     BIBLIOGRAPHY                           47
+
+                                   APPENDIX            I,
+
+                             GENERAL       BIBLIOGRAPHY.
+
+      Du   Bots-REYMonpD’s    memoirs   bearing  on  the subjects  of this tract are :
+                Sur  la  grandeur   relative des  infinis des  fonctions  (Annali   di
+            Matematica,    Serie 2, t. 4, p. 338).
+                Théoréme    général   concernant   la grandeur   relative  des infinis
+            des fonctions  et de  leurs derivées  (Crelle’s Journal,  Bd. 74, 8. 294).
+                Eine  neue   Theorie  der  Convergenz   und   Divergenz   von  Reihen
+            mit   positiven   Gliedern.    Anhang:      Ueber   die   Tragweite    der
+            logarithmischen    Kriterien   (Crelle’s Journal,   Bd.  76,  S. 61).
+                Ueber   asymptotische   Werthe,   infinitére Approximationen,     und
+            infinitére  Auflésung    von  Gleichungen     (Math.   Annalen,    Bd.  8,
+            8. 868).    Nachtrag   zur vorstehenden    Abhandlung    (ibid., 8. 574).
+                Notiz   iiber infinitére  Gleichheiten    (Math.  Annalen,    Bd.  10,
+            S.  576).
+                Ueber    die  Paradoxen    des  Infinitarcalciils  (Math.   Annalen,
+            Bd.   11, 8. 149).
+                Notiz   iiber  Convergenz   von   Integralen   mit  nicht  verschwin-
+            dendem    Argument    (Math.   Annalen,   Bd.  18, 8. 251).
+                Ueber   Integration   und   Differentiation   infinitiren  Relationen
+            (Math.   Annalen,   Bd.  14, 8. 498).
+                Ueber    den    Satz:    lim/’(2)=lim/(#)/2#       (Hath.   Annalen,
+            Bd.   16, 8.  550).
+           See  also
+       A.  Princsaem:      Ueber   die  sogenannte   Grenze   und   die  Grenzgebiete
+            zwischen   Convergenz    und  Divergenz   (Miinchener   Sitzungsberichte,
+            Bd.  26,  S. 605).
+       —      Ueber    die   Du   Bois-Reymond’sche       Convergenz-Grenze     u.s.w.
+            (Miinchener   Sitzungsberichte,   Bd.  27, 8. 303).
+       ——     Allgemeine    Theorie   der Convergenz    und  Divergenz    von  Reihen
+            mit  positiven   Gliedern  (Math.   Annalen,   Bd.  35, S. 347).
+              Zur   Theorie   der  bestimmten     Integrale   und   der  unendlichen
+            Reihen   (Math.   Annalen,   Bd.  37, 8. 591).
+       J. Hapamarp:      Sur  les  caractéres  de convergence    des  séries & termes
+            positifs   et  sur   les  fonctions   indéfiniment    croissantes   (Acta
+            Mathematica,     t. 18, p. 319  and p.  421).
+        48                               APPLICATIONS
+
+        S. Prncnerte:      Aleune   osservazioni  sugli ordini  d’ infinito delle funzioni
+             (Memorie    della  Accademia     delle Scienze  di  Bologna,   Ser.  4, t. 5,
+             p.  739).
+        E. Bore.    : Lecons  sur  les fonctions entiéres,  pp. 111—122.
+              Lecons   sur  les séries & termes  positifs, pp.  1—50.
+       —      Legons   sur  la théorie de  la croissance,
+
+                                     APPENDIX.            IL
+
+         A   SKETCH      OF   SOME     APPLICATIONS*,         WITH     REFERENCES.
+
+               A.    Convergence    and   divergence   of  series and   integrals.
+            (i)  The  logarithmic    tests.  The   series Sq   (uz > 0)  is convergent   if
+                                Un  KX n-*
+                     or         Un  =< (nln ... dyn)     (Gn)!   -¢,
+       where   a>  0, and   divergent  if
+                                     Un  >  nt
+                     or               Un >  (nin...  bn)
+            The  integral  | ” ¢(a) dx   (f 2  0) is convergent   if
+                                 f<are
+                     or          F<   (ala...  tyy#)  7 (a)-1-4,
+        where  a>   0, and  divergent   if
+                                      S <a
+                      or              Sf > (ala...  hay.
+            The  integral  [ J  (a) da (f  Z 0) is convergent    if
+
+                       I <(1/ay-*
+                orf      <(1/a)    {L(A far) -- Dea (U/x)}7" 1, La)    3s,
+       where   a>,    and   divergent   if
+                                fe   Ve
+                or              S >  (1/a) (0 (1/2) ... & (U/e)}-.
+
+           * That  is to say of certain regions of mathematical theory in which the notation
+       and  the ideas of the Injinitircalctil may be used systematically with a  great gain
+       in clearness  and simplicity.
+                                        APPLICATIONS                                 49
+
+           [The   first general  statement    of  the  ‘logarithmic   criteria,’ so  far
+       as series  are  concerned,   appears   to have   been  made   by  De   Morgan:
+       see  his  Differential    and   Integral    Calculus,   1839,   p.  326.     The
+       essentials  of  the  matter,   however,   appear   in  a  posthumous     memoir
+       of Abel   (GYuvres   completes, t. 2,  p. 200;   see also  t. 1, p. 399).   This
+       memoir   appears   also  to have   been  first published   in 1839.    The  case
+       of £=1    had  been  dealt  with  by  Cauchy   (Hzercices   de Mathématiques,
+       t. 2,  1827,  pp.  221   e¢  seg.).  Bertrand    appears   to  have  arrived   at
+       some  or all of De Morgan’s  results  independently   (see Liowville’s Journal,
+       t. 7, 1842, p. 37) and  the  criteria are very  commonly    attributed   to him.
+       The  criteria for  integrals do  not  appear   to have   been  stated  generally
+       before  Riemann,   Jnaugural-Dissertation      of 1854  (Werke,   8. 229).
+           The  following  references  may   also be  useful :
+           Bonnet,   Liouville’s Journal,   t. 8, p. 78.
+           Dini,   Sulle  serie  a  termini   positivi   (Pisa,  1867);   also  in  the
+       Annali   del?’ Univ.  Tosc.,  t. 9, p. 41.
+           Du  Bois-Reymond,      Crelle’s Journal,  Bd.  76, S.  619.
+           Pringsheim,    Math.   Annalen,    Bd.  35,  8. 347  and  Bd.   37, 8.  591;
+       also in the  Hucyklopddie    der Math.    Wiss.,  Bd. i, Th.  1, 8. 77  e¢ seg.
+           Hobson,   Theory   of junctions  of a real variable,  p. 406.
+           Bromwich,    Infinite series, pp. 29,  37.
+           Hardy,   Course  of pure  mathematies,   pp.  357  et seq.
+           Chrystal,  Algebra,   vol. 2, pp.  109 et seg.]
+           (ii)  General   theorems   analogous    to Du   Bois-Reymond’s     Theorem
+       (i.  $1).
+           Given   any   divergent   series Sw,   of positive  terms,   we  can  find  a
+       function   v, such   that  v,~<u,    and  3,    is divergent;    i.e given   any
+       divergent   series  we  can  find  one  more   slowly  divergent.
+           Given   any  convergent    series  %w,   of  positive  terms   we  can  find
+       %, 80  that  v, >  uv, and  Sv,  is convergent;    7.¢. given  any   convergent
+       series we   can  find  one  more   slowly  convergent.
+           Given   any  function   ¢(n)   tending   to infinity, however    slowly,  we
+       can  find  a  convergent    series  Su,   and  a  divergent    series Sv,   such
+       that v,/tn  = > (2).
+           Given   an  infinite  sequence   of series,  each  converging    (diverging)
+       more   slowly  than  its predecessor,  we  can  find a  series which  converges
+       (diverges)  more  slowly  than  any  of them.
+           {See Abel  and  Dini,  /.c. supra ; Hadamard,    Acta  Mathematica,    t. 18,
+       p. 319  and  t. 27, p.  177;  Bromwich,    Infinite series, p. 40;  Littlewood,
+       Messenger   of Mathematics,    vol. 39,  p. 191.]
+            H.                                                                   4
+        50                               APPLICATIONS
+
+            There   is  no  function   $(n)   such   that  u,6(n)   >1    is a  necessary
+        condition   for the  divergence    of Sw»,   and  no  function   ¢(n)   such  that
+        (nm)  >1   and  u,¢  (n) <1    is a necessary   condition   for the  convergence
+        of Su,.
+            If w%,  is a  steadily   decreasing   function    of n,  then   nu,<1     is  a
+        necessary   condition   for  convergence;     but   there  is no  function   ¢  (x)
+        such  that  ¢ (2) >1   and  n¢  (n) u,~<1   is a  necessary  condition.
+            [Pringsheim,    Jfath.  Annalen,    Bd.  35,  8. 848  et seq. ; tbid., Bd.  37,
+        S. 591  et seq.]
+            If however   nu,  decreases   steadily,  then  2 log nu,  >  0 is a necessary
+
+        condition;   and  if ny (2) a»,  where  ny  (z) >  1 and 7 mina      1, decreases
+        steadily, then
+                                  (mp     (n) law mwa)”
+        is a necessary   condition.
+            (iii)  Special  series and   integrals  possessing   peculiarities  in respect
+        to the mode  of  their convergence   or divergence.
+            For  examples     of  series and   integrals  which    converge   or  diverge
+        so  slowly  as  not   to  answer   to  any   of  the  logarithmic    criteria  see
+       Dn    Bois-Reymond,      Pringsheim,    Borel   (/.c. supra),  and   Blumenthal,
+        Principes   de la théorie  des fonctions  entidres  d’ordre  infini, ch. 1.
+            In  these   cases  the  logarithmic    tests  are  insufficient   (en défaut,
+        iv. §§  2, 5).    For   examples    of  series  and   integrals   to  which    the
+       logarithmic    tests  are  inapplicable    (v.  §§ 8, 4)  see  the  writings   just
+       mentioned     and   also
+            Thomae    : Zeitschrift  fur  Mathematik,     Bd.  23, 8. 68.
+            Gilbert  : Bulletin  des  Sciences  Mathématiques,     t. 12, p. 66.
+            Goursat:    Cours  d’ Analyse,  t. 1, p. 205.
+           Hardy:     Messenger    of Mathematics,     vol.  31,  p.  1;  tbéd., vol.  31,
+       p.  177;   ibid., vol. 39, p. 28.
+
+               B.   Asymptotic    formulae    for  finite  series and   integrals.
+           A   closely   connected    problem    is  that   of  the   determination     of
+       asymptotic    formulae   for
+                                     Ay  =    + ligt 000 + Oy
+       or for                         @ (2) = [ “o  (t) dt,
+
+       when   the behaviour    of @,  or ¢ (x) for  large values   of    or z  is known.
+       A   good   deal   can  be   accomplished     in  this  direction   by   means    of
+                                       APPLICATIONS                                 51
+
+       (i) the theorem   of Cauchy   and  Stolz, that, if a, and  6, are positive and
+       a, ~  Cb,,  then A,  ~  CB,,   (ii) the theorems  of vi. and (iii) the theorem
+       of Maclaurin   and  Cauchy,   that
+                          $(1)+9(2)+..+4(n)-            |b    @)de,
+       where  ¢(z)  is a positive  and  decreasing   function  of 2, tends  to a limit
+       as n>   a,
+           [For   (i) see  Cauchy,    Analyse   algébrique,   p.  52;   Stolz,  Math.
+       Annalen,   Bd.   14, 8.  282,  or Allgemeine    Arithmetik,   Bd.  1,  8. 173;
+       Jensen,   Tidskrift  for   Mathematik     (5),  Bd.   2,  8. 81;    Bromwich,
+       Infinite  series, p. 878,   and  Proc.   Lond.   Math.   Soc.,  ser. 2, vol.  7,
+       p- 101.    Proofs  of (iii) will be  found   in almost   any  modern   treatise
+       on  analysis:   ¢.g., Bromwich,     Infinite  series, p. 29;   Hardy,    Course
+       of pure   mathematics,     p.  305.   An    important    extension   to  slowly
+       oscillating series  has  been  given   recently  by  Bromwich    (Proc.  Lond.
+       Math.   Soc., ser. 2, vol. 7, p. 327).]
+           Among     the   most   important    results   which   follow   from   these
+       theorems   are
+                                                  nett
+                             ++i.         tain            (s>—1),
+                                                  stl
+
+                  a.B     a(at+1)B(B+1)
+              I+y7y*      “T.2.y(y+i)         177  0”    terms,
+                                              Ty)        _netb-y
+                                        ™~  T (a) P(g)  a+B—y        (a+  B>y),
+
+                                            T (a + B)
+                    or                   ~  Play I (By  08”    {a+   B=y).
+
+           In connection   with  the last result  see Bromwich,   Proc.  Lond.  Math.
+       Soe., ser. 2, vol. 7, p. 101 ; in the earlier formulae   y is Euler's constant
+       and  ¢  denotes  the   ‘Riemann    ¢-function.’
+           The  most  important    of all formulae  of this kind  is beyond  question
+                log1  + log   2+... +logn2—(n    + 4)logn   +n  ~  4 log (27),
+       which,  in the form
+                                   niwn®tte—™,/(27),
+       constitutes  Stirling’s Theorem.    The  literature  connected  with  Stirling’s
+       Theorem    and  its extensions  to  the  Gamma-function      of a non-integral
+                                                                            42
+
+[set sideways on the page: 19498 + ent t(-8) (-1<s<0) een stl ? 1 1 T+5t..+7 —logn~y,]
+       52                              APPLICATIONS
+
+       or  complex  variable  is far  too extensive   to be  summarized    here.   See
+       Encykl.  der  Math.   Wiss., Bd.  1. (2), 8. 165  et seg. ; Bromwich,   Infinite
+       series, pp. 461  et seg.
+           Another   formula   of the same   kind is
+                            1298%     nw     And    tht   thy  am
+       where   A  is a constant  defined  by the  sanation
+
+                           log 4  =75  log 27 + Pry   + pes 2 ad
+
+           The   properties  of this constant  have  been  investigated   by  Kinkelin
+       and   Glaisher  (Kinkelin,   Credle’s  Journal,  Bd.   57, S.  122:    Glaisher,
+       Messenger   of Mathematics,    vol. 6, p. 71;  vol. 7, p. 43;  vol. 23, p. 145;
+       vol, 24, p. 1;  Quarterly  Journal   of Mathematics,    vol. 26, p. 1:  see also
+       Barnes,  ibid., vol. 31, pp.  264  e€ seq.).
+           All  these   results  are  intimately    bound   up   with  the   theory  of
+       the  general   ‘Euler-Maclaurin     Sum   Formula’
+               By (n)=  [P(e      dns  C+   LF (m+   217  (n)  ~BE7"    (0) +
+
+       which   also  possesses  an   extensive  literature  (see  Schlémilch,   Theorie
+       der   Differenzen   und   Summen;      Boole,   Finite   differences;  Markoff,
+       Differenzenrechnung     ;  Seliwanoff,   Differenzenrechnung    ;  Hncykl.   der
+       Math.    Wiss.,   Bd.   1.  8.   929  et  seg.;   Bromwich,    Infinite   series,
+       p.  288  and  p.  324;   Barnes,   Proc.  Lond.   Math.   Soc., ser.  2, vol. 8,
+       pp.  253  et  seg.;  where   many   further  references   are given).
+           A   simple  example    of the  use  of the  general   formula   is afforded
+       by  the relation
+
+                 s 5   nett      s_          é-1    $   \z    8—2t+1
+                i)                              (oe       2%”          o(-8).
+           Here   s  is  positive  and   not   integral, and   the  summation     with
+       respect  to  7 is continued   until  we  come   to  a negative   power   of  n,
+
+                     C.   Formulae    involving  prime   numbers    only.
+           Asymptotic    formulae    involving   functions   defined   arithmetically,
+       and   particularly  functions   defined   by   sums   of  functions   of  prime
+       numbers    only, play   a most   important    part  in the  analytical   theory
+       of numbers.     Of these  the most   important   is the formula
+                                                  n
+                                       Tl (n) ~  In’
+
+       where  II (z) denotes   the number   of prime   numbers   less than  n,
+                                       APPLICATIONS                                  53
+
+           Similarly  it is known  that
+                              Sip   wn,   32  win,    Stn
+                                           Dd           BP
+       (the summation     in each  case applying   to  all primes  less than  n) while
+       3 ee   is convergent.
+           Many    more    accurate   results   have   been   established   by  recent
+       writers, particularly  Mertens,   Hadamard,     Von  Mangoldt,    De  la Vallée-
+       Poussin,  and   Landau;     and  the  theory   has  to  a considerable   extent
+       been  freed   from   Riemann’s    still unproved   assumption     that  all  the
+       roots  of his  Zeta-function   have   their real  part  equal  to  4.   Thus   it
+       has been  shown   that
+                                                         n
+                               1  (n) =   log 2 a. # Olam}    ?
+       or, still more accurately,
+                             Il (n) = [< log    + 0  (neve
+
+       where   a  is a  positive   constant;   but   it still remains   to  be  settled
+       whether   (as  there  is some   reason   to suppose)    the  last term   can  be
+       replaced  by  O (./”)  or even  by
+                                          o(¥). vn)
+
+           [It  would   carry   us  too  far  to  give   detailed  references   to  the
+       literature  of this  exceedingly   difficult and   fascinating   subject.   The
+       reader  should   consult  Landau’s    exhaustive   Handbuch     der  Lehre   von
+       der  Verteilung   der  Primzahlen     (Teubner,    1909).]
+
+                          D.    The  theory of integral  functions.
+
+           1.   The   series Se,  2"  will  converge   for all  values  of  x  (real or
+       complex),   and   so  define  an   integral  function   f(a),  if  and   only  if
+       21 | Gy |» 0, t.¢. if | en |< e74”.
+
+           2.   The   three  indices  of a  function   of finite  order.    The   three
+       most  important   characters   of an integral  function /(#)   are:
+            (i)   Ya=|¢n|,   the  modulus   of the  nth coefiicient ;
+           (ii)   a,=|@_|,    the  modulus     of  the  mth   (in  order  of  absolute
+       magnitude)    zero  of f (2);                   _
+           (ii)   M(r),  the  maximum     of  |/(z)| on  the circle |a|=r.     I(r)   is
+       known   to be an  increasing  function   of 7, and in  all cases M  (r) >  r4.
+       54                              APPLICATIONS
+           A   function   such  that  M(r)<     er  is  called  a function   of  finite
+       order.   We   shall  confine  our  remarks   to  such  functions.
+           The   principal  problem   of  the  theory  of  integral functions   is the
+       determination    of the  relations  between   the  increases  of a,,  1/7,  and
+       M(r).     Those  which   subsist  between   the  two  latter functions  are the
+       simplest   : when  a, is taken  into account   the  theory  is complicated   by
+       the  ‘Picard   case  of exception’—the     case  of functions  which   (like ¢*)
+       have   no  zeroes, or whose   zeroes are  scattered  abnormally    widely  over
+       the  plane.
+            The  nature  of  the  results of  the general  theory   may   be  gathered
+       from   a statement   of a few of the  simplest  of them.
+
+        we  call » the  p-indew.    The  index  may  be  defined  in ail cases without
+        any  assumption    as to the  existence   of a limit  for {7(1/yn)/(~dn)};  we
+        confine  ourselves  to  the  simplest  case.
+
+            Then  »=1/v:     and  in general  X=  v.
+            Thus  for the  function
+                                sin(/v7)    ,    @     @
+                                nat
+                                                 31°  5!
+       we   have  A=v=4      and   »=2,   as  the  reader  will  easily verify  (using
+       Stirling’s  Theorem    to  determine   »#).
+
+           3.   Special   results.  More   precise   results than   these  have   been
+       obtained   in  many   cases.   Thus   if
+            {re (In) ~% ... (lyn) “29 *9}“Ue-< yy -< fre (In) % «(Dyn        8} Ul,
+       then
+                 e {7° (Ir)... (Lr      } <M   (r)<e  {re (ir) ... (r)vt3},
+
+       and  conversely.
+
+[set sideways on the page: If mB P< Yn < me, te. if U(L/yn) ~ paln, If n (WA)~8 << a, <n UAts, we call A the A-indea ; and if er < M(r)< er", we call y the v-index : thus lan ~ (In)/d, UM (r) wv,]
+                                        APPLICATIONS                                 55
+
+           As   examples   of  still more  accurate,   but  more   special  results, we
+       may   quote  the  following  :
+
+                                Qr              1
+                 3 oa      a/  (Z)   am   ernne
+
+                                      1a) /2 fa}  2a gone
+
+                 =  ———      \~ ~(1/a)   ,
+                    CES
+                                                                  ) (82 2) pe J)
+
+       where   a >0  and  in  the  last formula   1<p   <2,  and  throughout    2—~
+       by  positive  values.
+           These   results may   of course  be  used  to give  an upper   limit for the
+       modulus   of the  particular  function  considered   when  z  is not necessarily
+       real, and  so for M7 (7).   Thus  in the  first case
+
+           {The   reader  who   wishes   to  become    familiar  with   the  theory  of
+       integral  functions   should    begin  by   reading   Borel’s  Legons    sur  les
+      Jonctions   entiéres.   Some   additions  will be  found   in  the notes  at  the
+       end  of  the  same  writer’s  Lecons   sur  les fonctions  méromorphes.      He
+       should  then   read  two   memoirs   by   E. Lindeléf;    a  short  one  in  the
+       Bulletin  des  Sciences  Mathématiques,     t, 27,  p. 1,  and  a  long  one  in
+       the Acta   Societatis  Fenniéue,   t. 31, p. 1.  Some   of  the results  of this
+       last paper  were  proved  independently    by Boutroux    (Acta  Mathematica,
+       t. 28, pp. 97 e¢ seg.);  but  M.  Boutroux’s    important   memoir   is  largely
+       occupied   by  a discussion   of some   of the  most   difficult points  in  the
+       theory.
+           Much   of  the  theory   has   been  developed    in  a  very  simple   and
+      elementary    way  by  Pringsheim    (Math.  Annalen,    Bd.  58, 8. 257);   and
+      the  reader   should  certainly  consult  a  short  note  by  Le Roy   (Bulletin
+      des  Sciences   Mathématiques,     t. 24,  p. 245).    But,  after  reading  the
+      works   of Borel  and   Lindeléf  mentioned    above,  he will be  wise  to turn
+      to  Vivanti’s   Teoria  delle funziont   analitiche   (German    translation  by
+      Gutzmer),    which   contains  by  far the  fullest treatment    of the  subject
+      yet  published,  and  an  exhaustive   list of original memoirs.  ]
+
+[set sideways on the page: Roe ~/ bo tree Tes (78 "07 mage ; M (r) < rite ¢aleye le]
+       56                              APPLICATIONS
+
+                E.   Power   series with   a finite radius  of  convergence.
+
+           Suppose    that  a,+a,+...     is  a  divergent   series:  for  simplicity
+       suppose   that a, is always   positive and   steadily increases  or  decreases
+       as  m  increases.   Further   suppose   e~**~<  a,~<  @*,  so  that  Sa, 2"  is
+       convergent    if  0=a2<1.    Then   a  large  number   of  interesting  results
+       have   been  established  connecting   the  increase   of a@,, asn—o,      and
+       that of f(#)  = 2a,"   as   #1.    The  fundamental    result is: ¢f a, ~  Cdn,
+       or,  more   generally,   if  (@,:+@,t   ...+@,)~    O(b,  +bet   ...+b,),  and
+       } (@) =3a,2",     g (2) = 3d, 2",  then
+                                      J (@) ~   Cg (@).
+           From   this theorem   it may  be  deduced  that
+                        220-2                    ery
+                                (l-#)?
+
+              F(a,  By    #) ~  - a   Ore         »  (l-  ar     =,   (+B>y)
+
+           Of  further  results the following  is typical:  if
+                         in, ~ Pde...    Imam   ln 2)%  «0 npn,
+       then
+       F@)    ~T@/{a-a
+
+                            1             1          1   \¢           1    \%
+                xg                 a          (lm —)       -+- (Inia  =z}    }
+
+       ifp>0,qg+#1:     but
+
+       if   p=0,   g<1 Gfp<0    or p=0,    g>1,   then  Sa,  is convergent).
+
+           Thus,  ¢.g.
+                      si    ~rosn/fo-o(04)}
+
+[set sideways on the page: , T (a+ 6 1 F(a, B,a+ 8,2) ~ NOE Hee z): Fiaz)~ 1/{a- a) (tm - i ar — % _ (ar uy"]
+                                       APPLICATIONS                                  57
+
+           As  specimens   of further  results of this  character  we  may  quote
+
+                            sag”    ~e   {t ish            (a>  1),
+
+                           3 el   a" = e, {u/(1 — x)}      (u~   1).
+       Many    similar  results  have  been   established   about   series  other  than
+       power   series:  thus
+                                     a              i  1
+                               2a     +a")      3 WG  *3)
+
+                                       a          1        1
+                                   Sie          a(S).
+       As  an example    of a more  precise  result we  may   quote  the  formula
+
+                               a
+                          >          “Hae            }  +0   {(1—a)4}.
+       [See
+           Bromwich,    Infinite series, pp. 131  et seg., 171 et seq. ;
+           Le  Roy,  Bulletin  des Sciences  Mathématiques,     t. 24, pp. 245  et seq. ;
+           Lasker,  Phil.  Trans.  Roy.   Soc., (A), vol. 196,  p. 433  ;
+           Pringsheim,    Acta  Mathematica,     t. 28, p. 1;
+           Barnes,  Proc.  Lond,   Math.   Soc., vol. 4, p. 284;   Quarterly  Journal,
+       vol. 37, p. 289  ;
+           Hardy,   Proc.  Lond.   Math.  Soc., vol. 8, p. 381  ; ibid., vol. 5, p. 197;
+       ibid., vol. 5, p. 342;
+       where   further  references   will be  found.    These   writers  also  consider
+       the  extensions   of such  results  to  the  field of  the  complex   variable. ]
+
+[set sideways on the page: at+attaes... ~i. (<5) re atea so 7aU(se2) (a>1),]
+        58                         SOME    NUMERICAL        RESULTS
+
+                                       APPENDIX.              III.
+
+                            SOME     NUMERICAL          ILLUSTRATIONS.
+
+             Mr   J. Jackson,    scholar   of Trinity   College,   has  been   kind   enough    to
+        calculate    for  me   the  following    numerical    results,   which    will, I  think,
+        be  found   instructive    as  comments     on  some   of  the  matters   dealt  with   in
+        the  body   of  this tract   and  in  Appendix     II.   It  will of  course  be  under-
+        stood    that,  except   in  one   or  two   instances,    they   are  approximations
+        and    sometimes     quite   rough    approximations.
+
+               1.    Table   of  the functions     log x,  log log x,  log log log x,  ete.
+
+               x            log x          log, #         log, #         log, z         log, «
+
+            10                2°30         0'834         0182                           a
+            103               6-91         1:933           0°659       —0-417           ao
+            108              13°82         2-626           0-966       —0-035           a
+            101              23-03         3-137           1143          0-134         —2-011
+            10%              34:54         3-542           1-265         0-235         — 1-449
+            1020             46-05         3-830           1-343         0-295         —1-221
+            10%              69-08         4-235           1:443         0°367         — 1-008
+            10%            138-15          4°928           1°595         0-467         — 0-762
+            10100          230-26          5-439           1-693         0:527         0-641
+            101000        2302-58          7-742           2-047         0-716         —0°334
+            1918         2303  x10?   |   14-650           2-685         0-987         0-013
+            1010"        2303x107     |   23-860           3-172         1-154           0-144
+                                          NUMERICAL        RESULTS
+
+                        2.    Table   of  the functions    &,  &*,  &   , ete.
+
+                x          ez                Cnt                  e400            eye
+
+                 1         2°718           15154              3,814,260        101,656,610
+                 2         7°389           1618-2            5°85 x 10702
+                 3       20°085           5:28 x 108          102295 x 108       —
+                 5      148-413           2-85 x 108          10¥24x108          __
+                                         9°44   109505          _                _
+                10       22026
+
+            The    function    logz    is  defined    only   for   #>0,    log.a    for  x>1,
+       log;2    for  e>e,    log,#   for  #>e’=e@,      and   so  on.    The   values   of  the
+       first few  numbers     ¢, é, és, ... are given   above,  viz.  ¢ = 2°718,  e,=15°154,
+
+                                Table   of  the functions    n!,   n®, n®.
+
+[set sideways on the page: é3 = 8,814,260, e, = 1.Q)1:556,510, n ni nr ne 1 1 1 1 2 2 4 16 3 6 27 7°634 x 1012 4 24 256 1-491 x 10154 5 120 3,125 9°55 x 102184 6 720 46,656 2-7 x 1038,305 7 5,040 823,543 1:4 x 19895,974 8 40,320 16,827,216 1015.161,945 9 362,880 3°8742 x 108 1.0369, 693,100 10 3,628,800 1010 1.010,000,000,000 100 9°346 x 10157 19200 — jor 19°87 x 1010 ygiott _]
+          60                         SOME     NUMERICAL        RESULTS
+
+                     4.    Table   to  illustrate   the   convergence     of  the  series
+
+                00            |                         2       1                   00  1
+           1)    3                         .               Ss                  38)   3—(s=1'1).
+          (1)    3  ” log n  (log log  n)?       (2)    2  n  (log 2)?        (3)    1  n° (        )
+
+          ()     3-13). zl                   (6)    21 BG@=2.                 85,    21             6=10)
+                    —(g=1°                            —(g=                           =—     (s=10).
+
+                ino) 1                              [oe                               oa
+          (7)    3=,(s=100),                 (8)    3a"(x="9).                 (9)    Ba"   (w="5).
+                 1                                   0
+          (10)    Se™(=1).             (1)     145434...                  Cay     wdhade...
+                   0                                2!     3!                          2     3
+
+          (18)    Sa™(#="9).           (14)    3a”    (#="5).             (15)     Sa     (@="1).
+                  0                             0                                  0
+                                                1      1      1
+                                       (16)    iz  +  re  +  38  +
+
+                                                      Number    of terms  required  to
+          Seri            g                           calculate  the sum  correctly  to
+            Oy             a                   2            10      |     100             1000
+                                                             decimal  places *
+
+              1          38°43            1014x108                       —                —
+              2            211           7-28  x 1086  | 108"6x10?       —
+              3          10°58               1.Q33         10113         101013          1.Q10013
+              4            2612            160,000    |  16x107|       16x  10200      16 x 107000
+              5      4a?    =1°64493         200         2 x  1010      2 x 109100      2 x 191000
+              6        10009846                1            ll       1-093  x 104  |  1-093    1041
+              7  | 1+(1:27   x 10-39)          1             1             10         1:213  x 10
+              8            10                 73            247          2214            21883
+              9             2                 9             36            336             3325
+            10            10/9                3             ll            101             1001
+            11   | e-~1=1°718282               5            13            70               440
+            12         1:291286               3             10             57              386
+            13         3'234989               8             15             46              148
+            14         1564468                3              6             19               58
+            15         1100100                2              4             1l              32
+            16         1062500                2              2             3                4
+
+             *  The  phrase   ‘calculate  the   sum   correctly  to m  decimal   places’   is used  as
+         equivalent   to ‘calculate  with  an  error less than     $x10-™.’   In the  case  of a very
+         slowly  convergent    series the interpretation   affects the  numbers    to a  considerable
+         extent.    The  numbers    would  be  considerably   more  difficult to  calculate were   the
+         phrase   interpreted  in  its literal sense.
+                                 SOME    NUMERICAL       RESULTS                          61
+
+           Such   a  series as  (7) is of course   exceedingly    rapidly   convergent     at
+       Jirst, i.e. a  very  few   terms   suffice  to give   the sum   correctly   to a con-
+       siderable   number    of places  ; but  if the  sums   are wanted    to a very  large
+       number    of places,  even   the  series (8) proves   to be  far  more  practicable.
+           Mr    William    Shanks    (Proc.  Roy.   Soc.,  vol.  21,  p. 318)   calculated
+       the  value   of z to  707  places  of decimals   from   Machin’s   formula
+                           1      1         1                  1         1
+                 iia      G-patre)4*(gg-                             x  age)
+      .He   does   not  state  the  number     of terms   be  found   it necessary   to  use,
+       but,   in a  previous    calculation   to  530   places,  used   747   terms   of the
+       first and   219  terms  of  the  second  series.   He   also (zbid., vol.  6, p. 397)
+       calculated   ¢ to  205  places  from   the  series (11).
+
+                   5.   Table   to  illustrate  the  divergence   of  the  series
+                  1             1                      1        1
+                         +            t+...    (2)   +        7—7   H+...
+        (1)   log log 3  — lug log  4         (2)    log2     log 3
+                    1      1                              1    tl
+        (38)  1+   et NE + et :               (4)    1+   S+ote., a*8
+
+                 1           1                                1                    1
+               $$        to,                                            +                    .
+        (5)   2 log  2 *3  log  3             (6)    Blog  3 loglog3      4 log 4 log  log 4
+
+         Series          Number   of terms  required to make  the sum  greater than
+                    8           5       |    10          100          1000           108
+
+            1       1           1             1          116          1800        2°6 x 106
+           2        3           vi           20          440          7600        15x   107
+           3        5           10           33         2500        2:5 x 105     2°5 x10
+           4        il          82         12390         10%        103x101       grasxa0?
+           5   |  8690   |  1:3x10%     |  10#300      105x108?       —             —
+            6       1       60  to 70   |  1010         —             —             —
+
+                               6.   Roots   of  certain   equations.
+            (i)   The  equation    ¢  = a>      has  a root  just  larger  than  unity   (the
+        excess  of the  root  over  unity   being  practically    10~°)  and   a large   root
+        in the neighbourhood      of 16,610,800.    The   equation   ¢” = 1,000,000   2°”
+        has  roots  nearly   equal  to  those   of  the  above.    The   one  near  unity   is
+       practically    12°82  x 10~*  less  than   unity,  while   the  large  root   exceeds
+        the root  of the  above   equation    by about   13°82.
+         62                      SOME   NUMERICAL       RESULTS
+
+             (ii)  The  equation    & =”     has  a root  somewhere    near  357,500.
+             (ii)   The   equation   ¢”=10"e"e"”         has   a root  near   64°7.   The
+        root  differs by  less than  10-*  from  the corresponding    root of & =  10°2".
+         The  corresponding   root  of e =a"   is about   35°8.
+             (iv)   The  positive  roots   of 2”  =  1,000,000   and   2   = 104       are
+         approximately    2°68  and  7°11.
+             (v)   Ifa2"=10",   then  for 2=100,      y=20;   and  for e=10",    y=100.
+                                                    y
+             If 2°     =10™, then   for #=100,    y=10'30;     for e=10",   y=11;     and
+        for 2=   10",   y = 20.
+                    10
+             If 2”   =10™,     then  for «=   10”, y=10+(4°3      x10-");   for 2=10"",
+                                                     10
+        y=10+(4'3      x 10-”)  ; and  for ¢=10"       , y= 10°30.
+
+                                 7.  Some   numbers    of physics.
+
+             The  distance   to «  Centauri   is roughly  26,000,000,000,000     miles  or
+         1°65 x 10"  inches.   The  number    of inches  lies between   19! and   20! and
+         is approximately    equal  to e*”  or  16°.   Again,  writing  15  letters to the
+         inch  (an  average   size in print)  a  line to  the  star would   he  sufficient
+         for the  writing  at  length  of  107%.        The  latter  number   is approxi-
+         mately   equal  to  (14  x 10”)!,  e”   , or  (1058x201)
+             If we  take the  distance  to the  end  of the  visible universe  to be  that
+         through   which  light travels  in 10,000  years,  we  find  that  this distance
+         when   expressed   in  wave-lengths    of sodium   light  is measured    roughly
+         by  the  numbers
+                        16  x 10,     26!,   &”,     (53°6)",    3°29°2"™,
+             If  we  assume    the  average   distance   between    the  centres   of two
+         adjacent   molecules   of  the  earth’s  substance   to  be  10-¢cm.,    we  find
+        that   the  number    of molecules    in the  earth  is  roughly
+
+                CAMBRIDGE:  PRINTED  BY JOHN  CLAY, M.A. AT THE  UNIVERSITY  PRESS
+
+[set sideways on the page: 10°8 x 10", 421, e”, (2333), 3°56".]
+
+
+
+             Cambridge         Tracts     in    Mathematics
+                   and    Mathematical          Physics
+
+       No.1.   VOLUME      AND    SURFACE     INTEGRALS      USED    IN
+                    PHYSICS,   by J. G. LeatHem,  M.A.   2s. 6a. net.
+    ~  No.2.  THE   INTEGRATION       OF  FUNCTIONS     OF   A SINGLE
+         je         VARIABLE,    by G. H. Harpy, M.A., F.R.S. 25. 6d. nee.
+       No. 3.  QUADRATIC     FORMS    AND   THEIR   CLASSIFICATION
+                    BY   MEANS     OF    INVARIANT      FACTORS,     by
+                    T. J. PA. Bromwicn,   M.A., F.R.S.  35. 6a. ned.
+       No.4.   THE   AXIOMS      OF  PROJECTIVE       GEOMETRY,      by
+                    A. N. WuireneaD,   Sc.D., F.R.S.  25. 6a. vez.
+       No.5.  THE    AXIOMS     OF   DESCRIPTIVE      GEOMETRY,      by
+                    A. N. WHITEHEAD,   Sc.D., F.R.S.  25. 64. net.
+       No. 6.  ALGEBRAIC     EQUATIONS,      by G.  B. Maruews,   M.A.,
+                    F.R.S.  25. 6a. net.
+       No.7.  THE    THEORY      OF   OPTICAL     INSTRUMENTS,       by
+                    E. T. Wuitraker,   M.A., F.R.S.  28. 62. ned.
+       No. 8. THE   ELEMENTARY       THEORY     OF  THE   SYMMETRI-
+                    CAL  OPTICAL    INSTRUMENT,      by J. G. Leatuem,
+                    M.A.  2s. 6a. ned.
+       No.9.   INVARIANTS       OF   QUADRATIC        DIFFERENTIAL
+                    FORMS,   by J. E. Wricut,  M.A.   2s. 6d. med.
+       No. 10. AN INTRODUCTION       TO  THE   STUDY   OF  INTEGRAL
+                    EQUATIONS,    by Maxime   Bécuer, B.A., Ph.D. 25. 6d.
+                    net.
+
+      No.  11. THE   FUNDAMENTAL         THEOREMS      OF   THE    DIF-
+                    FERENTIAL     CALCULUS,     by W. H.  Youns,  Sc.D.,
+                    F.R.S.  2s. 6d. net.
+      No.  12. ORDERS   OF  INFINITY:    THe  ‘INFiInivarcaLctL’ or PaAuL
+                   pu  Bors-RryMonp,   by  G. H.  Harpy,   M.A,  F.RS.
+                    as. 6d. net.
+      In  preparation.
+              THE    DEFINITE     INTEGRAL,     ITS   MEANING     AND
+                   FUNDAMENTAL        PROPERTIES,     by E. W. Hosrson,
+                   Sc.D., F.R.S.
+              SINGULAR     POINTS    AND   ASYMPTOTES      OF   PLANE
+                   CURVES,    by Miss  C. A. Scorr.
+              THE    CIRCLE    AT  INFINITY,    by  J. H. Grace,  M.A.,
+                   F.R.S.
+              AN   INTRODUCTION        TO   THE    THEORY      OF   AT-
+                   TRACTIONS,     by T. J. ’A.  Bromwicn,  M.A., F.R.S.
+
+
+
+

@@ -1,0 +1,157 @@
+"""The catalog side of a job: reading open jobs, and the /claim /renew /release /submit
+comments on a job's issue.
+
+Jobs are read from the catalog's open job issues (label `job`), each of which carries a
+`<!-- porism-job: ID -->` marker, together with the book's record in `books/<id>.yml`.
+This is the same information the catalog publishes as queue.json, read at the source, so
+it works while the catalog's site is not published.
+"""
+from __future__ import annotations
+
+import base64
+import io
+import re
+import time
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+
+from theon import gh
+from theon.claims import ClaimState, bot_state, parse_time, replay
+
+JOB_MARKER = re.compile(r"<!-- porism-job: (\S+) -->")
+# The order a round takes work in (the worker plan's cascade; later kinds come later).
+KIND_ORDER = ["review", "fix", "entry", "figures", "survey"]
+
+
+@dataclass
+class Scan:
+    provider: str
+    provider_id: str
+    fetch: str                 # auto | manual
+    sha256: str | None = None
+    url: str | None = None
+
+
+@dataclass
+class Job:
+    job_id: str
+    kind: str
+    issue: int
+    book_id: str
+    title: str
+    language: str
+    rights_basis: str | None
+    scan: Scan | None
+    record: dict = field(repr=False, default_factory=dict)
+    claim: ClaimState = field(default_factory=ClaimState)
+    entry_id: str | None = None
+
+    @property
+    def slug(self) -> str:
+        return self.job_id.replace("/", "--")
+
+
+def read_file(repo: str, path: str, ref: str | None = None) -> str:
+    q = f"?ref={ref}" if ref else ""
+    res = gh.api(f"repos/{repo}/contents/{path}{q}")
+    assert isinstance(res, dict)
+    return base64.b64decode(res["content"]).decode("utf-8")
+
+
+def load_yaml(text: str):
+    from theon.record import yaml
+    return yaml().load(io.StringIO(text))
+
+
+def choose_scan(record: dict, sources: dict) -> Scan | None:
+    scans = record.get("scans") or []
+    def mode(s):
+        return (sources.get(s["provider"]) or {}).get("fetch", "manual")
+    ordered = [s for s in scans if mode(s) == "auto"] + [s for s in scans if mode(s) != "auto"]
+    if not ordered:
+        return None
+    s = ordered[0]
+    src = sources.get(s["provider"]) or {}
+    url = src.get("item_url", "").replace("{id}", str(s["provider_id"])) or None
+    return Scan(s["provider"], str(s["provider_id"]), mode(s), s.get("sha256"), url)
+
+
+def list_jobs(repo: str, with_claims: bool = True) -> list[Job]:
+    issues = gh.api_all(f"repos/{repo}/issues?state=open&labels=job")
+    sources = load_yaml(read_file(repo, "sources.yml")) or {}
+    records: dict[str, dict] = {}
+    jobs: list[Job] = []
+    for issue in issues:
+        m = JOB_MARKER.search(issue.get("body") or "")
+        if not m or "pull_request" in issue:
+            continue
+        job_id = m.group(1)
+        labels = [l["name"] for l in issue["labels"]]
+        kind = next((l.split(":", 1)[1] for l in labels if l.startswith("job:")), job_id.split("/")[-1])
+        book_id = job_id.split("/")[0]
+        if book_id not in records:
+            records[book_id] = load_yaml(read_file(repo, f"books/{book_id}.yml"))
+        rec = records[book_id]
+        job = Job(job_id=job_id, kind=kind, issue=issue["number"], book_id=book_id,
+                  title=str(rec.get("title")), language=str(rec.get("language", "en")),
+                  rights_basis=(rec.get("rights") or {}).get("basis"),
+                  scan=choose_scan(rec, sources), record=rec,
+                  entry_id=job_id.split("/")[1] if kind in ("entry", "review") else None)
+        if with_claims:
+            comments = gh.issue_comments(repo, job.issue)
+            job.claim, _ = replay([c for c in comments if not c["is_bot"]])
+        jobs.append(job)
+    jobs.sort(key=lambda j: (KIND_ORDER.index(j.kind) if j.kind in KIND_ORDER else 99, j.issue))
+    return jobs
+
+
+class ClaimLost(RuntimeError):
+    pass
+
+
+def claim(repo: str, job: Job, wait_s: int = 300, poll_s: int = 15) -> ClaimState:
+    """Comment /claim and wait for the catalog's bot to name this worker as the holder."""
+    me = gh.login()
+    comments = gh.issue_comments(repo, job.issue)
+    state, _ = replay([c for c in comments if not c["is_bot"]])
+    if state.status == "claimed" and state.by == me:
+        return state                                  # already ours (resuming)
+    if state.status != "open":
+        raise ClaimLost(f"{job.job_id} is {state.status} by {state.by}")
+    mine = gh.comment(repo, job.issue, "/claim")
+    posted = parse_time(mine["created_at"])
+    deadline = time.monotonic() + wait_s
+    while time.monotonic() < deadline:
+        time.sleep(poll_s)
+        comments = gh.issue_comments(repo, job.issue)
+        published = bot_state(comments)
+        if published and parse_time(published[1]) >= posted:
+            bstate = published[0]
+            if bstate.status == "claimed" and bstate.by == me:
+                return bstate
+            raise ClaimLost(f"the catalog gave {job.job_id} to {bstate.by}")
+    # No word from the bot.  Do not start on a job nobody confirmed; give it back.
+    local, _ = replay([c for c in gh.issue_comments(repo, job.issue) if not c["is_bot"]])
+    if local.status == "claimed" and local.by == me:
+        release(repo, job, "No reply from the catalog's claim bot within 5 minutes; not started.")
+    raise ClaimLost(f"the catalog's claim bot did not answer on #{job.issue}")
+
+
+def renew(repo: str, job: Job) -> None:
+    gh.comment(repo, job.issue, "/renew")
+
+
+def release(repo: str, job: Job, note: str) -> None:
+    gh.comment(repo, job.issue, f"/release {note}".strip())
+
+
+def submit(repo: str, job: Job, pr_url: str, summary: str) -> None:
+    gh.comment(repo, job.issue, f"/submit {pr_url}\n\n{summary}".strip())
+
+
+def needs_renewal(state: ClaimState, now: datetime | None = None, hours: float = 42) -> bool:
+    """True when less than `hours` of the lease is left; 42 of 48 means renewing every 6 hours."""
+    if state.status != "claimed" or not state.expires:
+        return False
+    now = now or datetime.now(timezone.utc)
+    return (parse_time(state.expires) - now).total_seconds() < hours * 3600

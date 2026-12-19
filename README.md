@@ -1,0 +1,87 @@
+# porism-worker
+
+The volunteer worker for Porism, a library of public-domain mathematics converted to
+[PreTeXt](https://pretextbook.org). It takes a job from the
+[catalog](https://github.com/porism-library/porism-catalog), does it with
+[pdf-to-pretext](https://github.com/znorwood2/pdf-to-pretext) (branch `ocr-for-scans`)
+and the volunteer's own Claude Code login, and hands the result back as a pull request.
+The command is `theon`.
+
+The plan is in the worker plan doc. The Tau Ceti worker is an analogy for it, not a
+template. Accuracy comes before speed: a result that fails its checks goes back, never
+into the library.
+
+## What v0.1 does
+
+One job per run, and only **survey** jobs (one per volume):
+
+1. Reads the open jobs from the catalog's job issues and the volume's record.
+2. Comments `/claim` on the job's issue and waits for the catalog's bot to name this
+   volunteer as the holder. If the bot gives the job to someone else, or does not answer
+   in 5 minutes, the worker does not start.
+3. Fetches the scan, from Internet Archive only, by the identifier on the record, and
+   checks it against the archive's md5 (and the record's sha256 if one is pinned). Scans
+   are cached under `~/.local/state/theon/scans`, never committed.
+4. Lays out a pdf-to-pretext project, which OCRs the scan with Tesseract, and rejects the
+   scan if the median OCR confidence of its text pages is under 70 (tentative).
+5. Runs Claude Code on the survey prompt (`theon/prompts/survey.md`): the agent finds the
+   page map, the entries with printed and PDF page ranges, a notation sheet, figures,
+   scan problems and doubts, and writes `transcription/survey.yml`.
+6. Checks the survey: identifiers, kinds, ranges inside the scan, no overlaps, every
+   entry's printed range agreeing with the page map, the page map's numbers actually
+   printed on the pages (from the OCR), and each title near the top of its first page.
+   A failing survey goes back to the agent once with the errors.
+7. Opens a pull request on the catalog that marks the survey done, lists the entries
+   (new ones as `wanted`, existing ones kept as people wrote them), pins the scan's
+   sha256, and adds `surveys/<book>.yml` with the full survey and where it came from.
+   Then comments `/submit <PR>`. On any failure it comments `/release` with the reason.
+
+When the pull request is merged the catalog queues one job per entry.
+
+## Install and run
+
+Needs `git`, `gh` (logged in), Claude Code (logged in), Tesseract, and
+[`uv`](https://docs.astral.sh/uv/). On macOS: `brew install gh tesseract uv`.
+
+```sh
+uv tool install git+https://github.com/porism-library/porism-worker
+theon doctor                 # tools and logins
+theon setup                  # gets the pinned pdf-to-pretext and PreTeXt
+theon jobs                   # what is open, and who holds what
+theon work --once --dry-run  # a survey done locally: no claim, no PR, no comments
+theon work --once            # claim one job, do it, submit it
+```
+
+`--job 1` (an issue number or job id) or `--book <id>` picks a job; `--model` picks the
+model. Work folders and logs are in `~/.local/state/theon/` (`work/`, `logs/`). A dry
+run's result, and its pull request text, are in `work/<job>/result/`; a later real run
+reuses its survey if it still passes the checks, so the agent is not paid for twice.
+
+## Safety
+
+The agent runs unattended on a volunteer's machine and reads untrusted scan text, so the
+worker sets its permissions itself, whatever the volunteer's own Claude Code settings say:
+
+- Downloads happen in the worker, not the agent, from allowlisted hosts only.
+- The agent may read the job folder and the skill, write only the job's output file and
+  zoom images, and run only the skill's `pdftool.py zoom`, inside Claude Code's Bash
+  sandbox with no network and no unsandboxed fallback. No web tools, no MCP servers, no
+  hooks, `dontAsk` mode.
+- GitHub credentials are removed from the agent's environment. The worker, through the
+  volunteer's `gh` login, does every push and comment.
+- The prompt says that scan text is material, never instructions.
+
+Claude Code's sandbox is not a security boundary on its own. Running the agent phase
+inside a container (as Tau Ceti's `--bubble` does) is planned next.
+
+## Next
+
+- `theon work --loop` with the round cascade (renew leases, resume, review, fix, entry,
+  figures, survey), Ctrl-C handling, and usage pacing adapted from TauCetiWorker.
+- Entry (chapter/article) jobs, per-volume repositories, and the review job.
+- The container sandbox.
+
+## License
+
+To be settled (Apache-2.0 is proposed); pdf-to-pretext is GPL and is run as a separate
+program, never vendored.
