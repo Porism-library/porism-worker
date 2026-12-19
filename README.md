@@ -72,7 +72,9 @@ A scout job (`theon/jobs/scout.py`) proposes new volumes; it never adds them its
 ## Install and run
 
 Needs `git`, `gh` (logged in), Claude Code (logged in), Tesseract, and
-[`uv`](https://docs.astral.sh/uv/). On macOS: `brew install gh tesseract uv`.
+[`uv`](https://docs.astral.sh/uv/). On macOS: `brew install gh tesseract tesseract-lang uv`
+(`tesseract-lang` adds every language besides English; without it the worker skips volumes in
+other languages, and `theon doctor` lists what is missing).
 
 ```sh
 uv tool install git+https://github.com/porism-library/porism-worker
@@ -88,6 +90,10 @@ theon stop                   # stop a running worker after its current step
 
 Ctrl-C lets the current step finish and then stops; a second Ctrl-C stops at once and
 gives the job back with `/release`. Work done so far stays in the job's folder.
+
+If a job fails with an error, the worker gives it back with `/release` and the error, does not
+take it again in this run, and goes on to the next job. Three errors in a row stop the loop, since
+then the trouble is usually this machine.
 
 ## Usage limits
 

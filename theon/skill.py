@@ -38,7 +38,28 @@ def script(cfg: Config, name: str) -> str:
     return str(cfg.skill / "scripts" / name)
 
 
+class SkillError(RuntimeError):
+    """A skill script failed; the message ends with the last lines it printed."""
+
+
 def new_transcription(cfg: Config, pdf: Path, project: Path, model: str, lang: str) -> None:
-    env = dict(os.environ)
-    subprocess.run(["bash", script(cfg, "new-transcription.sh"), str(pdf), str(project), model, "--lang", lang],
-                   check=True, env=env)
+    """Lay out the project (OCR included).  Output goes to the console as it comes; on failure
+    the error carries its last lines and, if Tesseract is the trouble, what Tesseract says."""
+    from collections import deque
+    from theon import tesseract
+    tail: deque[str] = deque(maxlen=25)
+    proc = subprocess.Popen(["bash", script(cfg, "new-transcription.sh"), str(pdf), str(project), model,
+                             "--lang", lang], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                            env=dict(os.environ), errors="replace")
+    assert proc.stdout is not None
+    for line in proc.stdout:
+        print(line, end="", flush=True)
+        tail.append(line.rstrip())
+    if proc.wait() == 0:
+        return
+    said = tesseract.probe(lang) if any("tesseract" in l.lower() for l in tail) else ""
+    first = (f"Tesseract fails in `{lang}`: {said.splitlines()[-1] if said else ''}".rstrip(": ")
+             if said else f"new-transcription.sh exited with status {proc.returncode}")
+    detail = ("Tesseract says:\n" + said + "\n\n" if said else "") + "Last output:\n" + "\n".join(
+        l for l in tail if l.strip())
+    raise SkillError(first + "\n" + detail)

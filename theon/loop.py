@@ -21,6 +21,7 @@ from theon import __version__, catalog, gh
 from theon.config import Config
 
 SUPPORTED = ("survey", "scout")
+MAX_FAILURES_IN_A_ROW = 3          # then stop: something is wrong with this machine, not the jobs
 IDLE_SLEEP_S = (10 * 60, 20 * 60, 40 * 60, 60 * 60)
 
 
@@ -96,12 +97,25 @@ class LeaseKeeper:
 
 
 def pick(cfg: Config, jobs: list[catalog.Job], *, dry_run: bool, book: str | None = None,
-         only: tuple[str, ...] = SUPPORTED) -> catalog.Job | None:
+         only: tuple[str, ...] = SUPPORTED, skip: set[str] | None = None,
+         cannot: dict[str, str] | None = None) -> catalog.Job | None:
+    """The next job to do.  `skip`: job ids not to take again this session (they failed here).
+    `cannot`: filled with the jobs this machine can't do and why (e.g. a missing language)."""
     from theon.sources import fetch
     me = None if dry_run else gh.login()
     candidates = [j for j in jobs if j.kind in only and (j.kind == "scout" or (j.rights_basis and j.scan))]
     if book:
         candidates = [j for j in candidates if j.book_id == book]
+    if skip:
+        candidates = [j for j in candidates if j.job_id not in skip]
+    able = []
+    for j in candidates:
+        why = precheck(j)
+        if why is None:
+            able.append(j)
+        elif cannot is not None:
+            cannot[j.job_id] = why
+    candidates = able
     mine = [j for j in candidates if me and j.claim.status == "claimed" and j.claim.by == me]
     if mine:
         return mine[0]
@@ -113,17 +127,33 @@ def pick(cfg: Config, jobs: list[catalog.Job], *, dry_run: bool, book: str | Non
     return usable[0] if usable else None
 
 
-def do_job(cfg: Config, job: catalog.Job, *, model=None, dry_run=False, max_usd=None, pacer=None) -> bool:
-    """Claim, run, and submit or release one job.  True when it was submitted (or dry-run ok)."""
+def precheck(job: catalog.Job) -> str | None:
+    """Why this machine cannot do the job, checked before claiming it; None if it can."""
+    from theon import tesseract
+    if job.kind == "survey":
+        lang = tesseract.lang_for(job.language)
+        if not tesseract.has(lang):
+            return tesseract.missing_message(lang)
+    return None
+
+
+def do_job(cfg: Config, job: catalog.Job, *, model=None, dry_run=False, max_usd=None, pacer=None) -> str:
+    """Claim, run, and submit or release one job.  Returns "done" (submitted, or a dry run that
+    passed), "declined" (the job's own outcome said no, e.g. a poor scan; released with a note),
+    "skipped" (not claimed) or "error" (the worker failed; released)."""
     from theon.jobs import scout, survey
     runner = {"survey": survey.run, "scout": scout.run}[job.kind]
     log(f"job {job.job_id} (#{job.issue}): {job.title}")
+    why = precheck(job)
+    if why:
+        log(f"not taking it: {why}")
+        return "skipped"
     if not dry_run:
         try:
             catalog.claim(cfg.catalog, job)
         except catalog.ClaimLost as e:
             log(f"not ours: {e}")
-            return False
+            return "skipped"
         log(f"claimed #{job.issue}")
     try:
         if dry_run:
@@ -138,13 +168,20 @@ def do_job(cfg: Config, job: catalog.Job, *, model=None, dry_run=False, max_usd=
             log(f"released #{job.issue}")
         raise
     except Exception as e:
+        import traceback
+        detail = str(e).strip() or type(e).__name__
+        log(f"job failed: {detail}")
+        log("details: " + traceback.format_exc(limit=3).strip().splitlines()[-1])
         if not dry_run:
-            catalog.release(cfg.catalog, job, f"The worker failed: {str(e)[:400]}")
-            log(f"released #{job.issue} after an error")
-        raise
+            try:
+                catalog.release(cfg.catalog, job, f"The worker failed:\n\n```\n{detail[:1500]}\n```")
+                log(f"released #{job.issue} after an error")
+            except Exception as e2:  # noqa: BLE001
+                log(f"could not release #{job.issue}: {e2}")
+        return "error"
     log(out.message)
     if dry_run:
-        return out.ok
+        return "done" if out.ok else "declined"
     if out.ok and out.pr:
         if job.kind == "survey":
             facts = out.report.facts if out.report else {}
@@ -154,16 +191,19 @@ def do_job(cfg: Config, job: catalog.Job, *, model=None, dry_run=False, max_usd=
             note = f"Scouted by porism-worker {__version__}: {out.message.split(';')[0]}."
         catalog.submit(cfg.catalog, job, out.pr, note)
         log(f"submitted on #{job.issue}")
-        return True
+        return "done"
     catalog.release(cfg.catalog, job, out.message[:1500])
     log(f"released #{job.issue} with a note")
-    return False
+    return "declined"
 
 
 def run_loop(cfg: Config, *, pacer, model=None, max_usd=None, book=None, once=False, dry_run=False,
              job_id: str | None = None) -> int:
     stopper = Stopper(cfg)
     idle = 0
+    failed: set[str] = set()          # jobs that failed on this machine: not retried this session
+    told: set[str] = set()            # jobs we already said we can't do
+    failures = 0
     try:
         while not stopper.requested:
             jobs = catalog.list_jobs(cfg.catalog)
@@ -175,7 +215,12 @@ def run_loop(cfg: Config, *, pacer, model=None, max_usd=None, book=None, once=Fa
                     log(f"no open job {job_id}")
                     return 1
             else:
-                job = pick(cfg, jobs, dry_run=dry_run, book=book)
+                cannot: dict[str, str] = {}
+                job = pick(cfg, jobs, dry_run=dry_run, book=book, skip=failed, cannot=cannot)
+                for jid, why in cannot.items():
+                    if jid not in told:
+                        log(f"skipping {jid}: {why}")
+                        told.add(jid)
             if job is None:
                 if once:
                     log("no job this worker can take right now")
@@ -196,9 +241,19 @@ def run_loop(cfg: Config, *, pacer, model=None, max_usd=None, book=None, once=Fa
                 continue
             if verdict is not None:
                 log(f"usage: {verdict.reason}")
-            ok = do_job(cfg, job, model=model, dry_run=dry_run, max_usd=max_usd, pacer=pacer)
+            result = do_job(cfg, job, model=model, dry_run=dry_run, max_usd=max_usd, pacer=pacer)
             if once or job_id:
-                return 0 if ok else 1
+                return 0 if result == "done" else 1
+            if result != "done":
+                failed.add(job.job_id)
+            if result == "error":
+                failures += 1
+            else:
+                failures = 0
+            if failures >= MAX_FAILURES_IN_A_ROW:
+                log(f"{failures} jobs in a row failed with an error; stopping so you can look. "
+                    "Run `theon doctor`, then start again.")
+                return 1
         log("stopped")
         return 0
     except KeyboardInterrupt:

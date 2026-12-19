@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 
 from theon import __version__, catalog, gh
-from theon.config import Config
+from theon.config import TESSERACT_LANG, Config
 
 
 def _run(cmd: list[str]) -> tuple[bool, str]:
@@ -43,6 +43,15 @@ def doctor(cfg: Config, args) -> int:
     for prog, need in (("git", True), ("gh", True), ("claude", True), ("tesseract", True), ("xelatex", False)):
         good, detail = _run([prog, "--version"]) if shutil.which(prog) else (False, "not on PATH")
         line(good, prog, detail, need)
+    from theon import tesseract
+    if shutil.which("tesseract"):
+        langs = sorted(set(TESSERACT_LANG.values()))
+        have = [l for l in langs if tesseract.has(l)]
+        miss = [l for l in langs if not tesseract.has(l)]
+        line(not miss, "Tesseract languages", f"have {', '.join(have) or 'none'}" + (
+            f"; missing {', '.join(miss)}: jobs in those languages are skipped; "
+            + tesseract.install_hint(*miss) if miss else ""), required=False)
+        line("eng" in have, "Tesseract English", "" if "eng" in have else tesseract.missing_message("eng"))
     if platform.system() == "Linux":
         for prog in ("bwrap", "socat"):
             line(shutil.which(prog) is not None, prog, "needed by Claude Code's sandbox on Linux")

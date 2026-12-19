@@ -1,0 +1,84 @@
+import pytest
+
+from theon import catalog, loop, skill, tesseract
+from theon.catalog import Job, Scan
+from theon.config import Config
+
+
+def job(n, lang="en", kind="survey"):
+    return Job(job_id=f"book{n}/survey", kind=kind, issue=n, book_id=f"book{n}", title=f"Book {n}", language=lang,
+               rights_basis="us-public-domain-by-age",
+               scan=Scan(provider="internet-archive", provider_id=f"id{n}", fetch="auto", sha256=None))
+
+
+@pytest.fixture
+def only_english(monkeypatch):
+    monkeypatch.setattr(tesseract, "installed", lambda: frozenset({"eng", "osd"}))
+
+
+def test_precheck_names_the_missing_language(only_english):
+    assert loop.precheck(job(1)) is None
+    why = loop.precheck(job(2, "la"))
+    assert "`lat`" in why and "language data" in why
+
+
+def test_pick_skips_jobs_this_machine_cannot_do(only_english, tmp_path, monkeypatch):
+    monkeypatch.setenv("THEON_STATE", str(tmp_path))
+    cannot = {}
+    got = loop.pick(Config(), [job(4, "la"), job(5)], dry_run=True, cannot=cannot)
+    assert got.job_id == "book5/survey" and "book4/survey" in cannot
+    assert loop.pick(Config(), [job(4, "la"), job(5)], dry_run=True, skip={"book5/survey"}) is None
+
+
+def test_a_failing_job_is_released_and_the_loop_goes_on(only_english, tmp_path, monkeypatch):
+    monkeypatch.setenv("THEON_STATE", str(tmp_path))
+    jobs = [job(1), job(2), job(3)]
+    released, ran = [], []
+    monkeypatch.setattr(catalog, "list_jobs", lambda repo: [j for j in jobs if j.job_id not in done])
+    monkeypatch.setattr(catalog, "claim", lambda repo, j: None)
+    monkeypatch.setattr(catalog, "release", lambda repo, j, note: released.append((j.issue, note)))
+    monkeypatch.setattr(loop, "renew_held", lambda *a, **k: None)
+    monkeypatch.setattr(loop.gh, "login", lambda: "me")
+
+    class Keeper:
+        def __init__(self, *a): pass
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+    monkeypatch.setattr(loop, "LeaseKeeper", Keeper)
+    done = set()
+
+    def fake_run(cfg, j, **kw):
+        ran.append(j.issue)
+        done.add(j.job_id)
+        if j.issue == 1:
+            raise skill.SkillError("Tesseract fails in `lat`: Failed loading language 'lat'\nTesseract says: ...")
+        from theon.jobs.survey import Outcome
+        return Outcome(False, "scan rejected")
+    from theon.jobs import survey
+    monkeypatch.setattr(survey, "run", fake_run)
+    stops = iter([False, False, False, True])
+    monkeypatch.setattr(loop.Stopper, "requested", property(lambda self: next(stops)))
+    assert loop.run_loop(Config(), pacer=None) == 0
+    assert ran == [1, 2, 3]
+    assert released[0][0] == 1 and "Failed loading language 'lat'" in released[0][1]
+
+
+def test_three_errors_in_a_row_stop_the_loop(only_english, tmp_path, monkeypatch):
+    monkeypatch.setenv("THEON_STATE", str(tmp_path))
+    jobs = [job(n) for n in range(1, 6)]
+    monkeypatch.setattr(catalog, "list_jobs", lambda repo: jobs)
+    monkeypatch.setattr(loop, "do_job", lambda *a, **k: "error")
+    assert loop.run_loop(Config(), pacer=None, dry_run=True) == 1
+
+
+def test_skill_error_carries_tesseract_message(tmp_path, monkeypatch):
+    script = tmp_path / "skill/pdf-to-pretext/scripts"
+    script.mkdir(parents=True)
+    (script / "new-transcription.sh").write_text("echo 'reading it with Tesseract, language lat ...'; exit 1\n")
+    monkeypatch.setenv("THEON_SKILL", str(tmp_path))
+    monkeypatch.setattr(tesseract, "probe", lambda lang: "Failed loading language 'lat'\nCould not initialize tesseract.")
+    with pytest.raises(skill.SkillError) as e:
+        skill.new_transcription(Config(), tmp_path / "x.pdf", tmp_path / "p", "m", "lat")
+    msg = str(e.value)
+    assert msg.startswith("Tesseract fails in `lat`: Could not initialize tesseract.")
+    assert "Failed loading language 'lat'" in msg and "reading it with Tesseract" in msg
