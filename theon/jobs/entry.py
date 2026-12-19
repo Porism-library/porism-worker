@@ -114,14 +114,48 @@ def entry_text(xml_text: str) -> str:
     return " ".join(root.itertext())
 
 
-def coverage(tsv_text: str, pages: range, transcribed: str) -> dict:
+def _norm(word: str) -> str:
+    return re.sub(r"[^\w]|[\d_]", "", word.lower())
+
+
+def heading_at(words_on_page: list[str], title: str, *, with_label: bool = False) -> int | None:
+    """Where a title begins among a page's OCR words (in reading order), or None.
+
+    The title's words of four letters or more are looked for in a window a little longer
+    than the title; the heading is where at least 60% of them (and its first such word) are.
+    The last such place wins: a running head at the top of the page often repeats a title."""
+    want = [w for w in (_norm(t) for t in title.split()) if len(w) >= 4]
+    if not want:
+        return None
+    norm = [_norm(w) for w in words_on_page]
+    span = len(title.split()) + 4
+    need = max(1, -(-len(want) * 3 // 5))
+    found, cluster_end = None, -1
+    for i, w in enumerate(norm):
+        if w not in want or i < cluster_end:      # later words of a heading already found
+            continue
+        if sum(1 for t in set(want) if t in norm[i:i + span]) >= need:
+            # with_label: back up over a label just before the title ("APPENDIX II.", "CHAPTER III")
+            j = i
+            while with_label and j > 0 and i - j < 3 and not (len(norm[j - 1]) >= 4 and norm[j - 1] not in ("appendix", "chapter")):
+                j -= 1
+            found, cluster_end = j, i + span
+    return found
+
+
+def coverage(tsv_text: str, pages: range, transcribed: str, *, own_title: str | None = None,
+             next_title: str | None = None) -> dict:
     """How many of the scan's prose words on these pages appear in the transcription, page by
-    page.  A shared first or last page also holds a neighbour's words, so the total counts
-    the inner pages when there are any."""
+    page.
+
+    A first page shared with the previous entry (own_title given) is counted from this
+    entry's heading on; a last page shared with the next entry (next_title given) up to the
+    next entry's heading.  A shared page whose heading cannot be found is left out of the
+    total, unless no other page is left."""
     have: dict[str, int] = {}
     for w in words(transcribed):
         have[w] = have.get(w, 0) + 1
-    per_page: dict[int, list[str]] = {}
+    rows_by_page: dict[int, list[tuple[str, bool]]] = {}
     for row in csv.DictReader(io.StringIO(tsv_text), delimiter="\t"):
         try:
             p = int(row["page"])
@@ -129,23 +163,45 @@ def coverage(tsv_text: str, pages: range, transcribed: str) -> dict:
         except (KeyError, ValueError, TypeError):
             continue
         word = row.get("text") or ""
-        if p in pages and conf >= 80 and PROSE_WORD.fullmatch(word):
-            per_page.setdefault(p, []).append(word.lower().strip(".,;:"))
-    result = {}
+        if p in pages and word.strip():
+            rows_by_page.setdefault(p, []).append((word, conf >= 80 and bool(PROSE_WORD.fullmatch(word))))
+    result: dict[int, float] = {}
+    cuts: dict[int, str] = {}
+    unsure: set[int] = set()
     for p in pages:
-        ws = per_page.get(p, [])
+        rows = rows_by_page.get(p, [])
+        lo, hi = 0, len(rows)
+        if p == pages.start and own_title:
+            at = heading_at([w for w, _ in rows], own_title)
+            if at is None:
+                unsure.add(p)
+            else:
+                lo = at
+                cuts[p] = "from this entry's heading"
+        if p == pages.stop - 1 and next_title:
+            at = heading_at([w for w, _ in rows], next_title, with_label=True)
+            if at is None or at < lo:
+                unsure.add(p)
+            else:
+                hi = at
+                cuts[p] = (cuts[p] + " to the next entry's heading") if p in cuts else "up to the next entry's heading"
+        ws = [w.lower().strip(".,;:") for w, prose in rows[lo:hi] if prose]
         if len(ws) < 20:
             continue
         found = sum(1 for w in ws if have.get(w))
         result[p] = round(found / len(ws), 3)
-    inner = [p for p in pages if p not in (pages.start, pages.stop - 1)] if len(pages) > 2 else list(pages)
-    counted = [result[p] for p in inner if p in result] or list(result.values())
+    # Edge pages count when they were cut at a heading, or when the entry has no inner pages;
+    # an uncut edge page may hold a neighbour's or the front or back matter's words.
+    edges = (pages.start, pages.stop - 1)
+    counted = [c for p, c in result.items()
+               if p not in unsure and (p not in edges or p in cuts or len(pages) <= 2)] or list(result.values())
     total = round(sum(counted) / len(counted), 3) if counted else None
-    return {"by_page": result, "overall": total}
+    return {"by_page": result, "overall": total, "cut": cuts, "heading_not_found": sorted(unsure)}
 
 
 def check_entry(entry_id: str, element: str, entry_xml: str, base_main: str, new_main: str,
-                tsv_text: str | None, pages: range) -> EntryReport:
+                tsv_text: str | None, pages: range, *, own_title: str | None = None,
+                next_title: str | None = None) -> EntryReport:
     rep = EntryReport()
     try:
         root = ET.fromstring(entry_xml.encode())
@@ -174,13 +230,13 @@ def check_entry(entry_id: str, element: str, entry_xml: str, base_main: str, new
     if rep.facts["page_comments"] < max(1, len(pages) - 1):
         rep.warnings.append(f"only {rep.facts['page_comments']} page comments for {len(pages)} PDF pages")
     if tsv_text:
-        cov = coverage(tsv_text, pages, entry_text(entry_xml))
+        cov = coverage(tsv_text, pages, entry_text(entry_xml), own_title=own_title, next_title=next_title)
         rep.facts["coverage"] = cov
         if cov["overall"] is not None and cov["overall"] < MIN_COVERAGE:
             rep.errors.append(f"only {cov['overall']:.0%} of the scan's prose words on these pages are in the "
                               f"transcription (want {MIN_COVERAGE:.0%}); low pages: "
                               + ", ".join(f"PDF {p} {c:.0%}" for p, c in cov["by_page"].items() if c < MIN_COVERAGE))
-        low = [p for p, c in cov["by_page"].items() if c < 0.8 and p not in (pages.start, pages.stop - 1)]
+        low = [p for p, c in cov["by_page"].items() if c < 0.8 and p not in cov["heading_not_found"]]
         if low:
             rep.warnings.append("pages where under 80% of the scan's prose words were found: "
                                 + ", ".join(f"PDF {p}" for p in low))
@@ -305,10 +361,18 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     tsv = work / "transcription" / "original-ocr.tsv"
     tsv_text = tsv.read_text(errors="replace") if tsv.exists() else None
     pages = range(first, last + 1)
+    # A page shared with a neighbour is scored only for this entry's part of it.
+    before = entries[idx - 1] if idx > 0 else None
+    after = entries[idx + 1] if idx + 1 < len(entries) else None
+    shares_first = bool(before and before.get("pdf_pages") and pdf_range(before["pdf_pages"])[1] == first)
+    shares_last = bool(after and after.get("pdf_pages") and pdf_range(after["pdf_pages"])[0] == last)
+    own_title = str(se.get("title")) if shares_first else None
+    next_title = str(after.get("title")) if shares_last and after else None
 
     def check() -> EntryReport:
         rep = check_entry(eid, element, entry_path.read_text(), base_main,
-                          (work / "source" / "main.ptx").read_text(), tsv_text, pages)
+                          (work / "source" / "main.ptx").read_text(), tsv_text, pages,
+                          own_title=own_title, next_title=next_title)
         if rep.ok:
             ok, out = run_validation(cfg, work)
             rep.facts["validation"] = "clean" if ok else "failed"
