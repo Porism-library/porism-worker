@@ -175,7 +175,15 @@ def do_job(cfg: Config, job: catalog.Job, *, model=None, dry_run=False, max_usd=
         import traceback
         detail = str(e).strip() or type(e).__name__
         log(f"job failed: {detail}")
-        log("details: " + traceback.format_exc(limit=3).strip().splitlines()[-1])
+        tb = traceback.format_exc()
+        log("details: " + tb.strip().splitlines()[-1])
+        try:
+            cfg.logs.mkdir(parents=True, exist_ok=True)
+            tb_file = cfg.logs / f"{time.strftime('%Y-%m-%dT%H%M%S')}-{job.slug}-traceback.txt"
+            tb_file.write_text(tb)
+            log(f"traceback: {tb_file}")
+        except OSError:
+            pass
         if not dry_run:
             try:
                 catalog.release(cfg.catalog, job, f"The worker failed:\n\n```\n{detail[:1500]}\n```")
