@@ -58,8 +58,9 @@ def prepare(cfg: Config, job: Job, pdf: Path, model_label: str, project: Path | 
     return project
 
 
-def page_texts(project: Path) -> list[str]:
-    return (project / "transcription" / "original.txt").read_text(errors="replace").split("\f")
+def page_texts(project: Path, name: str = "original.txt") -> list[str] | None:
+    p = project / "transcription" / name
+    return p.read_text(errors="replace").split("\f") if p.exists() else None
 
 
 def pdf_page_count(project: Path) -> int:
@@ -87,6 +88,7 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     project = prepare(cfg, job, pdf, model or "claude-code-default")
     n = pdf_page_count(project)
     texts = page_texts(project)
+    library = page_texts(project, "library.txt")
     log(f"project: {project} ({n} pages)")
 
     tsv = project / "transcription" / "original-ocr.tsv"
@@ -102,7 +104,7 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     t = project / "transcription"
     (t / "catalog-record.yml").write_text(dumps(job.record))
     py = skill.python(cfg)
-    scan = tools.install_scan(project, py, cfg.skill, pdf="transcription/original.pdf",
+    scan_cmd = tools.install_scan(project, py, cfg.skill, pdf="transcription/original.pdf",
                               text="transcription/original.txt", zoom_dir="transcription/zoom")
     (t / "job.yml").write_text(dumps({"job_id": job.job_id, "book_id": job.book_id, "title": job.title,
                                       "language": job.language, "pdf_pages": n,
@@ -122,7 +124,7 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         # A survey from an earlier run (a dry run, or one stopped before submitting): use it
         # if it still passes the checks, rather than spending the agent's time again.
         survey = yaml().load(out.read_text())
-        report = check_survey(survey, n, texts, existing_ids)
+        report = check_survey(survey, n, texts, existing_ids, library_texts=library)
         if report.ok:
             log("using the survey from an earlier run, which passes the checks")
             attempts = ()
@@ -137,7 +139,7 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         log(f"agent: attempt {attempt}, log {logfile}")
         res = agent.run(instructions, project, logfile,
                         readable=[cfg.skill], writable=["transcription/survey.yml", "transcription/zoom/**"],
-                        commands=[scan], model=model, max_usd=max_usd)
+                        commands=[scan_cmd], model=model, max_usd=max_usd)
         if pacer is not None:
             from theon.pacer import readings_from_event
             pacer.record([r for e in res.rate_limit_events or [] for r in readings_from_event(e, e["observed_at"])])
@@ -150,7 +152,7 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
                 break
             continue
         survey = yaml().load(out.read_text())
-        report = check_survey(survey, n, texts, existing_ids)
+        report = check_survey(survey, n, texts, existing_ids, library_texts=library)
         if report.ok:
             break
     assert report is not None

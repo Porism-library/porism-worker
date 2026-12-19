@@ -333,7 +333,7 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     jobdir = work / "transcription" / "entries" / eid
     py = skill.python(cfg)
     validate = f"bash {cfg.skill}/scripts/validate.sh"
-    scan = tools.install_scan(work, py, cfg.skill, pdf="transcription/original.pdf",
+    scan_cmd = tools.install_scan(work, py, cfg.skill, pdf="transcription/original.pdf",
                               text="transcription/original.txt",
                               zoom_dir=f"transcription/entries/{eid}/zoom",
                               assets=f"assets/{eid}", validate=f"{validate} .")
@@ -401,7 +401,7 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         res = agent.run(instructions, work, logfile, readable=[cfg.skill],
                         writable=[f"source/entries/{eid}.ptx", "source/main.ptx", f"assets/{eid}-*",
                                   f"transcription/entries/{eid}/**"],
-                        commands=[scan, validate],
+                        commands=[scan_cmd, validate],
                         model=model, max_usd=max_usd)
         if pacer is not None:
             from theon.pacer import readings_from_event
