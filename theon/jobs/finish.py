@@ -55,6 +55,27 @@ def pilot_state(prs: list[dict]) -> str:
     return "pilot"
 
 
+def merge_main(clone: Path, base: str) -> bool:
+    """Merge main into the checked-out entry branch.  Entries merged meanwhile have added
+    their own macros to source/main.ptx, so that file conflicts whenever two entries both
+    added macros: take main's main.ptx and add this branch's macros to it again."""
+    from theon import submit
+    from theon.jobs.entry import add_macros, macro_lines
+    ours = submit._git(clone, "show", "HEAD:source/main.ptx", check=False).stdout
+    if submit._git(clone, *submit._identity(clone), "merge", "-q", "--no-edit", f"origin/{base}",
+                   check=False).returncode == 0:
+        return True
+    conflicted = submit._git(clone, "diff", "--name-only", "--diff-filter=U", check=False).stdout.split()
+    if conflicted != ["source/main.ptx"] or not ours:
+        submit._git(clone, "merge", "--abort", check=False)
+        return False
+    theirs = submit._git(clone, "show", f"origin/{base}:source/main.ptx").stdout
+    (clone / "source" / "main.ptx").write_text(add_macros(theirs, macro_lines(ours)))
+    submit._git(clone, "add", "source/main.ptx")
+    submit._git(clone, *submit._identity(clone), "commit", "-q", "--no-edit")
+    return True
+
+
 def questions_md(decisions: list[dict], links) -> str:
     rows = []
     for d in decisions:
@@ -121,9 +142,7 @@ def run(cfg: Config, book_id: str, eid: str, pr: int, *, reviewers=("claude", "c
     submit._git(clone, "reset", "-q", "--hard")
     submit._git(clone, "fetch", "-q", "origin", f"pull/{pr}/head")
     submit._git(clone, "checkout", "-q", "-B", head["ref"], "FETCH_HEAD")
-    if submit._git(clone, *submit._identity(clone), "merge", "-q", "--no-edit", f"origin/{base}",
-                   check=False).returncode != 0:
-        submit._git(clone, "merge", "--abort", check=False)
+    if not merge_main(clone, base):
         log(f"main does not merge cleanly into {head['ref']}: finishing the branch as it is")
     sha = submit._git(clone, "rev-parse", "HEAD").stdout.strip()
 
