@@ -27,3 +27,31 @@ def test_comment_lists_fixes_and_questions():
                      {"verdict": "question", "pdf_page": 4, "where": "(2)", "note": "faded slash"}],
                     True, links, "Good.")
     assert "1 fixed, 1 rejected" in md and "faded slash" in md and "validates" in md
+
+
+def test_merge_main_resolves_macro_conflict(tmp_path, monkeypatch):
+    import subprocess
+    from theon import gh
+    from theon.jobs.finish import merge_main
+    monkeypatch.setattr(gh, "git_credential_args", lambda: [])
+    d = tmp_path / "r"
+    def git(*a):
+        return subprocess.run(["git", "-C", str(d), "-c", "user.name=t", "-c", "user.email=t@t", *a],
+                              capture_output=True, text=True, check=True).stdout
+    d.mkdir(); git("init", "-q", "-b", "main")
+    (d / "source").mkdir()
+    main = '<pretext>\\n  <docinfo>\\n    <macros>\\n      \\\\newcommand{\\\\A}{a}\\n    </macros>\\n  </docinfo>\\n</pretext>\\n'
+    (d / "source" / "main.ptx").write_text(main.encode().decode("unicode_escape"))
+    git("add", "."); git("commit", "-qm", "base")
+    git("checkout", "-qb", "entry/x")
+    txt = (d / "source" / "main.ptx").read_text().replace("{a}\n", "{a}\n      \\newcommand{\\X}{x}\n")
+    (d / "source" / "main.ptx").write_text(txt); git("commit", "-qam", "x")
+    git("checkout", "-q", "main")
+    txt = (d / "source" / "main.ptx").read_text().replace("{a}\n", "{a}\n      \\newcommand{\\Y}{y}\n")
+    (d / "source" / "main.ptx").write_text(txt); git("commit", "-qam", "y")
+    git("update-ref", "refs/remotes/origin/main", "main")
+    git("checkout", "-q", "entry/x")
+    monkeypatch.setattr("theon.submit._identity", lambda d: ["-c", "user.name=t", "-c", "user.email=t@t"])
+    assert merge_main(d, "main")
+    out = (d / "source" / "main.ptx").read_text()
+    assert "\\X" in out and "\\Y" in out and "<<<<" not in out
