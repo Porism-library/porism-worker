@@ -30,6 +30,17 @@ job is adversarial: find every place where it does not match the scan.
    section. Report it (kind `other`, severity `minor`) if the choice would give pages
    that are plainly too long or too short to read for this book.
 
+7. The glyph census (`conventions`): every entry of the book will follow these rules, and
+   a reviewer who follows a rule cannot see that the rule itself is wrong, so read them
+   independently. For each rule, **before reading its `rule` text**, zoom into each of
+   its `crops` (the box is given as `./scan zoom` takes it) and into one other place of
+   your own choosing on another page where the same glyphs occur, and decide from the
+   shapes and the mathematics around them which glyph each one is. Then compare with the
+   rule and with what each crop `shows`. Report (kind `glyph`, severity `meaning`) a rule
+   that reads a glyph the other way round, a crop whose `shows` is not what the box
+   prints, a rule marked settled that you cannot confirm at this resolution, and a
+   look-alike pair this book prints that the census leaves out.
+
 ## What to write
 
 Write exactly one file, `transcription/review/findings.yml`:
@@ -39,7 +50,7 @@ checked: "<what you checked, briefly>"
 findings:
   - pdf_page: 23
     where: "contents[4] ch3, pdf_pages"
-    kind: contents    # contents | page-range | page-map | title | figure | notation | other
+    kind: contents    # contents | page-range | page-map | title | figure | notation | glyph | other
     severity: meaning # meaning (would cut a job wrongly or mislabel it) | minor
     survey_has: "..."
     scan_shows: "..."

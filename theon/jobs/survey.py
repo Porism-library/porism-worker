@@ -204,15 +204,25 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         "checks": {"facts": report.facts, "warnings": report.warnings},
     }
     full = {**provenance, **{k: v for k, v in survey.items() if k not in ("book_id",)}}
-    files = {f"books/{job.book_id}.yml": dumps(record), f"surveys/{job.book_id}.yml": dumps(full)}
+    files: dict[str, str | bytes] = {f"books/{job.book_id}.yml": dumps(record),
+                                     f"surveys/{job.book_id}.yml": dumps(full)}
+    # The glyph sheet: each census rule beside the places in the scan it was read from, for
+    # the person who lists the book.
+    sheet = t / "glyphs.png"
+    sheet.unlink(missing_ok=True)
+    drawn = tools.glyph_sheet(py, t / "original.pdf", f"{job.title}: glyph sheet",
+                              json.loads(json.dumps(survey.get("conventions") or [], default=list)), sheet)
+    if drawn:
+        files[glyph_sheet_path(job.book_id)] = sheet.read_bytes()
+        log(f"glyph sheet: {drawn} place(s) from the scan")
     (cfg.work / job.slug / "result").mkdir(exist_ok=True)
-    for rel, text in files.items():
+    for rel, content in files.items():
         p = cfg.work / job.slug / "result" / rel
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(text)
+        p.write_bytes(content) if isinstance(content, bytes) else p.write_text(content)
 
     links = ScanLinks.for_scan(job.scan.provider, job.scan.provider_id, survey.get("pdf_pages") or n)
-    summary = summary_md(job, survey, report, notes, provenance, links)
+    summary = summary_md(job, survey, report, notes, provenance, links, glyph_sheet=bool(drawn))
     if dry_run:
         (cfg.work / job.slug / "result" / "PR.md").write_text(summary)
         return Outcome(True, f"dry run: result in {cfg.work / job.slug / 'result'}", report=report, files=files)
@@ -235,8 +245,12 @@ def catalog_repo(cfg: Config) -> str:
     return cfg.catalog
 
 
+def glyph_sheet_path(book_id: str) -> str:
+    return f"surveys/{book_id}-glyphs.png"
+
+
 def summary_md(job: Job, survey: dict, report: Report, notes: list[str], prov: dict,
-               links: ScanLinks | None = None) -> str:
+               links: ScanLinks | None = None, glyph_sheet: bool = False) -> str:
     links = links or ScanLinks(prov["scan"]["provider"], prov["scan"]["provider_id"], None)
     rows = "\n".join(f"| `{e['id']}` | {e.get('number', '')} | {e['title']} | {e.get('pages', '')} | "
                      f"{links.md_range(e['pdf_pages'])} |" for e in survey["contents"])
@@ -251,6 +265,9 @@ def summary_md(job: Job, survey: dict, report: Report, notes: list[str], prov: d
     census = [conv_line(c) for c in survey.get("conventions") or [] if isinstance(c, dict)]
     problems = [f"PDF page {u.get('pdf_page')}: {u.get('problem')}" for u in survey.get("scan_problems") or []]
     m = prov["made_with"]
+    sheet_line = (f"\nGlyph sheet: `{glyph_sheet_path(job.book_id)}` (under Files changed) shows each rule beside "
+                  "the places in the scan it was read from. It is the picture to look at before the book "
+                  "is listed.\n") if glyph_sheet else ""
     return f"""Survey of *{job.title}* for job #{job.issue} (`{job.job_id}`).
 
 {scan_line}
@@ -275,7 +292,7 @@ Web pages: {chunking_line(survey.get('html_chunking'))}
 
 Glyph census (becomes the book's `transcription/conventions.md`; check each rule on the pages given):
 {bullets(census)}
-
+{sheet_line}
 Where the agent was unsure:
 {bullets(unsure)}
 

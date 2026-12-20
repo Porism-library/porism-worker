@@ -94,6 +94,10 @@ An entry job (`theon/jobs/entry.py`) transcribes one entry into the volume's own
    the book's conventions do not name. A macro defined twice with different bodies is an error.
    When the pull request is finished, the same findings go to the fixing agent beside the
    reviewers' (`findings-checks.yml`), so no reviewer is paid to find them.
+   After the fixing agent, its edits are held against its decisions (`theon/fixcheck.py`): a
+   change on a page where no decision says `fixed`, or a `fixed` decision where nothing
+   changed, is listed on the pull request, and the pull request is left for a person instead
+   of being merged.
 5. Opens a pull request on the book repository with links to every page of the entry in the
    archive's viewer, and comments `/submit` on the catalog's job issue.
 
@@ -211,3 +215,48 @@ inside a container (as Tau Ceti's `--bubble` does) is planned next.
 
 To be settled (Apache-2.0 is proposed); pdf-to-pretext is GPL and is run as a separate
 program, never vendored.
+
+## The glyph sheet
+
+Every entry of a book follows the survey's glyph census (which printed shape is a and which α,
+which is ≺ and which <). A wrong rule is applied faithfully all through the book, and a
+reviewer who follows the rule cannot see it. Two things guard against that:
+
+- The census records, for each rule, the places in the scan it was read from (`crops`), and
+  the worker cuts them into one picture, `surveys/<book>-glyphs.png`, in the survey's pull
+  request: each rule, the scan beside it, the reading under each place, and unsettled rules in
+  red. It is the picture a person looks at before the book is listed. `theon glyphs SCAN.pdf
+  SURVEY.yml OUT.png` draws it again from any survey, without an agent.
+- The survey's reviewer (a fresh session of whichever agent the volunteer has) reads each
+  rule's glyphs from the scan before reading the rule, and reports a rule it would have read
+  the other way round (finding kind `glyph`).
+
+## Measuring a change: `theon score` and `theon cost`
+
+Neither runs an agent or spends a token.
+
+`theon score DIR` compares the mathematics of a book checkout with a LaTeX edition of the same
+book made independently (the key), entry by entry. Every formula of both is cut into tokens,
+spellings that print the same thing are brought to one form, and the two streams are aligned.
+What is left is a list of places where the editions print different symbols (`a` against
+`\alpha`, `>` against `\succ`), each with its printed page. Each is an error in the
+transcription, a correction or slip of the key, or a spelling the map does not know.
+
+A scoring set is a folder `theon/evalsets/<book id>/`:
+
+- `key.txt`: where the key is, `gutenberg:38079` or a `.tex` file beside it.
+- `key-map.txt`, `book-map.txt`: lines `\cgt = \succ`, the key's (or the book's) own macros
+  and what they print.
+- `accepted.txt`: differences already settled on the page image, which are not reported again.
+
+Hardy's *Orders of Infinity* has one (Project Gutenberg 38079). On each entry's first
+transcription the score lists 39 differences, among them every symbol error the reviews later
+found; on the listed text it lists 12, of which 3 were checked on the scan and are the key's.
+Before changing a prompt, a model or the agent's tools, transcribe an entry both ways and
+compare the two scores and the two costs. The key is a comparison only, never a source: it
+corrects and modernises, which the fidelity rule forbids.
+
+`theon cost [--match TEXT]` reads the worker's `.jsonl` logs and prints, for each agent run, its
+turns, cost, tokens read from cache (the context carried from turn to turn), peak context, and
+how many zooms, contact sheets and page images it opened.
+
