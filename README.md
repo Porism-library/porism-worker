@@ -223,7 +223,11 @@ context read again on every turn. Most turns were zooms: one turn to cut the ima
 open it, about three zooms a page. With `THEON_CLOSEUPS=1` an entry job renders every page of
 the entry at double size before the agent starts (`transcription/entries/<id>/closeups/`,
 two images a page), and the prompt has the agent read those, several in one message, and
-zoom only where a close-up still leaves doubt. It is off by default until one entry with a
+zoom only where a close-up still leaves doubt. A first trial on Hardy's chapter V (Opus) cut the cost by a third ($3.23 against $4.84) but
+read α as a in twelve places, so close-ups alone are not safe. When the survey's census
+recorded crops, the job now also draws the book's glyph reference
+(`transcription/entries/<id>/glyphs.png`) and the prompt requires a zoom on every page that
+prints one of its glyphs. It stays off by default until one entry with a
 key has been run both ways: `theon score` for the symbols, `theon cost` for the turns.
 
 ## The glyph sheet
