@@ -88,6 +88,12 @@ An entry job (`theon/jobs/entry.py`) transcribes one entry into the volume's own
    `xml:id` prefixed with the entry's id, `main.ptx` changed only by added macros, at least 85% of
    the scan's prose words found in the transcription (tentative), and validation of the whole
    book clean (offline, so `jing` is needed: `brew install jing-trang`). One retry with the errors.
+   Checks that cost no tokens (`theon/freechecks.py`) add warnings: a word that looks like OCR
+   damage, judged by the book's own vocabulary ("cquation", "tbat", "iu"); inner pages where the
+   scan sets formulas on their own lines and the transcription has no display; relation signs
+   the book's conventions do not name. A macro defined twice with different bodies is an error.
+   When the pull request is finished, the same findings go to the fixing agent beside the
+   reviewers' (`findings-checks.yml`), so no reviewer is paid to find them.
 5. Opens a pull request on the book repository with links to every page of the entry in the
    archive's viewer, and comments `/submit` on the catalog's job issue.
 

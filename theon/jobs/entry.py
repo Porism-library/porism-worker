@@ -201,7 +201,9 @@ def coverage(tsv_text: str, pages: range, transcribed: str, *, own_title: str | 
 
 def check_entry(entry_id: str, element: str, entry_xml: str, base_main: str, new_main: str,
                 tsv_text: str | None, pages: range, *, own_title: str | None = None,
-                next_title: str | None = None) -> EntryReport:
+                next_title: str | None = None, book_text: str | None = None,
+                conventions_md: str | None = None) -> EntryReport:
+    from theon import freechecks
     rep = EntryReport()
     try:
         root = ET.fromstring(entry_xml.encode())
@@ -223,12 +225,25 @@ def check_entry(entry_id: str, element: str, entry_xml: str, base_main: str, new
     removed = [l for l in macro_lines(base_main) if l not in macro_lines(new_main)]
     if removed:
         rep.errors.append(f"macros already in source/main.ptx were changed or removed: {removed[:3]}")
+    clashes = freechecks.macro_clashes(macro_lines(new_main))
+    if clashes:
+        rep.errors.append("these macros are defined twice in source/main.ptx with different bodies: "
+                          + ", ".join("\\" + c for c in clashes)
+                          + "; use the definition that is already there, or a new name")
     rep.facts["macros_added"] = list(dict.fromkeys(l for l in macro_lines(new_main) if l not in macro_lines(base_main)))
     rep.facts["page_comments"] = len(re.findall(r"<!--\s*page\s", entry_xml))
     rep.facts["unreadable"] = len(re.findall(r"UNREADABLE", entry_xml))
     rep.facts["xref_todo"] = len(re.findall(r"<!--\s*XREF:", entry_xml))
     if rep.facts["page_comments"] < max(1, len(pages) - 1):
         rep.warnings.append(f"only {rep.facts['page_comments']} page comments for {len(pages)} PDF pages")
+    # Checks that cost nothing (theon.freechecks): warnings here, and findings for the fixing
+    # agent when the entry's pull request is finished.
+    free = freechecks.all_findings(entry_xml, book_text=book_text, tsv_text=tsv_text, pages=pages,
+                                   conventions_md=conventions_md)
+    rep.facts["free_checks"] = len(free)
+    for f in free:
+        where = f"PDF {f['pdf_page']}, " if f.get("pdf_page") else ""
+        rep.warnings.append(f"{where}{f['where']}: {f['transcribed']} ({f['scan_shows']})")
     if tsv_text:
         cov = coverage(tsv_text, pages, entry_text(entry_xml), own_title=own_title, next_title=next_title)
         rep.facts["coverage"] = cov
@@ -241,6 +256,10 @@ def check_entry(entry_id: str, element: str, entry_xml: str, base_main: str, new
             rep.warnings.append("pages where under 80% of the scan's prose words were found: "
                                 + ", ".join(f"PDF {p}" for p in low))
     return rep
+
+
+def _read(path: Path) -> str | None:
+    return path.read_text(errors="replace") if path.exists() else None
 
 
 def run_validation(cfg: Config, project: Path) -> tuple[bool, str]:
@@ -397,7 +416,9 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     def check() -> EntryReport:
         rep = check_entry(eid, element, entry_path.read_text(), base_main,
                           (work / "source" / "main.ptx").read_text(), tsv_text, pages,
-                          own_title=own_title, next_title=next_title)
+                          own_title=own_title, next_title=next_title,
+                          book_text=_read(work / "transcription" / "original.txt"),
+                          conventions_md=_read(work / "transcription" / "conventions.md"))
         if rep.ok:
             ok, out = run_validation(cfg, work)
             rep.facts["validation"] = "clean" if ok else "failed"
