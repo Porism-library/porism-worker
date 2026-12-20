@@ -23,6 +23,7 @@ SCOUT_MARKER = re.compile(r"<!-- porism-scout: ([^>]*?) -->")
 PRIORITY_MARKER = re.compile(r"<!-- porism-priority: (-?\d+) -->")
 PR_MARKER = re.compile(r"<!-- porism-pr: (https://github\.com/[\w.-]+/[\w.-]+/pull/\d+) -->")
 TRANSCRIBER_MARKER = re.compile(r"<!-- porism-transcriber: ([\w-]+) -->")
+REPORTS_MARKER = re.compile(r"<!-- porism-reports: ([\d ]+) -->")
 # The order a round takes work in (the worker plan's cascade; later kinds come later).
 KIND_ORDER = ["review", "fix", "entry", "figures", "survey", "scout"]
 
@@ -53,6 +54,7 @@ class Job:
     priority: int = 0      # the catalog's priority (curated > still cited > votes); higher first
     pr: str | None = None              # review jobs: the entry's pull request
     transcribed_by: str | None = None  # review jobs: who handed that pull request in
+    reports: list[int] = field(default_factory=list)   # readers' report jobs: issues in the book repository
 
     @property
     def slug(self) -> str:
@@ -117,7 +119,11 @@ def list_jobs(repo: str, with_claims: bool = True) -> list[Job]:
                   title=str(rec.get("title")), language=str(rec.get("language", "en")),
                   rights_basis=(rec.get("rights") or {}).get("basis"),
                   scan=choose_scan(rec, sources), record=rec,
-                  entry_id=job_id.split("/")[1] if kind in ("entry", "review") else None, priority=priority)
+                  entry_id=job_id.split("/")[1] if kind in ("entry", "review") or job_id.count("/") >= 2 else None,
+                  priority=priority)
+        rm = REPORTS_MARKER.search(issue.get("body") or "")
+        if rm:
+            job.reports = [int(n) for n in rm.group(1).split()]
         if kind == "review":
             body = issue.get("body") or ""
             prm, tm = PR_MARKER.search(body), TRANSCRIBER_MARKER.search(body)

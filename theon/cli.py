@@ -46,7 +46,7 @@ def doctor(cfg: Config, args) -> int:
     from theon import codex
     codex_path = codex.find() if cfg.agent == "codex" else None
     for prog, need in (("git", True), ("gh", True), (cfg.agent, True), ("tesseract", True), ("jing", False),
-                       ("xelatex", False)):
+                       ("node", False), ("xelatex", False)):
         if prog == "codex":     # may be the copy inside the Codex or ChatGPT app
             good, detail = _run([codex_path, "--version"]) if codex_path else (
                 False, "not found: `npm i -g @openai/codex`, or set THEON_CODEX to the app's copy")
@@ -55,6 +55,9 @@ def doctor(cfg: Config, args) -> int:
         elif prog == "jing":      # prints no version; only needed for entry jobs (offline validation)
             good = shutil.which(prog) is not None
             detail = "for entry jobs" if good else "entry jobs need it: `brew install jing-trang` on macOS"
+        elif prog == "node":      # PreFigure sets its labels with MathJax under Node.js
+            good = shutil.which("node") is not None and shutil.which("npm") is not None
+            detail = "for figures jobs (PreFigure labels)" if good else "figures jobs need it: `brew install node` on macOS"
         else:
             good, detail = _run([prog, "--version"]) if shutil.which(prog) else (False, "not on PATH")
         line(good, prog, detail, need)
@@ -181,6 +184,24 @@ def finish_survey_cmd(cfg: Config, args) -> int:
     res = finish.run_survey(cfg, job, args.pr, merge=not args.no_merge, model=args.model, max_usd=args.max_usd)
     print(json.dumps(res, indent=2))
     return 0 if res.get("ok") else 1
+
+
+def figures_cmd(cfg: Config, args) -> int:
+    """A figures job run by hand, with no claim: the book's crops (or one entry's figures,
+    with --entry), drawn, reviewed and put into a pull request (none with --dry-run)."""
+    from theon.catalog import Job, choose_scan, load_yaml, read_file
+    from theon.jobs import figures
+    cfg.ensure()
+    rec = load_yaml(read_file(cfg.catalog, f"books/{args.book}.yml"))
+    sources = load_yaml(read_file(cfg.catalog, "sources.yml")) or {}
+    job = Job(job_id=f"{args.book}/{args.entry + '/figures-0' if args.entry else 'figures'}", kind="figures",
+              issue=0, book_id=args.book, title=str(rec.get("title")), language=str(rec.get("language", "en")),
+              rights_basis=(rec.get("rights") or {}).get("basis"), scan=choose_scan(rec, sources), record=rec,
+              entry_id=args.entry, reports=[int(n) for n in (args.reports or "").split(",") if n])
+    out = figures.run(cfg, job, model=args.model, dry_run=args.dry_run, max_usd=args.max_usd,
+                      only=[s for s in (args.only or "").split(",") if s] or None)
+    print(out.message)
+    return 0 if out.ok else 1
 
 
 def score_cmd(cfg: Config, args) -> int:
@@ -349,6 +370,17 @@ def main(argv: list[str] | None = None) -> None:
     rs.add_argument("--max-usd", type=float)
     rs.add_argument("--agent", choices=("claude", "codex"))
     rs.set_defaults(fn=review_survey)
+    fg = sub.add_parser("figures", help="redraw a book's figures in PreFigure, review them, open a pull request (no claim)")
+    fg.add_argument("book", help="the book's catalog id")
+    fg.add_argument("--entry", help="only this entry's figures, the redrawn ones included (as for a readers' report)")
+    fg.add_argument("--reports", help="with --entry: comma-separated report issue numbers in the book repository")
+    fg.add_argument("--only", help="comma-separated crop names, e.g. ch1-figure-1")
+    fg.add_argument("--dry-run", action="store_true", help="no pull request; the work stays in the job's folder")
+    fg.add_argument("--model")
+    fg.add_argument("--max-usd", type=float, help="per agent run")
+    fg.add_argument("--agent", choices=("claude", "codex"))
+    fg.set_defaults(fn=figures_cmd)
+
     sc = sub.add_parser("score", help="score a book checkout's mathematics against a LaTeX key (no agent, no tokens)")
     sc.add_argument("dir", help="a checkout of the book repository")
     sc.add_argument("--book", help="the book's catalog id (default: from porism.yml)")
