@@ -37,7 +37,9 @@ transcription, and decide:
   certain). Leave the transcription at the most likely reading and say what a person must
   decide. Never guess silently; never invent a rule.
 
-The same finding from both reviewers is one decision. Misprints that are really on the
+Mind PreTeXt's placement rules when you fix: `paragraphs` cannot stand inside an
+`introduction` (a run-in head there opens its `p`), and `sc` is not allowed inside a
+footnote. The same finding from both reviewers is one decision. Misprints that are really on the
 page are kept as printed with an XML comment saying so. Keep every other part of the file
 unchanged, and keep it valid PreTeXt. The worker compares the file before and after with
 your decisions: a change on a page where no decision says `fixed`, or a `fixed` decision
