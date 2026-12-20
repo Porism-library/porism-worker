@@ -26,6 +26,9 @@ job is adversarial: find every place where it does not match the scan.
 4. Figures: use contact sheets to look for figures the survey missed, and check the listed
    ones exist on the pages given.
 5. The notation sheet and scan problems: anything plainly wrong.
+6. `html_chunking`: level 1 puts each chapter (or article) on one web page, level 2 each
+   section. Report it (kind `other`, severity `minor`) if the choice would give pages
+   that are plainly too long or too short to read for this book.
 
 ## What to write
 

@@ -76,7 +76,13 @@ You have no network access and need none.
    - When you cannot tell the two apart at the scan's resolution, say so (`settled:
      false`): a reviewer decides. Never guess.
    Keep it to what this book actually prints; zoom at most a few dozen places.
-7. Record every place you were not sure, with the PDF page.
+7. **Web pages.** The web edition puts either each whole chapter (or article) on one
+   page (`level: 1`) or each section on its own page (`level: 2`). Choose what gives
+   pages of a sensible length to read: short chapters cut into many small sections
+   (a tract of 5-to-10-page chapters) read best as one page per chapter; long chapters
+   with substantial sections (a 40-page chapter of a treatise) as one page per section.
+   A journal volume is one page per article. Give the reason in a few words.
+8. Record every place you were not sure, with the PDF page.
 
 ## What to write
 
@@ -105,6 +111,7 @@ notation:
 conventions:         # the glyph census
   - {glyphs: "a / α", rule: "a has the longer, more italic tail; α is rounder", latex: "a, \\alpha",
      reference_pdf_pages: [56], settled: true}
+html_chunking: {level: 1, reason: "chapters of 5-10 pages, many short sections"}
 figures:
   - {entry: ch1, pdf_page: 10, label: "Fig. 1", caption: "..."}
 scan_problems:
