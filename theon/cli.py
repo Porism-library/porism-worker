@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import platform
 import shutil
 import subprocess
@@ -146,6 +147,30 @@ def review_survey(cfg: Config, args) -> int:
     return 0 if res["ok"] and res["findings_file"] else 1
 
 
+def finish_cmd(cfg: Config, args) -> int:
+    from theon.jobs import finish
+    cfg.ensure()
+    reviewers = tuple(r for r in (args.reviewers or ",".join(cfg.reviewers)).split(",") if r)
+    res = finish.run(cfg, args.book, args.entry, args.pr, reviewers=reviewers, merge=not args.no_merge,
+                     model=args.model, max_usd=args.max_usd)
+    print(json.dumps(res, indent=2))
+    return 0 if res.get("ok") else 1
+
+
+def finish_survey_cmd(cfg: Config, args) -> int:
+    from theon.catalog import Job, choose_scan, load_yaml, read_file
+    from theon.jobs import finish
+    cfg.ensure()
+    rec = load_yaml(read_file(cfg.catalog, f"books/{args.book}.yml"))
+    sources = load_yaml(read_file(cfg.catalog, "sources.yml")) or {}
+    job = Job(job_id=f"{args.book}/survey", kind="survey", issue=(rec.get("survey") or {}).get("issue") or 0,
+              book_id=args.book, title=str(rec.get("title")), language=str(rec.get("language", "en")),
+              rights_basis=(rec.get("rights") or {}).get("basis"), scan=choose_scan(rec, sources), record=rec)
+    res = finish.run_survey(cfg, job, args.pr, merge=not args.no_merge, model=args.model, max_usd=args.max_usd)
+    print(json.dumps(res, indent=2))
+    return 0 if res.get("ok") else 1
+
+
 def stop(cfg: Config, args) -> int:
     cfg.ensure()
     (cfg.state / "stop").touch()
@@ -235,6 +260,24 @@ def main(argv: list[str] | None = None) -> None:
     r.add_argument("--max-usd", type=float)
     r.add_argument("--agent", choices=("claude", "codex"))
     r.set_defaults(fn=review)
+    f = sub.add_parser("finish", help="review an entry's pull request, fix what the reviews confirm, and merge it")
+    f.add_argument("book", help="the book's catalog id")
+    f.add_argument("entry", help="the entry's id")
+    f.add_argument("pr", type=int, help="the pull request's number in the book repository")
+    f.add_argument("--reviewers", help="comma-separated, default THEON_REVIEWERS or claude,codex")
+    f.add_argument("--no-merge", action="store_true", help="push the fixes and report, but do not merge")
+    f.add_argument("--model")
+    f.add_argument("--max-usd", type=float)
+    f.add_argument("--agent", choices=("claude", "codex"), help="the agent that fixes")
+    f.set_defaults(fn=finish_cmd)
+    fs = sub.add_parser("finish-survey", help="review a survey's pull request, fix what the review confirms, and merge it")
+    fs.add_argument("book", help="the book's catalog id")
+    fs.add_argument("pr", type=int, help="the survey pull request's number in the catalog")
+    fs.add_argument("--no-merge", action="store_true")
+    fs.add_argument("--model")
+    fs.add_argument("--max-usd", type=float)
+    fs.add_argument("--agent", choices=("claude", "codex"))
+    fs.set_defaults(fn=finish_survey_cmd)
     rs = sub.add_parser("review-survey", help="have a fresh agent review a survey against the scan")
     rs.add_argument("book", help="the book's catalog id")
     rs.add_argument("--ref", default="main", help="the catalog revision holding the survey (e.g. a survey PR's branch)")

@@ -6,6 +6,10 @@ Everything is read from the environment so that one command line needs no config
   THEON_STATE        local state: scan cache, job folders, logs (default ~/.local/state/theon)
   THEON_SKILL        a pdf-to-pretext checkout to use instead of the pinned one
   THEON_AGENT        the agent that does the work: claude (Claude Code, the default) or codex
+  THEON_FINISH       0 to stop after opening an entry's pull request, instead of reviewing,
+                     fixing and merging it (the default, 1)
+  THEON_REVIEWERS    the reviewers that finish an entry (default claude,codex; codex is
+                     skipped where it is not installed)
 """
 from __future__ import annotations
 
@@ -41,6 +45,9 @@ class Config:
         "THEON_STATE", Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "theon")))
     skill_override: str | None = field(default_factory=lambda: os.environ.get("THEON_SKILL"))
     agent: str = field(default_factory=lambda: os.environ.get("THEON_AGENT", "claude"))
+    finish: bool = field(default_factory=lambda: os.environ.get("THEON_FINISH", "1") != "0")
+    reviewers: tuple[str, ...] = field(default_factory=lambda: tuple(
+        r.strip() for r in os.environ.get("THEON_REVIEWERS", "claude,codex").split(",") if r.strip()))
 
     @property
     def scans(self) -> Path:
