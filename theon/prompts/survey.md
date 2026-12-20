@@ -97,7 +97,8 @@ You have no network access and need none.
 ## What to write
 
 Write exactly one file, `transcription/survey.yml`, in this form (YAML; quote any string
-that contains a colon):
+that contains a colon, and put any string holding a backslash, such as LaTeX, in single
+quotes, never double quotes, where `\o` is an error):
 
 ```yaml
 book_id: <from job.yml>
@@ -119,9 +120,9 @@ contents:            # in order through the volume
 notation:
   - "..."
 conventions:         # the glyph census
-  - {glyphs: "a / α", rule: "a has the longer, more italic tail; α is rounder", latex: "a, \\alpha",
+  - {glyphs: "a / α", rule: "a has the longer, more italic tail; α is rounder", latex: 'a, \alpha',
      reference_pdf_pages: [56], settled: true,
-     crops: [{pdf_page: 56, box: [108, 308, 112, 30], shows: "0 < \\alpha < a"}]}
+     crops: [{pdf_page: 56, box: [108, 308, 112, 30], shows: '0 < \alpha < a'}]}
 html_chunking: {level: 1, section_list: titled, reason: "chapters of 5-10 pages, many short sections"}
 figures:
   - {entry: ch1, pdf_page: 10, label: "Fig. 1", caption: "..."}
