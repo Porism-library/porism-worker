@@ -68,3 +68,10 @@ def test_clone_lock_is_exclusive(tmp_path):
     t = threading.Thread(target=hold, args=("a",)); t.start(); time.sleep(0.05)
     hold("b"); t.join()
     assert order == ["a-in", "a-out", "b-in", "b-out"]
+
+
+def test_missing_steps_for_old_surveys():
+    from theon.jobs.finish import missing_steps
+    t = missing_steps(["conventions", "html_chunking"])
+    assert "Glyph census" in t and "Web pages" in t and "html_chunking: {level" in t and "{glyphs:" in t
+    assert "Glyph census" not in missing_steps(["html_chunking"])
