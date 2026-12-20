@@ -88,6 +88,10 @@ You have no network access and need none.
    (a tract of 5-to-10-page chapters) read best as one page per chapter; long chapters
    with substantial sections (a 40-page chapter of a treatise) as one page per section.
    A journal volume is one page per article. Give the reason in a few words.
+   With `level: 1`, `section_list` says whether a linked list of a chapter's sections
+   goes under its heading: `titled` (the default) in chapters where sections have printed
+   titles, `all` in every chapter (useful only if numbered sections alone help readers find
+   their way), `no` never (an article of two or three sections, say).
 8. Record every place you were not sure, with the PDF page.
 
 ## What to write
@@ -118,7 +122,7 @@ conventions:         # the glyph census
   - {glyphs: "a / α", rule: "a has the longer, more italic tail; α is rounder", latex: "a, \\alpha",
      reference_pdf_pages: [56], settled: true,
      crops: [{pdf_page: 56, box: [108, 308, 112, 30], shows: "0 < \\alpha < a"}]}
-html_chunking: {level: 1, reason: "chapters of 5-10 pages, many short sections"}
+html_chunking: {level: 1, section_list: titled, reason: "chapters of 5-10 pages, many short sections"}
 figures:
   - {entry: ch1, pdf_page: 10, label: "Fig. 1", caption: "..."}
 scan_problems:

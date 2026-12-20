@@ -28,7 +28,8 @@ job is adversarial: find every place where it does not match the scan.
 5. The notation sheet and scan problems: anything plainly wrong.
 6. `html_chunking`: level 1 puts each chapter (or article) on one web page, level 2 each
    section. Report it (kind `other`, severity `minor`) if the choice would give pages
-   that are plainly too long or too short to read for this book.
+   that are plainly too long or too short to read for this book, or if `section_list`
+   (level 1 only: titled, all or no) plainly does not suit the book's sections.
 
 7. The glyph census (`conventions`): every entry of the book will follow these rules, and
    a reviewer who follows a rule cannot see that the rule itself is wrong, so read them

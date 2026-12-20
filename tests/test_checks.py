@@ -172,6 +172,11 @@ def test_html_chunking():
     r = check_survey(survey(html_chunking={"level": 2, "reason": "long sections"}), 12, texts())
     assert r.ok and any("differs" in w for w in r.warnings)
     assert not check_survey(survey(html_chunking={"level": 3}), 12, texts()).ok
+    r = check_survey(survey(html_chunking={"level": 1, "reason": "short", "section_list": "all"}), 12, texts())
+    assert r.ok and r.facts["section_list"] == "all"
+    r = check_survey(survey(html_chunking={"level": 1, "reason": "short"}), 12, texts())
+    assert r.facts["section_list"] == "titled"
+    assert not check_survey(survey(html_chunking={"level": 1, "reason": "short", "section_list": "yes"}), 12, texts()).ok
     long = [{"id": f"ch{i}", "kind": "chapter", "title": "x", "pdf_pages": f"{i*40}-{i*40+39}"} for i in range(1, 4)]
     from theon.checks import suggest_chunking
     assert suggest_chunking(long) == 2

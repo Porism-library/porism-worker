@@ -285,6 +285,14 @@ def check_survey(s: dict, pdf_pages: int, page_texts: list[str] | None = None,
         r.errors.append("html_chunking needs level (1 = page per chapter, 2 = page per section) and a reason")
     else:
         r.facts["html_chunking"] = hc["level"]
+        # With one page per chapter, a linked list of the chapter's sections can go under its
+        # heading: in chapters with titled sections (titled, the default), in every chapter
+        # (all), or nowhere (no).  Level 2 needs none: PreTeXt's chapter page is then a list.
+        sl = hc.get("section_list")
+        if sl is not None and sl not in SECTION_LISTS:
+            r.errors.append(f"html_chunking section_list must be one of {', '.join(SECTION_LISTS)}, not {sl!r}")
+        elif hc["level"] == 1:
+            r.facts["section_list"] = sl or "titled"
         if hc["level"] != suggested:
             r.warnings.append(f"html_chunking level {hc['level']} differs from what the entry lengths suggest "
                               f"({suggested}); check the reason: {hc['reason']}")
@@ -318,6 +326,7 @@ def suggest_chunking(contents: list) -> int:
     return 1 if lengths[len(lengths) // 2] <= CHAPTER_PAGE_MAX else 2
 
 
+SECTION_LISTS = ("titled", "all", "no")
 CHAPTER_PAGE_MAX = 20   # scan pages a chapter may have and still read well as one web page
 
 
