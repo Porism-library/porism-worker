@@ -11,7 +11,10 @@ the real ones, and say plainly what you could not settle.
 - `transcription/review/ENTRY/job.yml`: the entry (title, printed and PDF pages) and your
   commands.
 - `transcription/review/ENTRY/findings-*.yml`: the reviewers' findings, one file per
-  reviewer.
+  reviewer. `findings-checks.yml`, when present, comes from the worker's own checks, which
+  never looked at the page: a word that looks like OCR damage, a page that seems to lack
+  its displays, a relation sign the conventions do not name. Settle each on the page image
+  like any other finding (reviewer `checks`).
 - **`source/entries/ENTRY.ptx`**: the transcription, which you correct. `source/main.ptx`
   holds the book's macros (read only).
 - `transcription/conventions.md`: the book's transcription rules. They win over a
