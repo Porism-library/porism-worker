@@ -59,7 +59,13 @@ def replay(comments: list[dict], now: datetime | None = None,
     def expired(t: datetime) -> bool:
         return state.status == "claimed" and t >= parse_time(state.expires)
 
-    for c in sorted(comments, key=lambda c: parse_time(c["created_at"])):
+    # A command counts from its comment's last edit (as in the catalog's claims.mjs): an old
+    # comment edited into "/claim" must not win over a claim made honestly in between.
+    def when(c: dict) -> str:
+        u = c.get("updated_at")
+        return u if u and u != c["created_at"] else c["created_at"]
+
+    for c in sorted(({**c, "created_at": when(c)} for c in comments), key=lambda c: parse_time(c["created_at"])):
         cmd = parse_command(c["body"])
         if not cmd:
             continue
