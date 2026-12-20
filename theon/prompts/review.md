@@ -37,6 +37,14 @@ only what you report, so a miss is worse than a doubtful report clearly marked a
   quietly mended the original: a misprinted symbol or word set right, a missing bracket
   supplied, old notation modernised (a printed δ written as ∂). Each is a finding (kind
   `addition` or `math`), however sensible the change.
+- A faint mark that does not change the meaning, kept at its sensible reading with a
+  comment, is not a finding. Neither is a line-end hyphen resolved by the entry's own
+  spelling elsewhere, nor a short radical whose extent follows the mathematics (see the
+  entry rules); report them only if the transcription contradicts the page or the sense.
+- Printed numbers follow the entry rules: in a journal volume a display numbered by PreTeXt
+  must have the printed label that is next in the article's run, and every other printed
+  label must be a hand `\tag` with custom-text references; in a book, PreTeXt's
+  chapter-prefixed numbers are expected and are not a finding.
 - References to divisions are `xref`s; page references keep the printed words as the text
   of an `xref`.
 

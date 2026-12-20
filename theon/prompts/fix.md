@@ -36,6 +36,12 @@ transcription, and decide:
   do not rule on and the shapes do not decide, a probable misprint whose correction is not
   certain). Leave the transcription at the most likely reading and say what a person must
   decide. Never guess silently; never invent a rule.
+  A faint mark whose reading does not change the mathematics or the sense is **not** a
+  question: keep the sensible reading with a comment saying what the page shows, and
+  decide it `fixed` or `rejected`. Nor is anything `conventions.md` or the standing rules
+  already settle (line-end hyphens, short radicals, a doubled footnote mark, how printed
+  numbers are kept). Before writing a question about a faint mark, zoom it at the largest
+  size `./scan zoom` allows.
 
 Mind PreTeXt's placement rules when you fix: `paragraphs` cannot stand inside an
 `introduction` (a run-in head there opens its `p`), and `sc` is not allowed inside a
