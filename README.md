@@ -94,6 +94,10 @@ An entry job (`theon/jobs/entry.py`) transcribes one entry into the volume's own
    the book's conventions do not name. A macro defined twice with different bodies is an error.
    When the pull request is finished, the same findings go to the fixing agent beside the
    reviewers' (`findings-checks.yml`), so no reviewer is paid to find them.
+   After the fixing agent, its edits are held against its decisions (`theon/fixcheck.py`): a
+   change on a page where no decision says `fixed`, or a `fixed` decision where nothing
+   changed, is listed on the pull request, and the pull request is left for a person instead
+   of being merged.
 5. Opens a pull request on the book repository with links to every page of the entry in the
    archive's viewer, and comments `/submit` on the catalog's job issue.
 

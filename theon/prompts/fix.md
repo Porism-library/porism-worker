@@ -39,7 +39,10 @@ transcription, and decide:
 
 The same finding from both reviewers is one decision. Misprints that are really on the
 page are kept as printed with an XML comment saying so. Keep every other part of the file
-unchanged, and keep it valid PreTeXt.
+unchanged, and keep it valid PreTeXt. The worker compares the file before and after with
+your decisions: a change on a page where no decision says `fixed`, or a `fixed` decision
+where nothing changed, stops the merge. If you see an error no reviewer reported, add a
+decision for it (reviewers `[]`) and fix it.
 
 ## What to write
 
