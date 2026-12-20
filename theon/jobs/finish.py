@@ -146,6 +146,22 @@ def run(cfg: Config, book_id: str, eid: str, pr: int, *, reviewers=("claude", "c
     rdir.mkdir(parents=True, exist_ok=True)
     for r in reviews:
         shutil.copy2(r["findings_file"], rdir / f"findings-{r['agent']}.yml")
+    # Findings that cost nothing (OCR damage, missing displays, signs the conventions do not
+    # name) join the reviewers', for the fixing agent to settle on the page image.
+    from theon import freechecks
+    from theon.jobs.entry import _read
+    from theon.record import yaml as _yaml
+    free = freechecks.all_findings((work / "source" / "entries" / f"{eid}.ptx").read_text(),
+                                   book_text=_read(work / "transcription" / "original.txt"),
+                                   tsv_text=_read(work / "transcription" / "original-ocr.tsv"),
+                                   pages=range(first, last + 1),
+                                   conventions_md=_read(work / "transcription" / "conventions.md"))
+    if free:
+        with open(rdir / "findings-checks.yml", "w") as fh:
+            _yaml().dump({"entry": eid, "findings": free,
+                          "summary": "Found by the worker's own checks, without reading the page."}, fh)
+        reviews.append({"agent": "checks", "findings": len(free)})
+        log(f"the worker's own checks add {len(free)} finding(s)")
     scan_cmd = tools.install_scan(work, skill.python(cfg), cfg.skill, pdf="transcription/original.pdf",
                                   text="transcription/original.txt", zoom_dir=f"transcription/review/{eid}/zoom")
     (rdir / "job.yml").write_text(json.dumps({
