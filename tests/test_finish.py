@@ -92,8 +92,26 @@ def test_bad_yaml_survey_is_a_failed_check(tmp_path):
     from theon.jobs.survey import load_survey
     f = tmp_path / "survey.yml"
     f.write_text('notation:\n  - "write \\omega, never varpi"\n')
+    data, bad = load_survey(f)      # repaired in place: LaTeX in double quotes
+    assert bad is None and data["notation"] == ["write \\omega, never varpi"]
+    assert "'" not in f.read_text() and "\\\\omega" in f.read_text()
+    f.write_text('notation: [\n  "a\n')
     data, bad = load_survey(f)
     assert data is None and "not valid YAML" in bad.errors[0]
     f.write_text("notation:\n  - 'write \\omega'\n")
     data, bad = load_survey(f)
     assert bad is None and data["notation"] == ["write \\omega"]
+
+
+def test_quote_latex():
+    from theon.jobs.survey import quote_latex
+    from theon.record import yaml
+    src = ('a: "\\theta and \\leqq, \\, \\{x\\} \\\\ \\" \\n \\u00e9 \\xi"  # "\\alpha"\n'
+           "b: 'keep \\alpha'\n"
+           'c: plain \\beta\n')
+    out, n = quote_latex(src)
+    assert n == 6
+    d = yaml().load(out)
+    assert d["a"] == '\\theta and \\leqq, \\, \\{x\\} \\ " \n \u00e9 \\xi'
+    assert d["b"] == "keep \\alpha" and d["c"] == "plain \\beta"
+    assert quote_latex("x: 'it''s \\a'\n") == ("x: 'it''s \\a'\n", 0)
