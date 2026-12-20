@@ -138,8 +138,9 @@ def run(cfg: Config, book_id: str, eid: str, pr: int, *, reviewers=("claude", "c
         return {"ok": False, "message": "no reviewer produced findings"}
 
     # 2. The pull request's branch with main merged in (conventions and settings made since).
-    clone, base = submit.checkout(cfg, repo)
+    clone, base = submit.private_clone(cfg, repo, cfg.work / f"finish--{book_id}--{eid}--pr{pr}" / "clone")
     submit._git(clone, "reset", "-q", "--hard")
+    submit._git(clone, "merge", "--abort", check=False)
     submit._git(clone, "fetch", "-q", "origin", f"pull/{pr}/head")
     submit._git(clone, "checkout", "-q", "-B", head["ref"], "FETCH_HEAD")
     if not merge_main(clone, base):

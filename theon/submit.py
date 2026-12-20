@@ -6,7 +6,9 @@ and the same pull request.
 """
 from __future__ import annotations
 
+import fcntl
 import subprocess
+from contextlib import contextmanager
 from pathlib import Path
 
 from theon import gh
@@ -18,18 +20,46 @@ def _git(repo_dir: Path, *args: str, check: bool = True) -> subprocess.Completed
                           capture_output=True, text=True, check=check)
 
 
+@contextmanager
+def clone_lock(d: Path):
+    """One worker at a time changes the shared clone of a repository (several workers, or a
+    worker and a finish, may run on one machine)."""
+    d.parent.mkdir(parents=True, exist_ok=True)
+    with open(d.parent / f"{d.name}.lock", "w") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(f, fcntl.LOCK_UN)
+
+
 def checkout(cfg: Config, repo: str) -> tuple[Path, str]:
-    """A clone of `repo` in the state folder, fetched up to date.  Returns (dir, default branch)."""
+    """A clone of `repo` in the state folder, fetched up to date.  Returns (dir, default branch).
+    The clone is shared by every job on this machine: change its working tree only inside
+    `clone_lock`, or make a private clone from it (`private_clone`)."""
     info = gh.api(f"repos/{repo}")
     assert isinstance(info, dict)
     base = info["default_branch"]
     d = cfg.state / "repos" / repo.replace("/", "--")
-    if not (d / ".git").exists():
-        d.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["git", *gh.git_credential_args(), "clone", "-q", f"https://github.com/{repo}", str(d)],
-                       check=True)
-    _git(d, "fetch", "-q", "origin", base)
+    with clone_lock(d):
+        if not (d / ".git").exists():
+            subprocess.run(["git", *gh.git_credential_args(), "clone", "-q", f"https://github.com/{repo}", str(d)],
+                           check=True)
+        _git(d, "fetch", "-q", "origin", base)
+        _git(d, "fetch", "-q", "origin", "+refs/pull/*/head:refs/remotes/origin/pr/*", check=False)
     return d, base
+
+
+def private_clone(cfg: Config, repo: str, dest: Path) -> tuple[Path, str]:
+    """A clone of `repo` of this job's own, borrowing the shared clone's objects, so that
+    jobs running side by side never switch branches under each other."""
+    shared, base = checkout(cfg, repo)
+    if not (dest / ".git").exists():
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["git", *gh.git_credential_args(), "clone", "-q", "--reference", str(shared),
+                        f"https://github.com/{repo}", str(dest)], check=True)
+    _git(dest, "fetch", "-q", "origin", base)
+    return dest, base
 
 
 def _identity(d: Path) -> list[str]:
@@ -47,6 +77,12 @@ def open_pr(cfg: Config, repo: str, branch: str, files, title: str, body: str, m
     """`files`: {path: text or bytes}, or a function given the clone (at the base branch's
     head) that returns them, for changes that must be made against the latest base."""
     d, base = checkout(cfg, repo)
+    with clone_lock(d):
+        return _open_pr(cfg, repo, d, base, branch, files, title, body, message)
+
+
+def _open_pr(cfg: Config, repo: str, d: Path, base: str, branch: str, files, title: str, body: str,
+             message: str) -> str:
     _git(d, "reset", "-q", "--hard")           # this clone is the worker's own: drop any half-made commit
     _git(d, "checkout", "-q", "-B", branch, f"origin/{base}")
     if callable(files):
