@@ -42,3 +42,9 @@ def test_the_prompt_reads_by_zoom_unless_closeups_were_made():
     with_closeups = prompt_text("ch1", True)
     assert "transcription/entries/ch1/closeups/" in with_closeups and "work from zooms" not in with_closeups
     assert "READING" not in with_closeups + prompt_text("ch1")
+
+
+def test_the_glyph_reference_joins_the_closeups_only():
+    assert "glyphs.png" not in prompt_text("ch1", True) and "glyphs.png" not in prompt_text("ch1", False, True)
+    both = prompt_text("ch1", True, True)
+    assert "transcription/entries/ch1/glyphs.png" in both and "--dpi 600" in both
