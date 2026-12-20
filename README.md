@@ -211,3 +211,33 @@ inside a container (as Tau Ceti's `--bubble` does) is planned next.
 
 To be settled (Apache-2.0 is proposed); pdf-to-pretext is GPL and is run as a separate
 program, never vendored.
+
+## Measuring a change: `theon score` and `theon cost`
+
+Neither runs an agent or spends a token.
+
+`theon score DIR` compares the mathematics of a book checkout with a LaTeX edition of the same
+book made independently (the key), entry by entry. Every formula of both is cut into tokens,
+spellings that print the same thing are brought to one form, and the two streams are aligned.
+What is left is a list of places where the editions print different symbols (`a` against
+`\alpha`, `>` against `\succ`), each with its printed page. Each is an error in the
+transcription, a correction or slip of the key, or a spelling the map does not know.
+
+A scoring set is a folder `theon/evalsets/<book id>/`:
+
+- `key.txt`: where the key is, `gutenberg:38079` or a `.tex` file beside it.
+- `key-map.txt`, `book-map.txt`: lines `\cgt = \succ`, the key's (or the book's) own macros
+  and what they print.
+- `accepted.txt`: differences already settled on the page image, which are not reported again.
+
+Hardy's *Orders of Infinity* has one (Project Gutenberg 38079). On each entry's first
+transcription the score lists 39 differences, among them every symbol error the reviews later
+found; on the listed text it lists 12, of which 3 were checked on the scan and are the key's.
+Before changing a prompt, a model or the agent's tools, transcribe an entry both ways and
+compare the two scores and the two costs. The key is a comparison only, never a source: it
+corrects and modernises, which the fidelity rule forbids.
+
+`theon cost [--match TEXT]` reads the worker's `.jsonl` logs and prints, for each agent run, its
+turns, cost, tokens read from cache (the context carried from turn to turn), peak context, and
+how many zooms, contact sheets and page images it opened.
+
