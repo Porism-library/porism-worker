@@ -44,3 +44,15 @@ def glyph_sheet(python: str, scan_pdf: Path, title: str, conventions, out: Path)
         return int(done.stdout.strip().splitlines()[-1])
     except (ValueError, IndexError):
         return 0
+
+
+def closeups(workdir: Path, python: str, first: int, last: int, outdir: str) -> int:
+    """Render PDF pages first..last at double size into workdir/outdir, each cut into bands
+    that fit one image (NNN-1.png is the top of page NNN).  Needs install_scan first.
+    Returns how many images were written; 0 when rendering failed."""
+    done = subprocess.run([python, str(SCANTOOL), ".scan.json", "closeups", str(first), str(last), outdir],
+                          cwd=workdir, capture_output=True, text=True)
+    try:
+        return int(done.stdout.strip().splitlines()[-1]) if done.returncode == 0 else 0
+    except (ValueError, IndexError):
+        return 0
