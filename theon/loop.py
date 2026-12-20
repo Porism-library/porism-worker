@@ -24,7 +24,7 @@ from datetime import datetime
 from theon import __version__, catalog, gh
 from theon.config import Config
 
-SUPPORTED = ("review", "entry", "survey", "scout")
+SUPPORTED = ("review", "entry", "figures", "survey", "scout")
 MAX_FAILURES_IN_A_ROW = 3          # then stop: something is wrong with this machine, not the jobs
 IDLE_SLEEP_S = (10 * 60, 20 * 60, 40 * 60, 60 * 60)
 
@@ -186,7 +186,9 @@ def pick(cfg: Config, jobs: list[catalog.Job], *, dry_run: bool, book: str | Non
     # The catalog's priority wins: a still-cited scout batch (priority 1) goes before work on an
     # unranked book (0), and ordinary scouting (-1) comes last.  At equal priority, finish books
     # one at a time: prefer a book whose scan is already here, and books before scouting.
-    usable.sort(key=lambda j: (-j.priority, j.kind == "scout", j.scan is None or fetch.cached(cfg, j.scan) is None))
+    # Figures never go before transcription of equal rank: a book's text comes first.
+    usable.sort(key=lambda j: (-j.priority, j.kind == "scout", j.kind == "figures",
+                               j.scan is None or fetch.cached(cfg, j.scan) is None))
     return usable[0] if usable else None
 
 
@@ -234,9 +236,11 @@ def precheck(job: catalog.Job) -> str | None:
         lang = tesseract.lang_for(job.language)
         if not tesseract.has(lang):
             return tesseract.missing_message(lang)
-    if job.kind in ("entry", "review") and not shutil.which("jing"):
-        return ("entry and review jobs validate PreTeXt offline with jing, which is not installed; "
+    if job.kind in ("entry", "review", "figures") and not shutil.which("jing"):
+        return (f"{job.kind} jobs validate PreTeXt offline with jing, which is not installed; "
                 "on macOS: `brew install jing-trang`")
+    if job.kind == "figures" and not (shutil.which("node") and shutil.which("npm")):
+        return "figures jobs build PreFigure diagrams, whose labels need Node.js; on macOS: `brew install node`"
     return None
 
 
@@ -244,8 +248,9 @@ def do_job(cfg: Config, job: catalog.Job, *, model=None, dry_run=False, max_usd=
     """Claim, run, and submit or release one job.  Returns "done" (submitted, or a dry run that
     passed), "declined" (the job's own outcome said no, e.g. a poor scan; released with a note),
     "skipped" (not claimed) or "error" (the worker failed; released)."""
-    from theon.jobs import entry, reviewjob, scout, survey
-    runner = {"entry": entry.run, "survey": survey.run, "scout": scout.run, "review": reviewjob.run}[job.kind]
+    from theon.jobs import entry, figures, reviewjob, scout, survey
+    runner = {"entry": entry.run, "survey": survey.run, "scout": scout.run, "review": reviewjob.run,
+              "figures": figures.run}[job.kind]
     log(f"job {job.job_id} (#{job.issue}): {job.title}")
     lock = JobLock(cfg, job)
     if not lock.acquire():
@@ -312,6 +317,9 @@ def _do_job(cfg: Config, job: catalog.Job, runner, *, model=None, dry_run=False,
                     + (f", {cov:.0%} of the scan's prose words found" if cov is not None else "") + ".")
         elif job.kind == "review":
             note = f"Reviewed by porism-worker {__version__}: {out.message}. Ready for the bot to merge."
+        elif job.kind == "figures":
+            note = (f"Figures by porism-worker {__version__}: {out.message.split(': ', 1)[-1]}; each redraw was "
+                    "reviewed against the scan by a fresh agent (record in figures.yml). Ready for the bot to merge.")
         elif job.kind == "survey":
             facts = out.report.facts if out.report else {}
             note = (f"Survey done by porism-worker {__version__}: {facts.get('entries')} entries, "
