@@ -62,3 +62,12 @@ def test_bot_state_reads_status_comment():
     got = bot_state([{"is_bot": True, "body": body, "updated_at": "z"}])
     assert got == (ClaimState("claimed", "ann", "x", "y", None, None), "z")
     assert bot_state([{"is_bot": False, "body": body, "updated_at": "z"}]) is None
+
+
+def test_an_edited_comment_counts_from_its_edit():
+    from theon.claims import replay
+    t = lambda h: f"2027-01-01T{h:02d}:00:00Z"
+    edited = {"user": "bob", "body": "/claim", "created_at": t(0), "updated_at": t(2)}
+    ann = {"user": "ann", "body": "/claim", "created_at": t(1), "updated_at": t(1)}
+    state, _ = replay([edited, ann], now=__import__("datetime").datetime(2027, 1, 1, 3, tzinfo=__import__("datetime").timezone.utc))
+    assert state.by == "ann"
