@@ -342,10 +342,24 @@ READ_BY_CLOSEUP = """- Every page of your entry is ready at double size in
   message, then read them in one message.
 """
 
+READ_WITH_GLYPHS = """- **The glyph reference.** `transcription/entries/ENTRY/glyphs.png` shows this book's
+  look-alike glyphs (a and α, the relation signs) cut from the scan, each with its reading
+  and the rule that tells them apart. Open it first, in the same message as your first
+  close-ups. A close-up alone is not enough for these glyphs: on a first look one shape is
+  easily taken for the other, and the mistake then repeats down the page. So on every page
+  that prints a letter or sign from the reference, before you write any of them, zoom into
+  one or two lines of that page that contain it (`--dpi 600`, a box a line or two tall;
+  several zooms in one message) and hold the shapes beside the reference. Within one page
+  the same shape is the same glyph; a different page is settled again, since a chapter
+  may use a in one section and α in the next. Say in your notes which line settled each
+  page.
+"""
 
-def prompt_text(entry_id: str, closeups: bool = False) -> str:
+
+def prompt_text(entry_id: str, closeups: bool = False, glyphs: bool = False) -> str:
     text = resources.files("theon").joinpath("prompts/entry.md").read_text()
-    return text.replace("READING\n", READ_BY_CLOSEUP if closeups else READ_BY_ZOOM).replace("ENTRY", entry_id)
+    reading = (READ_BY_CLOSEUP + (READ_WITH_GLYPHS if glyphs else "")) if closeups else READ_BY_ZOOM
+    return text.replace("READING\n", reading).replace("ENTRY", entry_id)
 
 
 def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = False,
@@ -405,10 +419,17 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
                               text="transcription/original.txt",
                               zoom_dir=f"transcription/entries/{eid}/zoom",
                               assets=f"assets/{eid}", validate=f"{validate} .")
-    closeups = 0
+    closeups = glyphs = 0
     if cfg.closeups:
         closeups = tools.closeups(work, py, first, last, f"transcription/entries/{eid}/closeups")
         log(f"close-ups: {closeups} image(s) of PDF {first}-{last} at double size")
+        # The book's look-alike glyphs beside their readings, from the survey's census, when
+        # it recorded where each rule was read.
+        glyphs = tools.glyph_sheet(py, work / "transcription" / "original.pdf", f"{job.title}: glyph reference",
+                                   json.loads(json.dumps(survey.get("conventions") or [], default=list)),
+                                   jobdir / "glyphs.png")
+        log(f"glyph reference: {glyphs} place(s) from the scan" if glyphs else
+            "glyph reference: none (the survey's census records no crops)")
     neighbour = lambda e: e and {"id": str(e["id"]), "title": str(e.get("title")), "pdf_pages": str(e.get("pdf_pages"))}
     (jobdir / "job.yml").write_text(json.dumps({
         "job_id": job.job_id, "book_id": job.book_id, "book_title": job.title, "language": job.language,
@@ -469,11 +490,11 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         aside = _set_aside(cfg.work / job.slug, work, eid, base_main, base_entry, runs_file)
         log(f"an earlier run's work does not pass its checks; set aside in {aside}")
         results, report = [], None
-    instructions = prompt_text(eid, bool(closeups))
+    instructions = prompt_text(eid, bool(closeups), bool(glyphs))
     for attempt in attempts:
         if attempt == 2:
             assert report is not None
-            instructions = (prompt_text(eid, bool(closeups)) + "\n\n## Your first transcription failed these checks\n\n"
+            instructions = (prompt_text(eid, bool(closeups), bool(glyphs)) + "\n\n## Your first transcription failed these checks\n\n"
                             + "\n".join(f"- {e}" for e in report.errors)
                             + f"\n\nYour work so far is in source/entries/{eid}.ptx. Correct it; keep what is right.")
         logfile = cfg.logs / f"{_now().replace(':', '')}-{job.slug}-entry-{attempt}.jsonl"
