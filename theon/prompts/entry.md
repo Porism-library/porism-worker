@@ -44,11 +44,7 @@ or inline scripts (they are refused, and each refusal costs a turn).
 
 - `./scan pagetext FIRST LAST` prints the OCR text of your PDF pages, page by page. Use it
   instead of reading or splitting `transcription/original.txt`.
-- The 150-dpi page images are in `transcription/pages/`. Look at each page once for its
-  layout, then work from zooms: `./scan zoom N LEFT TOP WIDTH HEIGHT NAME`, with the box in
-  the page image's pixels. Zoom into a paragraph or a display, not a whole page; a zoom is
-  kept under 1300 px, so a big box gets no more detail than the page image. Keep track of
-  what you have already settled instead of opening the same image again.
+READING
 
 ## Rules for an entry inside a book
 

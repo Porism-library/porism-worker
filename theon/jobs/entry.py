@@ -320,8 +320,32 @@ def _git(d: Path, *args: str) -> str:
     return subprocess.run(["git", "-C", str(d), *args], capture_output=True, text=True, check=True).stdout
 
 
-def prompt_text(entry_id: str) -> str:
-    return resources.files("theon").joinpath("prompts/entry.md").read_text().replace("ENTRY", entry_id)
+READ_BY_ZOOM = """- The 150-dpi page images are in `transcription/pages/`. Look at each page once for its
+  layout, then work from zooms: `./scan zoom N LEFT TOP WIDTH HEIGHT NAME`, with the box in
+  the page image's pixels. Zoom into a paragraph or a display, not a whole page; a zoom is
+  kept under 1300 px, so a big box gets no more detail than the page image. Keep track of
+  what you have already settled instead of opening the same image again.
+"""
+
+READ_BY_CLOSEUP = """- Every page of your entry is ready at double size in
+  `transcription/entries/ENTRY/closeups/`: `NNN-1.png` is the top of PDF page NNN,
+  `NNN-2.png` the part below it (the parts overlap by a line or two). Read the mathematics
+  from these; they show sub- and superscripts and look-alike glyphs at the size a zoom
+  would. Open them a few pages at a time, **several images in one message**, since every
+  separate request costs a turn over everything you have read so far. Do not open the
+  150-dpi images in `transcription/pages/` as well.
+- `./scan zoom N LEFT TOP WIDTH HEIGHT NAME` (box in pixels of the 150-dpi page image, at
+  most 1300 px) is for the few places a close-up still leaves in doubt: a worn glyph, a
+  small index, a look-alike pair the conventions tell you to compare. A box in a close-up
+  is at half its coordinates on the page image, plus the part's offset, so take the
+  position from `./scan lines N` or estimate it generously. Ask for several zooms in one
+  message, then read them in one message.
+"""
+
+
+def prompt_text(entry_id: str, closeups: bool = False) -> str:
+    text = resources.files("theon").joinpath("prompts/entry.md").read_text()
+    return text.replace("READING\n", READ_BY_CLOSEUP if closeups else READ_BY_ZOOM).replace("ENTRY", entry_id)
 
 
 def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = False,
@@ -381,6 +405,10 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
                               text="transcription/original.txt",
                               zoom_dir=f"transcription/entries/{eid}/zoom",
                               assets=f"assets/{eid}", validate=f"{validate} .")
+    closeups = 0
+    if cfg.closeups:
+        closeups = tools.closeups(work, py, first, last, f"transcription/entries/{eid}/closeups")
+        log(f"close-ups: {closeups} image(s) of PDF {first}-{last} at double size")
     neighbour = lambda e: e and {"id": str(e["id"]), "title": str(e.get("title")), "pdf_pages": str(e.get("pdf_pages"))}
     (jobdir / "job.yml").write_text(json.dumps({
         "job_id": job.job_id, "book_id": job.book_id, "book_title": job.title, "language": job.language,
@@ -441,11 +469,11 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         aside = _set_aside(cfg.work / job.slug, work, eid, base_main, base_entry, runs_file)
         log(f"an earlier run's work does not pass its checks; set aside in {aside}")
         results, report = [], None
-    instructions = prompt_text(eid)
+    instructions = prompt_text(eid, bool(closeups))
     for attempt in attempts:
         if attempt == 2:
             assert report is not None
-            instructions = (prompt_text(eid) + "\n\n## Your first transcription failed these checks\n\n"
+            instructions = (prompt_text(eid, bool(closeups)) + "\n\n## Your first transcription failed these checks\n\n"
                             + "\n".join(f"- {e}" for e in report.errors)
                             + f"\n\nYour work so far is in source/entries/{eid}.ptx. Correct it; keep what is right.")
         logfile = cfg.logs / f"{_now().replace(':', '')}-{job.slug}-entry-{attempt}.jsonl"

@@ -6,6 +6,9 @@ Everything is read from the environment so that one command line needs no config
   THEON_STATE        local state: scan cache, job folders, logs (default ~/.local/state/theon)
   THEON_SKILL        a pdf-to-pretext checkout to use instead of the pinned one
   THEON_AGENT        the agent that does the work: claude (Claude Code, the default) or codex
+  THEON_CLOSEUPS     1 to give entry jobs every page at double size before the agent starts,
+                     so that it reads mathematics without zooming (a trial: compare a run
+                     with `theon score` and `theon cost` before making it the default)
   THEON_FINISH       0 to stop after opening an entry's pull request, instead of reviewing,
                      fixing and merging it (the default, 1)
   THEON_REVIEWERS    the reviewers that finish an entry (default claude,codex; codex is
@@ -45,6 +48,7 @@ class Config:
         "THEON_STATE", Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "theon")))
     skill_override: str | None = field(default_factory=lambda: os.environ.get("THEON_SKILL"))
     agent: str = field(default_factory=lambda: os.environ.get("THEON_AGENT", "claude"))
+    closeups: bool = field(default_factory=lambda: os.environ.get("THEON_CLOSEUPS", "0") == "1")
     finish: bool = field(default_factory=lambda: os.environ.get("THEON_FINISH", "1") != "0")
     reviewers: tuple[str, ...] = field(default_factory=lambda: tuple(
         r.strip() for r in os.environ.get("THEON_REVIEWERS", "claude,codex").split(",") if r.strip()))

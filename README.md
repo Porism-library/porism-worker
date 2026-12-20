@@ -216,6 +216,16 @@ inside a container (as Tau Ceti's `--bubble` does) is planned next.
 To be settled (Apache-2.0 is proposed); pdf-to-pretext is GPL and is run as a separate
 program, never vendored.
 
+## Close-ups (a trial)
+
+On the Annals volume an entry cost about $2.85 and 90 turns, and two thirds of the cost was
+context read again on every turn. Most turns were zooms: one turn to cut the image and one to
+open it, about three zooms a page. With `THEON_CLOSEUPS=1` an entry job renders every page of
+the entry at double size before the agent starts (`transcription/entries/<id>/closeups/`,
+two images a page), and the prompt has the agent read those, several in one message, and
+zoom only where a close-up still leaves doubt. It is off by default until one entry with a
+key has been run both ways: `theon score` for the symbols, `theon cost` for the turns.
+
 ## The glyph sheet
 
 Every entry of a book follows the survey's glyph census (which printed shape is a and which α,
