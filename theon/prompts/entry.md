@@ -115,6 +115,35 @@ READING
      wrong in the original", zoom into it and confirm that the page prints it that way.
      "cquation" for "equation", "scq." for "seq.", "tbat" for "that" are the OCR's, not the
      printer's: transcribe the word the page shows. Keep only true misprints as printed.
+   - **A faint or broken mark that does not change the meaning** (a speck that might be a
+     comma, a worn accent, a hairline bar) is kept at its sensible reading with a comment
+     saying what the page shows. Put it in your notes, but do not raise it as a question
+     for a person. Raise only marks whose reading changes the mathematics or the sense.
+     A figure broken in the print that the mathematics forces may be supplied, keeping the
+     `UNREADABLE` comment.
+   - **A word hyphenated at a line end** ("co-" / "ordinates") follows the entry's own
+     spelling of that word elsewhere ("coördinates"); keep a hyphen only where the entry
+     prints the word hyphenated mid-line too.
+   - **A radical printed short** (no overline) covers the single symbol after the sign
+     unless that reading is mathematically wrong; then it covers the extent the mathematics
+     requires, checked against the same expression elsewhere in the entry, with a comment.
+   - **A footnote mark printed twice** with only one footnote: attach the note to the mark
+     its text belongs to, and record the other mark in a comment instead of printing it.
+   - **Printed numbers.** In a journal volume (`project.ptx` sets `porism.numbering="article"`)
+     the build numbers each article on its own, with no article prefix, so a reader sees the
+     page's own numbers. A display gets `number="yes"` only when its printed label is the
+     next number in the article's run (1, 2, 3, ...). Write any other printed label by hand at
+     the end of the display: `\tag{15a}`, `\tag{A}`, `\tag{10'}` (primes as apostrophes),
+     `\tag*{(30)'}` when the prime stands outside the brackets; a display of several lines
+     with a hand label has no numbered lines; an article that restarts its numbering in each
+     section is hand-labelled throughout. A reference to a hand-labelled display is an `xref`
+     with `text="custom"` and the printed label: `<xref ref="..." text="custom">(15a)</xref>`.
+     A block printed with a Roman numeral ("Theorem I.") keeps its block, with the bare
+     numeral as its `title`; the build shows it as the number. In a book, PreTeXt's
+     chapter-prefixed numbering is used (chapter 3's theorems are 3.1, 3.2, ...), whatever
+     the original printed: keep `number="yes"` and the printed label in the `Original` comment.
+   - **Lists, signs and spellings that match the page** need no "As printed" comment unless
+     they are clearly misprints.
 9. **Files.** You may write only `source/entries/ENTRY.ptx`, `source/main.ptx` (macros),
    `assets/ENTRY-*`, and files under `transcription/entries/ENTRY/` (manifest, notes,
    zooms in `transcription/entries/ENTRY/zoom/`). Run only the commands in `job.yml`.
