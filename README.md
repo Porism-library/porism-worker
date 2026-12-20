@@ -44,8 +44,17 @@ that did it:
   record of the decisions (`transcription/review/<entry>.yml`), comments what was decided,
   opens an issue labelled `question` for what a person must decide (the transcription keeps
   the most likely reading meanwhile), and merges (`theon finish BOOK ENTRY PR`).
-- Merging needs push access to the repository; a volunteer without it leaves the pull
-  request reviewed and ready. `THEON_FINISH=0` stops after opening pull requests.
+- Doing all of that on the spot, merge included, needs push access to the book repository,
+  so only a maintainer's worker does it. `THEON_FINISH=0` stops after opening pull requests.
+- **Review jobs.** For everyone else the review is a job of its own: once an entry's pull
+  request is submitted, the catalog queues `<book>/<entry>/review`, and any worker (this
+  one included) can claim it. The worker runs the same pass without merging, pushes the
+  corrections and the record, and comments `/submit` on the review job; the catalog's bot
+  then merges the pull request as the organization's GitHub App when its checks pass and
+  the record is in it. A reviewer who cannot push to the transcriber's fork hands in a pull
+  request of their own holding the transcriber's commits, which the bot merges instead. A
+  review whose corrections do not validate, or whose edits do not match its decisions, is
+  not handed in: the job is released with the reason, for a person.
 
 A survey job:
 

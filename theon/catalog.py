@@ -21,6 +21,8 @@ from theon.claims import ClaimState, bot_state, parse_time, replay
 JOB_MARKER = re.compile(r"<!-- porism-job: (\S+) -->")
 SCOUT_MARKER = re.compile(r"<!-- porism-scout: ([^>]*?) -->")
 PRIORITY_MARKER = re.compile(r"<!-- porism-priority: (-?\d+) -->")
+PR_MARKER = re.compile(r"<!-- porism-pr: (https://github\.com/[\w.-]+/[\w.-]+/pull/\d+) -->")
+TRANSCRIBER_MARKER = re.compile(r"<!-- porism-transcriber: ([\w-]+) -->")
 # The order a round takes work in (the worker plan's cascade; later kinds come later).
 KIND_ORDER = ["review", "fix", "entry", "figures", "survey", "scout"]
 
@@ -49,6 +51,8 @@ class Job:
     entry_id: str | None = None
     items: list[str] = field(default_factory=list)       # scout jobs: Internet Archive ids
     priority: int = 0      # the catalog's priority (curated > still cited > votes); higher first
+    pr: str | None = None              # review jobs: the entry's pull request
+    transcribed_by: str | None = None  # review jobs: who handed that pull request in
 
     @property
     def slug(self) -> str:
@@ -114,6 +118,10 @@ def list_jobs(repo: str, with_claims: bool = True) -> list[Job]:
                   rights_basis=(rec.get("rights") or {}).get("basis"),
                   scan=choose_scan(rec, sources), record=rec,
                   entry_id=job_id.split("/")[1] if kind in ("entry", "review") else None, priority=priority)
+        if kind == "review":
+            body = issue.get("body") or ""
+            prm, tm = PR_MARKER.search(body), TRANSCRIBER_MARKER.search(body)
+            job.pr, job.transcribed_by = (prm.group(1) if prm else None), (tm.group(1) if tm else None)
         if with_claims:
             comments = gh.issue_comments(repo, job.issue)
             job.claim, _ = replay([c for c in comments if not c["is_bot"]])

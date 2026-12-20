@@ -24,7 +24,7 @@ from datetime import datetime
 from theon import __version__, catalog, gh
 from theon.config import Config
 
-SUPPORTED = ("entry", "survey", "scout")
+SUPPORTED = ("review", "entry", "survey", "scout")
 MAX_FAILURES_IN_A_ROW = 3          # then stop: something is wrong with this machine, not the jobs
 IDLE_SLEEP_S = (10 * 60, 20 * 60, 40 * 60, 60 * 60)
 
@@ -173,6 +173,10 @@ def pick(cfg: Config, jobs: list[catalog.Job], *, dry_run: bool, book: str | Non
         elif cannot is not None:
             cannot[j.job_id] = why
     candidates = [j for j in able if not locked_here(cfg, j)]
+    # A maintainer's worker finishes its own entries on the spot (finish_entry), so it leaves
+    # their review jobs alone: taking one would review the same pull request twice.
+    candidates = [j for j in candidates if not (j.kind == "review" and me and cfg.finish and j.transcribed_by == me
+                                                and finishes_own(cfg, j))]
     mine = [j for j in candidates if me and j.claim.status == "claimed" and j.claim.by == me]
     if mine:
         return mine[0]
@@ -222,12 +226,12 @@ def pilot_allows(cfg: Config, job: catalog.Job, jobs: list[catalog.Job], cannot:
 def precheck(job: catalog.Job) -> str | None:
     """Why this machine cannot do the job, checked before claiming it; None if it can."""
     from theon import tesseract
-    if job.kind in ("survey", "entry"):
+    if job.kind in ("survey", "entry", "review"):
         lang = tesseract.lang_for(job.language)
         if not tesseract.has(lang):
             return tesseract.missing_message(lang)
-    if job.kind == "entry" and not shutil.which("jing"):
-        return ("entry jobs validate PreTeXt offline with jing, which is not installed; "
+    if job.kind in ("entry", "review") and not shutil.which("jing"):
+        return ("entry and review jobs validate PreTeXt offline with jing, which is not installed; "
                 "on macOS: `brew install jing-trang`")
     return None
 
@@ -236,8 +240,8 @@ def do_job(cfg: Config, job: catalog.Job, *, model=None, dry_run=False, max_usd=
     """Claim, run, and submit or release one job.  Returns "done" (submitted, or a dry run that
     passed), "declined" (the job's own outcome said no, e.g. a poor scan; released with a note),
     "skipped" (not claimed) or "error" (the worker failed; released)."""
-    from theon.jobs import entry, scout, survey
-    runner = {"entry": entry.run, "survey": survey.run, "scout": scout.run}[job.kind]
+    from theon.jobs import entry, reviewjob, scout, survey
+    runner = {"entry": entry.run, "survey": survey.run, "scout": scout.run, "review": reviewjob.run}[job.kind]
     log(f"job {job.job_id} (#{job.issue}): {job.title}")
     lock = JobLock(cfg, job)
     if not lock.acquire():
@@ -302,6 +306,8 @@ def _do_job(cfg: Config, job: catalog.Job, runner, *, model=None, dry_run=False,
             cov = (facts.get("coverage") or {}).get("overall")
             note = (f"Transcribed by porism-worker {__version__}; validation {facts.get('validation')}"
                     + (f", {cov:.0%} of the scan's prose words found" if cov is not None else "") + ".")
+        elif job.kind == "review":
+            note = f"Reviewed by porism-worker {__version__}: {out.message}. Ready for the bot to merge."
         elif job.kind == "survey":
             facts = out.report.facts if out.report else {}
             note = (f"Survey done by porism-worker {__version__}: {facts.get('entries')} entries, "
@@ -310,14 +316,33 @@ def _do_job(cfg: Config, job: catalog.Job, runner, *, model=None, dry_run=False,
             note = f"Scouted by porism-worker {__version__}: {out.message.split(';')[0]}."
         catalog.submit(cfg.catalog, job, out.pr, note)
         log(f"submitted on #{job.issue}")
-        if job.kind == "entry" and cfg.finish:
+        if job.kind == "entry" and cfg.finish and finishes_own(cfg, job):
             finish_entry(cfg, job, out.pr, model=model, max_usd=max_usd)
+        elif job.kind == "entry" and cfg.finish:
+            log("the review is a job of its own in the queue: any worker, this one included, can take it")
         elif job.kind == "survey" and cfg.finish:
             finish_survey(cfg, job, out.pr, model=model, max_usd=max_usd)
         return "done"
     catalog.release(cfg.catalog, job, out.message[:1500])
     log(f"released #{job.issue} with a note")
     return "declined"
+
+
+_push_cache: dict[str, bool] = {}
+
+
+def finishes_own(cfg: Config, job: catalog.Job) -> bool:
+    """Whether this worker reviews and merges its own entries on the spot: only someone who
+    may push to the book repository (a maintainer) can.  Everyone else's entries are reviewed
+    through the queue's review jobs and merged by the catalog's bot."""
+    from theon.jobs.entry import book_repo
+    repo = book_repo(cfg, job)
+    if repo not in _push_cache:
+        try:
+            _push_cache[repo] = bool(((gh.api(f"repos/{repo}") or {}).get("permissions") or {}).get("push"))  # type: ignore[union-attr]
+        except gh.GitHubError:
+            _push_cache[repo] = False
+    return _push_cache[repo]
 
 
 def finish_entry(cfg: Config, job: catalog.Job, pr_url: str, *, model=None, max_usd=None) -> None:
