@@ -199,6 +199,16 @@ def coverage(tsv_text: str, pages: range, transcribed: str, *, own_title: str | 
     return {"by_page": result, "overall": total, "cut": cuts, "heading_not_found": sorted(unsure)}
 
 
+# Entry ids PreTeXt will not take as an xml:id: "index" would clash with the HTML build's
+# own index.html.  The catalog's skeleton (scripts/book-skeleton.mjs) uses the same map.
+RESERVED_XML_IDS = {"index": "book-index"}
+
+
+def root_xml_id(entry_id: str) -> str:
+    """The xml:id of an entry's root element: its id, unless PreTeXt reserves that."""
+    return RESERVED_XML_IDS.get(entry_id, entry_id)
+
+
 def check_entry(entry_id: str, element: str, entry_xml: str, base_main: str, new_main: str,
                 tsv_text: str | None, pages: range, *, own_title: str | None = None,
                 next_title: str | None = None, book_text: str | None = None,
@@ -212,8 +222,12 @@ def check_entry(entry_id: str, element: str, entry_xml: str, base_main: str, new
         return rep
     if root.tag != element:
         rep.errors.append(f"the root element is <{root.tag}>; it must stay <{element}>")
-    if root.get(XML_ID) != entry_id:
-        rep.errors.append(f'the root element\'s xml:id is "{root.get(XML_ID)}"; it must stay "{entry_id}"')
+    if root.get(XML_ID) not in (root_xml_id(entry_id), entry_id):
+        rep.errors.append(f'the root element\'s xml:id is "{root.get(XML_ID)}"; it must stay '
+                          f'"{root_xml_id(entry_id)}"')
+    elif root.get(XML_ID) in RESERVED_XML_IDS:
+        rep.errors.append(f'the root element\'s xml:id "{root.get(XML_ID)}" is reserved by PreTeXt '
+                          f'(it breaks the HTML build); use "{root_xml_id(entry_id)}"')
     if PLACEHOLDER in entry_xml:
         rep.errors.append("the placeholder paragraph is still there")
     bad = sorted({e.get(XML_ID) for e in root.iter() if e is not root and e.get(XML_ID)
@@ -451,6 +465,12 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     }, indent=2, ensure_ascii=False) + "\n")
 
     entry_path = work / "source" / "entries" / f"{eid}.ptx"
+    if root_xml_id(eid) != eid and f'xml:id="{eid}"' in base_entry:
+        # A skeleton seeded before the catalog knew the id was reserved: rename its root.
+        base_entry = base_entry.replace(f'xml:id="{eid}"', f'xml:id="{root_xml_id(eid)}"', 1)
+        if f'xml:id="{eid}"' in entry_path.read_text():
+            entry_path.write_text(entry_path.read_text().replace(
+                f'xml:id="{eid}"', f'xml:id="{root_xml_id(eid)}"', 1))
     tsv = work / "transcription" / "original-ocr.tsv"
     tsv_text = tsv.read_text(errors="replace") if tsv.exists() else None
     pages = range(first, last + 1)

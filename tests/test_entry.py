@@ -112,3 +112,12 @@ def test_an_earlier_failed_run_is_set_aside(tmp_path):
     assert (work / "source" / "entries" / "ch2.ptx").read_text() == "BASE ENTRY"
     assert (work / "source" / "main.ptx").read_text() == "BASE MAIN"
     assert [p.name for p in (work / "assets").iterdir()] == ["ch3-figure-1.pdf"] and not runs.exists()
+
+
+def test_a_reserved_entry_id_gets_another_root_xml_id():
+    good = GOOD.replace('xml:id="ch1"', 'xml:id="book-index"').replace('ch1-p', 'index-p')
+    new_main = add_macros(MAIN, ["\\newcommand{\\b}{b}"])
+    assert check_entry("index", "chapter", good, MAIN, new_main, None, range(15, 17)).ok
+    kept = good.replace('xml:id="book-index"', 'xml:id="index"')
+    rep = check_entry("index", "chapter", kept, MAIN, new_main, None, range(15, 17))
+    assert "reserved by PreTeXt" in " ".join(rep.errors)
