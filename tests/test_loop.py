@@ -94,3 +94,21 @@ def test_pick_follows_priority_across_kinds(only_english, tmp_path, monkeypatch)
                       rights_basis=None, scan=None, items=["p"], priority=-1)
     assert loop.pick(Config(), [plain_scout, entry, cited_scout], dry_run=True).job_id == "scout/c"
     assert loop.pick(Config(), [plain_scout, entry], dry_run=True).job_id == "book1/survey"
+
+
+def test_figures_wait_behind_transcription_of_equal_rank(only_english, tmp_path, monkeypatch):
+    monkeypatch.setenv("THEON_STATE", str(tmp_path))
+    monkeypatch.setattr(loop, "pilot_allows", lambda *a: True)
+    monkeypatch.setattr(loop.shutil, "which", lambda prog: "/usr/bin/" + prog)
+    fig = job(1, kind="figures")
+    fig.job_id = "book1/figures"
+    entry = job(2, kind="survey")
+    assert loop.pick(Config(), [fig, entry], dry_run=True).job_id == "book2/survey"
+    fig.priority = 5                    # a ranked book's figures still beat an unranked book's work
+    assert loop.pick(Config(), [fig, entry], dry_run=True).job_id == "book1/figures"
+
+
+def test_precheck_figures_needs_node(only_english, monkeypatch):
+    fig = job(1, kind="figures")
+    monkeypatch.setattr(loop.shutil, "which", lambda prog: None if prog in ("node", "npm") else "/usr/bin/" + prog)
+    assert "Node.js" in loop.precheck(fig)

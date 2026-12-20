@@ -14,8 +14,10 @@ into the library.
 ## What it does
 
 `theon work --loop` takes one job per round until you stop it; `--once` does one job.
-Three kinds of job so far: **entry** (one chapter, article, appendix or preface), **survey** (one per
-volume) and **scout** (a batch of Internet Archive items from the catalog's backlog). A round:
+Kinds of job so far: **entry** (one chapter, article, appendix or preface), **review** (of an
+entry someone else handed in), **figures** (redraw a book's scanned figures in PreFigure),
+**survey** (one per volume) and **scout** (a batch of Internet Archive items from the catalog's
+backlog). A round:
 
 1. Renews the lease on any job this worker holds (every 6 hours, also while a job runs).
 2. Resumes a job it holds; otherwise takes the next open job it can do, preferring a book
@@ -55,6 +57,33 @@ that did it:
   request of their own holding the transcriber's commits, which the bot merges instead. A
   review whose corrections do not validate, or whose edits do not match its decisions, is
   not handed in: the job is released with the reason, for a person.
+
+### Figures: redrawn in PreFigure, reviewed, swapped in
+
+An entry keeps each figure as a crop of the scan (`assets/<entry>-figure-K.pdf`). Once a
+book's entries are all in, the catalog queues a **figures job** for it (`<book>/figures`),
+behind every transcription job of equal rank; a reader's report about a figure queues one for
+that entry (`<book>/<entry>/figures-<n>`). For each crop the worker
+
+1. has an agent redraw it as a PreFigure diagram in the crop's own coordinates (one unit = a
+   crop pixel at 300 dpi, y up), with the **figure-redraw skill** (`theon/skills/figure-redraw`;
+   only figures jobs load it, so entry and review runs pay nothing for it) and the `./fig`
+   command: `grid` (the crop with a grid), `sample` (the dark runs down each column, which
+   name the curves of a one-colour drawing), `zoom`, and `build` (builds the diagram, lays it
+   over the crop and writes `compare.png`: crop, redraw, overlay in red and blue);
+2. has a fresh agent, which never sees the drawer's notes, compare redraw and crop part by part
+   and list the differences (`review.yml`); a must-fix finding sends it back to the drawer once,
+   then to a second fresh review;
+3. puts each redraw that passed into its entry (the `<image>` keeps its width and description;
+   the crop stays in `assets/`), validates the whole book, and records every figure in the
+   book's `figures.yml` (redrawn, or still the crop and how many jobs have tried; after two, or
+   when the agent says it is no line drawing, the crop stays for good).
+
+The pull request (branch `figures/redraw`, or `figures/<entry>` for a report) is handed in
+with `/submit`, and the catalog's bot merges it when its checks pass and `figures.yml` records
+a clean review. Figures never hold back an entry or a listing. `theon figures BOOK [--only
+ch1-figure-1] [--dry-run]` runs one by hand, with no claim. Needs Node.js (PreFigure sets its
+labels with MathJax): `brew install node`.
 
 A survey job:
 
@@ -216,7 +245,6 @@ inside a container (as Tau Ceti's `--bubble` does) is planned next.
 
 ## Next
 
-- Figures jobs: redraw an entry's cropped figures in PreFigure, checked against the crop and reviewed.
 - Merging for volunteers without push access (a GitHub App that merges a pull request the worker's review passed).
 - The container sandbox.
 
