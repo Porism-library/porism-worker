@@ -128,7 +128,18 @@ def work(cfg: Config, args) -> int:
         sys.exit("say --once for one job, or --loop to keep going until stopped")
     cfg.ensure()
     return loop.run_loop(cfg, pacer=make_pacer(cfg, args), model=args.model, max_usd=args.max_usd,
-                         book=args.book, once=args.once, dry_run=args.dry_run, job_id=args.job)
+                         book=args.book, once=args.once, dry_run=args.dry_run, job_id=args.job,
+                         kinds=kinds_arg(args))
+
+
+def kinds_arg(args) -> tuple[str, ...]:
+    from theon.loop import SUPPORTED
+    kinds = tuple(k for k in (args.kinds or ",".join(SUPPORTED)).split(",") if k)
+    kinds = tuple(k for k in kinds if k not in (args.skip_kinds or "").split(","))
+    bad = [k for k in kinds if k not in SUPPORTED]
+    if bad:
+        sys.exit(f"unknown job kind(s) {', '.join(bad)}; this version does {', '.join(SUPPORTED)}")
+    return kinds
 
 
 def review(cfg: Config, args) -> int:
@@ -276,6 +287,8 @@ def main(argv: list[str] | None = None) -> None:
     w.add_argument("--dry-run", action="store_true", help="no claim, no pull request, no comments")
     w.add_argument("--job", help="a job id or issue number")
     w.add_argument("--book", help="only jobs of this book")
+    w.add_argument("--kinds", help="only these job kinds, comma-separated (default: every kind this version does)")
+    w.add_argument("--skip-kinds", help="never these job kinds, comma-separated, e.g. scout")
     w.add_argument("--model", help="the model for the agent (default: the agent's own default; with "
                                    "Codex choose a strong one: a light model misreads look-alike symbols)")
     w.add_argument("--max-usd", type=float, help="stop the agent past this cost (Claude Code with an API key)")

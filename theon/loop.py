@@ -369,7 +369,7 @@ def finish_survey(cfg: Config, job: catalog.Job, pr_url: str, *, model=None, max
 
 
 def run_loop(cfg: Config, *, pacer, model=None, max_usd=None, book=None, once=False, dry_run=False,
-             job_id: str | None = None) -> int:
+             job_id: str | None = None, kinds: tuple[str, ...] = SUPPORTED) -> int:
     stopper = Stopper(cfg)
     idle = 0
     failed: set[str] = set()          # jobs that failed on this machine: not retried this session
@@ -387,7 +387,7 @@ def run_loop(cfg: Config, *, pacer, model=None, max_usd=None, book=None, once=Fa
                     return 1
             else:
                 cannot: dict[str, str] = {}
-                job = pick(cfg, jobs, dry_run=dry_run, book=book, skip=failed, cannot=cannot)
+                job = pick(cfg, jobs, dry_run=dry_run, book=book, only=kinds, skip=failed, cannot=cannot)
                 for jid, why in cannot.items():
                     if jid not in told:
                         log(f"skipping {jid}: {why}")
