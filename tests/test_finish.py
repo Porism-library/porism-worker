@@ -75,3 +75,14 @@ def test_missing_steps_for_old_surveys():
     t = missing_steps(["conventions", "html_chunking"])
     assert "Glyph census" in t and "Web pages" in t and "html_chunking: {level" in t and "{glyphs:" in t
     assert "Glyph census" not in missing_steps(["html_chunking"])
+
+
+def test_pilot_is_a_chapter():
+    from theon.jobs.finish import pilot_entries, pilot_state
+    rec = {"contents": [{"id": "preface", "kind": "front-matter"}, {"id": "ch1", "kind": "chapter"},
+                        {"id": "appendix", "kind": "appendix"}]}
+    assert pilot_entries(rec) == ["ch1"]
+    appendix_merged = [{"state": "closed", "merged_at": "x", "head": {"ref": "entry/appendix"}}]
+    assert pilot_state(appendix_merged, ["ch1"]) == "pilot"
+    assert pilot_state(appendix_merged) == "open"
+    assert pilot_entries({"contents": [{"id": "a", "kind": "appendix"}]}) == ["a"]

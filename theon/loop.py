@@ -200,8 +200,9 @@ def pilot_allows(cfg: Config, job: catalog.Job, jobs: list[catalog.Job], cannot:
     if job.kind != "entry":
         return True
     from theon.jobs.entry import book_repo
-    from theon.jobs.finish import entry_prs, pilot_state
+    from theon.jobs.finish import entry_prs, pilot_entries, pilot_state
     repo = book_repo(cfg, job)
+    eligible = pilot_entries(job.record)
     cached = _pilot_cache.get(repo)
     if cached and cached[1] == "open":
         state = "open"
@@ -209,14 +210,17 @@ def pilot_allows(cfg: Config, job: catalog.Job, jobs: list[catalog.Job], cannot:
         state = cached[1]
     else:
         try:
-            state = pilot_state(entry_prs(repo))
+            state = pilot_state(entry_prs(repo), eligible)
         except gh.GitHubError:
             state = "open"          # no repository to ask: the catalog's queue decides
         _pilot_cache[repo] = (time.time(), state)
     if state == "pilot":
-        # The pilot is the first entry nobody holds yet; once one is claimed, the rest wait.
-        held = [j for j in jobs if j.kind == "entry" and j.book_id == job.book_id and j.claim.status == "claimed"]
-        if not held:
+        # The pilot is the book's first chapter (or article) that nobody holds yet; once one
+        # is claimed, the rest wait.
+        book_jobs = {str(j.entry_id): j for j in jobs if j.kind == "entry" and j.book_id == job.book_id}
+        held = [e for e in eligible if e in book_jobs and book_jobs[e].claim.status == "claimed"]
+        free = [e for e in eligible if e in book_jobs and book_jobs[e].claim.status == "open"]
+        if not held and free and str(job.entry_id) == free[0]:
             return True
     if state != "open" and cannot is not None:
         cannot[job.job_id] = "waiting for the book's first entry and its conventions to be merged"
