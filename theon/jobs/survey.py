@@ -142,7 +142,7 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         elif report.ok:
             log("using the survey from an earlier run, which passes the checks")
             attempts = ()
-    if attempts and results:
+    if attempts == (1, 2) and results:
         # Earlier runs whose survey does not pass: start again, counting only this run's.
         runs_file.rename(runs_file.with_name(f"agent-runs.earlier-{_now().replace(':', '')}.json"))
         if out.exists():
@@ -249,11 +249,82 @@ def chunking_line(hc) -> str:
     return line
 
 
+_YAML_ESCAPES = set('0abtnvfreN_LP "/\\\t')
+
+
+def quote_latex(text: str) -> tuple[str, int]:
+    """Double the backslashes of LaTeX commands written inside double-quoted YAML strings.
+
+    Agents write `"... \\leqq ..."` despite being told not to.  YAML then either refuses the
+    file (`\\l` is no escape) or, worse, reads `\\theta` as a tab and `heta`.  A backslash
+    in a double-quoted string is kept as a backslash when it is followed by two or more
+    letters (a command name), or by a character that is no YAML escape (`\\,`, `\\{`).
+    Returns the text and the number of backslashes doubled."""
+    out: list[str] = []
+    fixed = 0
+    i, n = 0, len(text)
+    state = "plain"
+    while i < n:
+        c = text[i]
+        if state == "plain":
+            if c == "#" and (i == 0 or text[i - 1] in " \t\n"):
+                j = text.find("\n", i)
+                j = n if j < 0 else j
+                out.append(text[i:j])
+                i = j
+                continue
+            if c == "'" and (i == 0 or text[i - 1] in " \t\n[{,:-"):
+                state = "single"
+            elif c == '"' and (i == 0 or text[i - 1] in " \t\n[{,:-"):
+                state = "double"
+            out.append(c)
+        elif state == "single":
+            if c == "'":
+                if i + 1 < n and text[i + 1] == "'":
+                    out.append("''")
+                    i += 2
+                    continue
+                state = "plain"
+            out.append(c)
+        else:  # double
+            if c == '"':
+                state = "plain"
+                out.append(c)
+            elif c == "\\" and i + 1 < n:
+                nxt = text[i + 1]
+                command = nxt.isalpha() and i + 2 < n and text[i + 2].isalpha()
+                hexcode = nxt in "xuU" and i + 2 < n and text[i + 2] in "0123456789abcdefABCDEF"
+                if (command and not hexcode) or (nxt not in _YAML_ESCAPES and not hexcode
+                                                 and nxt != "\n"):
+                    out.append("\\\\")
+                    fixed += 1
+                    i += 1
+                    continue
+                out.append(text[i:i + 2])
+                i += 2
+                continue
+            else:
+                out.append(c)
+        i += 1
+    return "".join(out), fixed
+
+
 def load_survey(out: Path) -> tuple[dict | None, Report | None]:
-    """survey.yml, or a failed check naming the YAML error (LaTeX in a double-quoted string,
-    say), for the agent to correct."""
+    """survey.yml, or a failed check naming the YAML error, for the agent to correct.
+    LaTeX in double-quoted strings is repaired in place first (quote_latex)."""
+    text = out.read_text()
+    repaired, fixed = quote_latex(text)
+    if fixed:
+        try:
+            yaml().load(repaired)
+        except Exception:  # noqa: BLE001  leave the file for the agent to correct
+            pass
+        else:
+            print(f"survey.yml: doubled {fixed} backslash(es) of LaTeX in double-quoted strings")
+            out.write_text(repaired)
+            text = repaired
     try:
-        data = yaml().load(out.read_text())
+        data = yaml().load(text)
     except Exception as e:  # noqa: BLE001  (ruamel's YAMLError and its scanner errors)
         return None, Report(errors=[f"survey.yml is not valid YAML: {str(e).strip()[:600]}. Write any "
                                     "string holding a backslash in single quotes, never double quotes"])
