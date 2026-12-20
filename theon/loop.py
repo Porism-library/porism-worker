@@ -4,7 +4,9 @@ A round takes the first step that has work, so unfinished business beats new wor
   1. keep leases alive: /renew every job this worker holds once 6 hours have passed;
   2. resume a job this worker holds but has not submitted;
   3. new work, by kind in the worker plan's order (review, fix, entry, figures, survey),
-     for the kinds this version can do.
+     for the kinds this version can do.  A book's first entry goes alone; its other entries
+     wait until it is merged.  An entry's pull request is then reviewed, fixed and merged
+     by the same worker (theon.jobs.finish).
 Before starting a job, the pacer must agree that the volunteer's plan has room.
 
 Stopping: Ctrl-C (or `theon stop`) lets the current step finish, then exits; a second
@@ -174,6 +176,7 @@ def pick(cfg: Config, jobs: list[catalog.Job], *, dry_run: bool, book: str | Non
     mine = [j for j in candidates if me and j.claim.status == "claimed" and j.claim.by == me]
     if mine:
         return mine[0]
+    candidates = [j for j in candidates if pilot_allows(cfg, j, jobs, cannot)]
     usable = [j for j in candidates if j.claim.status == "open"
               and (j.scan is None or j.scan.fetch == "auto" or fetch.cached(cfg, j.scan))]
     # The catalog's priority wins: a still-cited scout batch (priority 1) goes before work on an
@@ -181,6 +184,39 @@ def pick(cfg: Config, jobs: list[catalog.Job], *, dry_run: bool, book: str | Non
     # one at a time: prefer a book whose scan is already here, and books before scouting.
     usable.sort(key=lambda j: (-j.priority, j.kind == "scout", j.scan is None or fetch.cached(cfg, j.scan) is None))
     return usable[0] if usable else None
+
+
+_pilot_cache: dict[str, tuple[float, str]] = {}
+
+
+def pilot_allows(cfg: Config, job: catalog.Job, jobs: list[catalog.Job], cannot: dict[str, str] | None) -> bool:
+    """A book's first entry goes alone: until one entry is merged (with the conventions its
+    review settled), the book's other entries wait, so that the entries transcribed in
+    parallel afterwards all follow the same rules."""
+    if job.kind != "entry":
+        return True
+    from theon.jobs.entry import book_repo
+    from theon.jobs.finish import entry_prs, pilot_state
+    repo = book_repo(cfg, job)
+    cached = _pilot_cache.get(repo)
+    if cached and cached[1] == "open":
+        state = "open"
+    elif cached and time.time() - cached[0] < 300:
+        state = cached[1]
+    else:
+        try:
+            state = pilot_state(entry_prs(repo))
+        except gh.GitHubError:
+            state = "open"          # no repository to ask: the catalog's queue decides
+        _pilot_cache[repo] = (time.time(), state)
+    if state == "pilot":
+        # The pilot is the first entry nobody holds yet; once one is claimed, the rest wait.
+        held = [j for j in jobs if j.kind == "entry" and j.book_id == job.book_id and j.claim.status == "claimed"]
+        if not held:
+            return True
+    if state != "open" and cannot is not None:
+        cannot[job.job_id] = "waiting for the book's first entry and its conventions to be merged"
+    return state == "open"
 
 
 def precheck(job: catalog.Job) -> str | None:
@@ -274,10 +310,37 @@ def _do_job(cfg: Config, job: catalog.Job, runner, *, model=None, dry_run=False,
             note = f"Scouted by porism-worker {__version__}: {out.message.split(';')[0]}."
         catalog.submit(cfg.catalog, job, out.pr, note)
         log(f"submitted on #{job.issue}")
+        if job.kind == "entry" and cfg.finish:
+            finish_entry(cfg, job, out.pr, model=model, max_usd=max_usd)
+        elif job.kind == "survey" and cfg.finish:
+            finish_survey(cfg, job, out.pr, model=model, max_usd=max_usd)
         return "done"
     catalog.release(cfg.catalog, job, out.message[:1500])
     log(f"released #{job.issue} with a note")
     return "declined"
+
+
+def finish_entry(cfg: Config, job: catalog.Job, pr_url: str, *, model=None, max_usd=None) -> None:
+    """Review, fix and merge the entry's pull request (theon.jobs.finish).  A failure here
+    leaves the pull request open for `theon finish` or a person; the job stays submitted."""
+    from theon.jobs import finish
+    try:
+        res = finish.run(cfg, job.book_id, str(job.entry_id), int(pr_url.rstrip("/").split("/")[-1]),
+                         reviewers=cfg.reviewers, model=model, max_usd=max_usd, log=log)
+        log(f"finish: {res}")
+    except Exception as e:  # noqa: BLE001
+        log(f"finishing {pr_url} failed: {str(e).strip() or type(e).__name__}; left open for `theon finish`")
+
+
+def finish_survey(cfg: Config, job: catalog.Job, pr_url: str, *, model=None, max_usd=None) -> None:
+    """Review the survey's pull request, fix what the review confirms, and merge it."""
+    from theon.jobs import finish
+    try:
+        res = finish.run_survey(cfg, job, int(pr_url.rstrip("/").split("/")[-1]), model=model,
+                                max_usd=max_usd, log=log)
+        log(f"finish: {res}")
+    except Exception as e:  # noqa: BLE001
+        log(f"finishing {pr_url} failed: {str(e).strip() or type(e).__name__}; left open for `theon finish-survey`")
 
 
 def run_loop(cfg: Config, *, pacer, model=None, max_usd=None, book=None, once=False, dry_run=False,

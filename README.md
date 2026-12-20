@@ -23,6 +23,30 @@ volume) and **scout** (a batch of Internet Archive items from the catalog's back
 3. Asks the pacer whether your plan has room (see Usage limits); if not, sleeps until it
    does, renewing leases meanwhile.
 
+### Survey, review, transcribe, review: no person in between
+
+People approve two things: what gets scouted into the catalog (scout pull requests) and the
+final listing with its rights sign-off. Everything between is AI work, finished by the worker
+that did it:
+
+- **Survey.** After opening the survey's pull request, the worker has a fresh agent review
+  it against the scan (`theon review-survey`). If the review reports anything that would cut
+  a job wrongly, an agent settles each finding on the page image and corrects the survey,
+  the survey's checks run again, and the pull request is merged (`theon finish-survey`).
+- **The pilot entry.** A book's first entry goes alone; its other entries wait (the loop
+  skips them) until it is merged. Its review may add book-wide rules to
+  `transcription/conventions.md`, so the entries transcribed in parallel afterwards all
+  follow the same rules.
+- **Each entry.** After opening the entry's pull request, the worker has two fresh reviewers
+  (Claude and, where it is installed, Codex; `THEON_REVIEWERS`) check it against the scan.
+  An agent then settles every finding on the page image: fixed, rejected as a false alarm,
+  or a question it cannot settle. The worker validates the book, pushes the fixes and a
+  record of the decisions (`transcription/review/<entry>.yml`), comments what was decided,
+  opens an issue labelled `question` for what a person must decide (the transcription keeps
+  the most likely reading meanwhile), and merges (`theon finish BOOK ENTRY PR`).
+- Merging needs push access to the repository; a volunteer without it leaves the pull
+  request reviewed and ready. `THEON_FINISH=0` stops after opening pull requests.
+
 A survey job:
 
 1. Reads the open jobs from the catalog's job issues and the volume's record.
@@ -173,7 +197,8 @@ inside a container (as Tau Ceti's `--bubble` does) is planned next.
 
 ## Next
 
-- Entry (chapter/article) jobs into per-volume repositories, then figures, fix and review jobs.
+- Figures jobs: redraw an entry's cropped figures in PreFigure, checked against the crop and reviewed.
+- Merging for volunteers without push access (a GitHub App that merges a pull request the worker's review passed).
 - The container sandbox.
 
 ## License
