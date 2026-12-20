@@ -33,6 +33,21 @@ NOT_PILOT_RULES = ("Do not change `transcription/conventions.md`: a finding that
                    "book-wide rule is a question.")
 
 
+VALIDATE_AGAIN = """The book no longer validates after your corrections to `source/entries/ENTRY.ptx`.
+The validator says:
+
+```
+ERRORS
+```
+
+Correct the markup in `source/entries/ENTRY.ptx` so that it validates, keeping every
+decision you made and the text as the scan has it. The usual cause is an element where
+PreTeXt's schema does not allow it: `paragraphs` cannot stand inside an `introduction`
+(make a run-in head the opening words of a `p` instead), and `sc` is not allowed in a
+footnote (write the word plainly, with a comment). Change nothing else, and do not change
+`resolution.yml` except to correct a note."""
+
+
 def prompt_text(entry_id: str, pilot: bool) -> str:
     text = resources.files("theon").joinpath("prompts/fix.md").read_text()
     return text.replace("PILOT_RULES", PILOT_RULES if pilot else NOT_PILOT_RULES).replace("ENTRY", entry_id)
@@ -210,6 +225,15 @@ def run(cfg: Config, book_id: str, eid: str, pr: int, *, reviewers=("claude", "c
         return {"ok": False, "message": "the fixing agent wrote no resolution.yml", "log": str(logfile)}
     decisions = [d for d in resolution.get("decisions") or [] if isinstance(d, dict)]
     valid, vout = run_validation(cfg, work)
+    if not valid:
+        # Usually a PreTeXt placement rule the fix broke (an element where the schema does not
+        # allow it): give the agent the errors once.
+        log("the book does not validate after the fixes: asking the agent to correct the markup")
+        res2 = agent.run(VALIDATE_AGAIN.replace("ENTRY", eid).replace("ERRORS", vout[-4000:]), work,
+                         logfile.with_name(logfile.stem + "-validate.jsonl"), readable=[cfg.skill],
+                         writable=writable, commands=[scan_cmd], model=model, max_usd=max_usd, backend=cfg.agent)
+        if res2.ok:
+            valid, vout = run_validation(cfg, work)
 
     # 4. Push the fixes (and the record of the review) to the pull request.
     # What the agent changed is held against what it says it fixed: an edit that no finding
@@ -256,6 +280,18 @@ def run(cfg: Config, book_id: str, eid: str, pr: int, *, reviewers=("claude", "c
         log("not merged: the fixing agent's edits and its decisions do not match (see the pull request)")
     elif merge:
         perms = (gh.api(f"repos/{repo}") or {}).get("permissions", {})  # type: ignore[union-attr]
+        if perms.get("push"):
+            # Entries finished side by side: one merged since this branch took main in, and
+            # its macros now conflict with ours.  Take main in again just before merging.
+            submit._git(clone, "fetch", "-q", "origin", base)
+            if submit._git(clone, "merge-base", "--is-ancestor", f"origin/{base}", "HEAD",
+                           check=False).returncode != 0:
+                if merge_main(clone, base) and run_validation(cfg, clone)[0]:
+                    submit._git(clone, "push", "-q", remote, f"HEAD:refs/heads/{head['ref']}")
+                    new_sha = submit._git(clone, "rev-parse", "HEAD").stdout.strip()
+                else:
+                    log("main moved on and no longer merges cleanly into this entry: not merged")
+                    perms = {}
         if perms.get("push"):
             try:
                 gh.api(f"repos/{repo}/pulls/{pr}/merge", "PUT", {"merge_method": "merge", "sha": new_sha})
