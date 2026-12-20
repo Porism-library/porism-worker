@@ -263,6 +263,23 @@ def check_survey(s: dict, pdf_pages: int, page_texts: list[str] | None = None,
     r.facts["conventions"] = len(conv or [])
     r.facts["conventions_unsettled"] = sum(1 for c in conv or [] if isinstance(c, dict) and c.get("settled") is False)
 
+    # How the web edition is cut into pages: PreTeXt's chunking level, 1 = one page per
+    # chapter (or article), 2 = one page per section. Chosen per book so pages are a
+    # sensible length; the survey proposes it and the survey's reviewer confirms it.
+    hc = s.get("html_chunking")
+    suggested = suggest_chunking(contents)
+    if hc is None:
+        r.warnings.append(f"no html_chunking: the book will start with level {suggested} "
+                          f"(median entry length); the reviewer should confirm it")
+        r.facts["html_chunking"] = suggested
+    elif not (isinstance(hc, dict) and hc.get("level") in (1, 2) and str(hc.get("reason", "")).strip()):
+        r.errors.append("html_chunking needs level (1 = page per chapter, 2 = page per section) and a reason")
+    else:
+        r.facts["html_chunking"] = hc["level"]
+        if hc["level"] != suggested:
+            r.warnings.append(f"html_chunking level {hc['level']} differs from what the entry lengths suggest "
+                              f"({suggested}); check the reason: {hc['reason']}")
+
     for f in s.get("figures") or []:
         if not (isinstance(f, dict) and isinstance(f.get("pdf_page"), int) and 1 <= f["pdf_page"] <= pdf_pages):
             r.errors.append(f"figure {f!r} needs a pdf_page within the scan")
@@ -273,6 +290,26 @@ def check_survey(s: dict, pdf_pages: int, page_texts: list[str] | None = None,
 
 
 PROSE_WORD = re.compile(r"[^\W\d_]{4,}[.,;:]?")
+
+
+def suggest_chunking(contents: list) -> int:
+    """PreTeXt chunking level for the web edition from the entries' lengths: one page per
+    chapter when the median chapter (or article) is short enough to read as one page, one
+    page per section when chapters are long."""
+    lengths = []
+    for e in contents or []:
+        if not isinstance(e, dict) or e.get("kind") not in ("chapter", "article", "appendix"):
+            continue
+        rng = parse_range(e.get("pdf_pages"))
+        if rng and rng[0].isdigit() and rng[1].isdigit():
+            lengths.append(int(rng[1]) - int(rng[0]) + 1)
+    if not lengths:
+        return 2
+    lengths.sort()
+    return 1 if lengths[len(lengths) // 2] <= CHAPTER_PAGE_MAX else 2
+
+
+CHAPTER_PAGE_MAX = 20   # scan pages a chapter may have and still read well as one web page
 
 
 def ocr_quality(tsv_text: str) -> dict:

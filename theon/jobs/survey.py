@@ -172,6 +172,9 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         return Outcome(False, "survey failed its checks:\n" + "\n".join(f"- {e}" for e in report.errors),
                        report=report)
 
+    if survey.get("html_chunking") is None:
+        survey["html_chunking"] = {"level": report.facts.get("html_chunking", 2),
+                                   "reason": "worker default from the median chapter length"}
     # The catalog record, updated, and the survey with where it came from.
     record = yaml().load(dumps(job.record))
     notes = merge_contents(record, survey, job.issue)
@@ -210,6 +213,13 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
                         title=f"Survey: {job.title}", body=summary,
                         message=f"Survey {job.book_id}")
     return Outcome(True, f"opened {pr}", pr=pr, report=report, files=files)
+
+
+def chunking_line(hc) -> str:
+    if not isinstance(hc, dict):
+        return "not given"
+    kind = {1: "one page per chapter", 2: "one page per section"}.get(hc.get("level"), f"level {hc.get('level')}")
+    return f"{kind} (PreTeXt chunking level {hc.get('level')}): {hc.get('reason', '')}. Change it here if pages would be too long or too short."
 
 
 def catalog_repo(cfg: Config) -> str:
@@ -251,6 +261,8 @@ The page map, notation sheet and figure list are in `surveys/{job.book_id}.yml`.
 
 Warnings, to look at first:
 {bullets(report.warnings)}
+
+Web pages: {chunking_line(survey.get('html_chunking'))}
 
 Glyph census (becomes the book's `transcription/conventions.md`; check each rule on the pages given):
 {bullets(census)}

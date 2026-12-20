@@ -155,3 +155,16 @@ def test_glyph_census_is_checked():
     bad = survey(conventions=[{"glyphs": "a / α", "rule": "tail", "reference_pdf_pages": [99]}])
     assert not check_survey(bad, 12, texts()).ok
     assert any("glyph census" in w for w in check_survey(survey(), 12, texts()).warnings)
+
+
+def test_html_chunking():
+    r = check_survey(survey(), 12, texts())
+    assert r.facts["html_chunking"] == 1 and any("html_chunking" in w for w in r.warnings)
+    r = check_survey(survey(html_chunking={"level": 1, "reason": "short chapters"}), 12, texts())
+    assert r.ok and not any("html_chunking" in w for w in r.warnings)
+    r = check_survey(survey(html_chunking={"level": 2, "reason": "long sections"}), 12, texts())
+    assert r.ok and any("differs" in w for w in r.warnings)
+    assert not check_survey(survey(html_chunking={"level": 3}), 12, texts()).ok
+    long = [{"id": f"ch{i}", "kind": "chapter", "title": "x", "pdf_pages": f"{i*40}-{i*40+39}"} for i in range(1, 4)]
+    from theon.checks import suggest_chunking
+    assert suggest_chunking(long) == 2
