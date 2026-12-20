@@ -1,0 +1,15 @@
+# Project Gutenberg ebook 38079 (Hardy, Orders of Infinity): its macros, and what each prints.
+\cgt = \succ
+\clt = \prec
+\ceq = \asymp
+\ceqq = \asympbar
+\cgeq = \succcurlyeq
+\cleq = \preccurlyeq
+\eqq = \equiv
+\dd = \partial
+\geq = \geqslant      # the key renews \leq and \geq to the slanted signs the book prints
+\leq = \leqslant
+\lf = lf
+\llf = llf
+\ff = ff
+\Li = Li

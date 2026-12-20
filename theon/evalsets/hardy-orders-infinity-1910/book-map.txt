@@ -1,0 +1,2 @@
+# The transcription's spellings that print what the key spells another way.
+\surd = \sqrt         # the book's small surd has no vinculum; the key writes \sqrt

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import platform
 import shutil
 import subprocess
@@ -171,6 +172,38 @@ def finish_survey_cmd(cfg: Config, args) -> int:
     return 0 if res.get("ok") else 1
 
 
+def score_cmd(cfg: Config, args) -> int:
+    """Score a book checkout's mathematics against its key: no agent, no tokens."""
+    from importlib import resources
+    from pathlib import Path
+    from theon import score
+    book_dir = Path(args.dir)
+    book_id = args.book
+    if not book_id:
+        m = re.search(r"^book_id:\s*(\S+)", (book_dir / "porism.yml").read_text(), re.M) if (book_dir / "porism.yml").exists() else None
+        book_id = m.group(1) if m else book_dir.resolve().name
+    set_dir = Path(args.set) if args.set else Path(str(resources.files("theon").joinpath("evalsets", book_id)))
+    if not (set_dir / "key.txt").exists():
+        print(f"no scoring set for {book_id} ({set_dir}): it needs key.txt naming a LaTeX key")
+        return 2
+    scores, settled = score.score_book(book_dir, set_dir, cfg.state / "keys", only=args.entry)
+    print(score.report(scores, limit=args.limit))
+    if settled:
+        print(f"\n{settled} difference(s) already settled on the page image are left out ({set_dir / 'accepted.txt'}).")
+    return 1 if any(s.symbol_differences for s in scores.values()) else 0
+
+
+def cost_cmd(cfg: Config, args) -> int:
+    """Where the tokens of past agent runs went, from the worker's own logs."""
+    from pathlib import Path
+    from theon import costs
+    files = sorted(Path(args.logs or cfg.logs).glob("*.jsonl"))
+    if args.match:
+        files = [f for f in files if args.match in f.name]
+    print(costs.table([costs.summarize(f) for f in files[-args.last:]]))
+    return 0
+
+
 def stop(cfg: Config, args) -> int:
     cfg.ensure()
     (cfg.state / "stop").touch()
@@ -286,6 +319,18 @@ def main(argv: list[str] | None = None) -> None:
     rs.add_argument("--max-usd", type=float)
     rs.add_argument("--agent", choices=("claude", "codex"))
     rs.set_defaults(fn=review_survey)
+    sc = sub.add_parser("score", help="score a book checkout's mathematics against a LaTeX key (no agent, no tokens)")
+    sc.add_argument("dir", help="a checkout of the book repository")
+    sc.add_argument("--book", help="the book's catalog id (default: from porism.yml)")
+    sc.add_argument("--entry", help="only this entry")
+    sc.add_argument("--set", help="the scoring set's folder (default: the one shipped for this book)")
+    sc.add_argument("--limit", type=int, default=60, help="how many differences to list")
+    sc.set_defaults(fn=score_cmd)
+    co = sub.add_parser("cost", help="where past agent runs spent their tokens, from the logs")
+    co.add_argument("--logs", help="the folder of .jsonl logs (default: the worker's own)")
+    co.add_argument("--match", help="only logs whose name contains this (a book id, 'review', 'entry')")
+    co.add_argument("--last", type=int, default=40, help="how many of the newest logs")
+    co.set_defaults(fn=cost_cmd)
     a = sub.add_parser("add-scan", help="add a scan you downloaded by hand")
     a.add_argument("scan", help="PROVIDER:ID as the catalog records it")
     a.add_argument("file")
