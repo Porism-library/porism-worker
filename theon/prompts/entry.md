@@ -115,6 +115,22 @@ READING
      wrong in the original", zoom into it and confirm that the page prints it that way.
      "cquation" for "equation", "scq." for "seq.", "tbat" for "that" are the OCR's, not the
      printer's: transcribe the word the page shows. Keep only true misprints as printed.
+   - **A faint or broken mark that does not change the meaning** (a speck that might be a
+     comma, a worn accent, a hairline bar) is kept at its sensible reading with a comment
+     saying what the page shows. Put it in your notes, but do not raise it as a question
+     for a person. Raise only marks whose reading changes the mathematics or the sense.
+     A figure broken in the print that the mathematics forces may be supplied, keeping the
+     `UNREADABLE` comment.
+   - **A word hyphenated at a line end** ("co-" / "ordinates") follows the entry's own
+     spelling of that word elsewhere ("coördinates"); keep a hyphen only where the entry
+     prints the word hyphenated mid-line too.
+   - **A radical printed short** (no overline) covers the single symbol after the sign
+     unless that reading is mathematically wrong; then it covers the extent the mathematics
+     requires, checked against the same expression elsewhere in the entry, with a comment.
+   - **A footnote mark printed twice** with only one footnote: attach the note to the mark
+     its text belongs to, and record the other mark in a comment instead of printing it.
+   - **Lists, signs and spellings that match the page** need no "As printed" comment unless
+     they are clearly misprints.
 9. **Files.** You may write only `source/entries/ENTRY.ptx`, `source/main.ptx` (macros),
    `assets/ENTRY-*`, and files under `transcription/entries/ENTRY/` (manifest, notes,
    zooms in `transcription/entries/ENTRY/zoom/`). Run only the commands in `job.yml`.
