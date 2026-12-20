@@ -238,7 +238,13 @@ def chunking_line(hc) -> str:
     if not isinstance(hc, dict):
         return "not given"
     kind = {1: "one page per chapter", 2: "one page per section"}.get(hc.get("level"), f"level {hc.get('level')}")
-    return f"{kind} (PreTeXt chunking level {hc.get('level')}): {hc.get('reason', '')}. Change it here if pages would be too long or too short."
+    line = f"{kind} (PreTeXt chunking level {hc.get('level')}): {hc.get('reason', '')}. Change it here if pages would be too long or too short."
+    if hc.get("level") == 1:
+        sl = hc.get("section_list") or "titled"
+        line += " " + {"titled": "Each chapter with titled sections opens with a linked list of them.",
+                       "all": "Each chapter opens with a linked list of its sections.",
+                       "no": "No list of sections under chapter headings."}.get(sl, f"section_list: {sl}")
+    return line
 
 
 def catalog_repo(cfg: Config) -> str:
