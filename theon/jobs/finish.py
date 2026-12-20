@@ -341,6 +341,24 @@ def run(cfg: Config, book_id: str, eid: str, pr: int, *, reviewers=("claude", "c
             "questions": len(questions), "pr": pr, "log": str(logfile)}
 
 
+def missing_steps(missing: list[str]) -> str:
+    """The survey prompt's steps for parts an older survey lacks (the glyph census, the web
+    pages), for the agent that finishes it to add."""
+    text = resources.files("theon").joinpath("prompts/survey.md").read_text()
+    steps = []
+    if "conventions" in missing:
+        steps.append(text[text.index("6. **Glyph census.**"):text.index("7. **Web pages.**")])
+    if "html_chunking" in missing:
+        steps.append(text[text.index("7. **Web pages.**"):text.index("8. Record")])
+    form = "\n".join(l for l in text.splitlines()
+                     if l.startswith(("conventions:", "html_chunking:")) or l.startswith(("  - {glyphs", "     reference_pdf", "     crops")))
+    return ("\n\n## Also: parts this survey was written without\n\n"
+            "This survey was made before the survey job asked for the following. Add them to "
+            "`transcription/survey.yml` (keep everything else), as the survey job would:\n\n"
+            + "".join(steps) + "\nIn this form:\n\n```yaml\n" + form + "\n```\n"
+            "Record them in `survey-resolution.yml` as decisions with verdict `fixed`.\n")
+
+
 def run_survey(cfg: Config, job: Job, pr: int, *, merge: bool = True, model: str | None = None,
                max_usd: float | None = None, log=print) -> dict:
     """Finish a survey's pull request on the catalog: a fresh reviewer checks it against the
@@ -363,12 +381,28 @@ def run_survey(cfg: Config, job: Job, pr: int, *, merge: bool = True, model: str
         return {"ok": False, "message": "the survey reviewer wrote no findings"}
     findings = (load_yaml(Path(r["findings_file"]).read_text()) or {}).get("findings") or []
     serious = [f for f in findings if isinstance(f, dict) and f.get("severity") == "meaning"]
+    from theon.catalog import read_file
+    under_review = load_yaml(read_file(repo, f"surveys/{job.book_id}.yml", info["head"]["ref"])) or {}
+    missing = [k for k in ("conventions", "html_chunking") if k not in under_review]
     decisions: list[dict] = []
     summary = ""
-    if serious:
+    if serious or missing:
         assert job.scan
         pdf = fetch.get(cfg, job.scan)
         project = survey_job.prepare(cfg, job, pdf, model or f"{cfg.agent}-default")
+        # The survey as the pull request has it (this machine may not have made it), and a
+        # record of the run that made it, so the survey job checks and resubmits it as it is.
+        from theon.record import dumps
+        meta = ("book_id", "surveyed", "made_with", "scan", "ocr", "checks")
+        (project / "transcription" / "survey.yml").write_text(
+            dumps({"book_id": job.book_id, **{k: v for k, v in under_review.items() if k not in meta}}))
+        runs_file = cfg.work / job.slug / "agent-runs.json"
+        if not runs_file.exists() or not json.loads(runs_file.read_text() or "[]"):
+            made = under_review.get("made_with") or {}
+            runs_file.write_text(json.dumps([{"agent": made.get("agent"), "model": made.get("model"),
+                                              "cost_usd": made.get("cost_usd"),
+                                              "seconds": (made.get("minutes") or 0) * 60,
+                                              "note": "the survey in the pull request"}]))
         rdir = project / "transcription" / "review"
         rdir.mkdir(parents=True, exist_ok=True)
         shutil.copy2(r["findings_file"], rdir / "survey-findings.yml")
@@ -378,6 +412,9 @@ def run_survey(cfg: Config, job: Job, pr: int, *, merge: bool = True, model: str
         logfile = cfg.logs / f"{stamp}-finish-survey--{job.book_id}.jsonl"
         log(f"fixing the survey of {job.book_id} from {len(serious)} serious finding(s); log {logfile}")
         prompt = resources.files("theon").joinpath("prompts/fix-survey.md").read_text()
+        if missing:
+            log(f"the survey predates {', '.join(missing)}: the fixing agent adds them")
+            prompt += missing_steps(missing)
         res = agent.run(prompt, project, logfile, readable=[cfg.skill],
                         writable=["transcription/survey.yml", "transcription/zoom/**", "transcription/review/**"],
                         commands=[scan_cmd], model=model, max_usd=max_usd, backend=cfg.agent)
