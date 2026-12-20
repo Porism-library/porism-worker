@@ -55,3 +55,16 @@ def test_merge_main_resolves_macro_conflict(tmp_path, monkeypatch):
     assert merge_main(d, "main")
     out = (d / "source" / "main.ptx").read_text()
     assert "\\X" in out and "\\Y" in out and "<<<<" not in out
+
+
+def test_clone_lock_is_exclusive(tmp_path):
+    import threading, time
+    from theon.submit import clone_lock
+    d = tmp_path / "repo"
+    order = []
+    def hold(tag):
+        with clone_lock(d):
+            order.append(tag + "-in"); time.sleep(0.2); order.append(tag + "-out")
+    t = threading.Thread(target=hold, args=("a",)); t.start(); time.sleep(0.05)
+    hold("b"); t.join()
+    assert order == ["a-in", "a-out", "b-in", "b-out"]

@@ -41,9 +41,7 @@ def run(cfg: Config, job: Job, ref: str, *, tag: str = "", conventions_ref: str 
     eid = job.entry_id
     assert eid and job.scan
     repo = book_repo(cfg, job)
-    clone, _ = submit.checkout(cfg, repo)
-    subprocess.run(["git", "-C", str(clone), "fetch", "-q", "origin", "+refs/pull/*/head:refs/remotes/origin/pr/*"],
-                   capture_output=True)
+    clone, _ = submit.checkout(cfg, repo)        # fetches main and every pull request's head
     sha = subprocess.run(["git", "-C", str(clone), "rev-parse", ref], capture_output=True, text=True,
                          check=True).stdout.strip()
     def show(rel: str) -> str | None:
