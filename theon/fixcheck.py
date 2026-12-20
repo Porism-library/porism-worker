@@ -50,11 +50,29 @@ def changes(before: str, after: str) -> list[dict]:
     return out
 
 
+
+
+def decision_pages(d: dict) -> set[int]:
+    """The PDF pages a decision names: `pdf_page`, the list `pdf_pages` (one fix made on
+    several pages), and every "PDF N" its `where` or `note` mentions."""
+    pages: set[int] = set()
+    if isinstance(d.get("pdf_page"), int):
+        pages.add(d["pdf_page"])
+    for p in d.get("pdf_pages") or []:
+        if isinstance(p, int):
+            pages.add(p)
+    for field in ("where", "note"):
+        text = d.get(field)
+        if isinstance(text, str):
+            for m in re.finditer(r"\bPDF\s*(?:pp?\.\s*)?((?:\d+(?:\s*(?:,|and|&)\s*)?)+)", text, re.I):
+                pages.update(int(x) for x in re.findall(r"\d+", m.group(1)))
+    return pages
+
+
 def unexplained(before: str, after: str, decisions: list[dict]) -> list[dict]:
     """The changed places that no `fixed` decision accounts for.  A change is accounted for
     when a `fixed` decision names its page, or the page before or after it."""
-    fixed = {d.get("pdf_page") for d in decisions
-             if d.get("verdict") == "fixed" and isinstance(d.get("pdf_page"), int)}
+    fixed = {p for d in decisions if d.get("verdict") == "fixed" for p in decision_pages(d)}
     out = []
     for c in changes(before, after):
         near = {p + k for p in c["pdf_pages"] for k in range(-REACH, REACH + 1)}
@@ -69,7 +87,7 @@ def unmade(before: str, after: str, decisions: list[dict]) -> list[dict]:
     touched = {p + k for c in changes(before, after) for p in c["pdf_pages"]
                for k in range(-REACH, REACH + 1)}
     return [d for d in decisions if d.get("verdict") == "fixed"
-            and isinstance(d.get("pdf_page"), int) and d["pdf_page"] not in touched]
+            and decision_pages(d) and not (decision_pages(d) & touched)]
 
 
 def report_md(places: list[dict], missing: list[dict], links=None, limit: int = 12) -> str:
@@ -92,6 +110,7 @@ def report_md(places: list[dict], missing: list[dict], links=None, limit: int = 
     if missing:
         lines += ["**Said to be fixed, but the entry is unchanged there:**"]
         for d in missing[:limit]:
-            lines.append(f"- {page(d['pdf_page'])}, {d.get('where', '')}: {d.get('note', '')}")
+            at = d.get("pdf_page") or min(decision_pages(d))
+            lines.append(f"- {page(at)}, {d.get('where', '')}: {d.get('note', '')}")
         lines.append("")
     return "\n".join(lines)

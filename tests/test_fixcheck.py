@@ -42,3 +42,14 @@ def test_white_space_is_not_a_change_and_a_paragraph_may_run_over_the_break():
     after = BEFORE.replace("f \\prec g", "f \\succ g")
     assert fixcheck.unexplained(BEFORE, after, [{"pdf_page": 20, "verdict": "fixed"}]) == []
     assert fixcheck.report_md([], []) == ""
+
+
+def test_one_decision_may_cover_several_pages():
+    after = BEFORE.replace("cquation", "equation").replace("Further remarks", "Further remark")
+    listed = [{"pdf_page": 20, "pdf_pages": [20, 22], "verdict": "fixed"}]
+    named = [{"pdf_page": 20, "verdict": "fixed", "note": "same fix on PDF 22 and PDF 30"}]
+    assert fixcheck.decision_pages(named[0]) == {20, 22, 30}
+    assert fixcheck.decision_pages({"where": "PDF 449, 474"}) == {449, 474}
+    for decisions in (listed, named):
+        assert fixcheck.unexplained(BEFORE, after, decisions) == []
+        assert fixcheck.unmade(BEFORE, after, decisions) == []
