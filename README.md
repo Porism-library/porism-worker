@@ -216,6 +216,21 @@ inside a container (as Tau Ceti's `--bubble` does) is planned next.
 To be settled (Apache-2.0 is proposed); pdf-to-pretext is GPL and is run as a separate
 program, never vendored.
 
+## The glyph sheet
+
+Every entry of a book follows the survey's glyph census (which printed shape is a and which α,
+which is ≺ and which <). A wrong rule is applied faithfully all through the book, and a
+reviewer who follows the rule cannot see it. Two things guard against that:
+
+- The census records, for each rule, the places in the scan it was read from (`crops`), and
+  the worker cuts them into one picture, `surveys/<book>-glyphs.png`, in the survey's pull
+  request: each rule, the scan beside it, the reading under each place, and unsettled rules in
+  red. It is the picture a person looks at before the book is listed. `theon glyphs SCAN.pdf
+  SURVEY.yml OUT.png` draws it again from any survey, without an agent.
+- The survey's reviewer (a fresh session of whichever agent the volunteer has) reads each
+  rule's glyphs from the scan before reading the rule, and reports a rule it would have read
+  the other way round (finding kind `glyph`).
+
 ## Measuring a change: `theon score` and `theon cost`
 
 Neither runs an agent or spends a token.

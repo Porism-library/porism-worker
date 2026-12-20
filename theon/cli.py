@@ -204,6 +204,23 @@ def cost_cmd(cfg: Config, args) -> int:
     return 0
 
 
+def glyphs_cmd(cfg: Config, args) -> int:
+    """Draw a glyph sheet from a survey (or any YAML with `conventions` that carry crops)."""
+    from pathlib import Path
+    from theon import skill, tools
+    from theon.record import yaml
+    survey = yaml().load(Path(args.survey).read_text()) or {}
+    import json
+    rules = json.loads(json.dumps(survey.get("conventions") or [], default=list))
+    title = args.title or f"{survey.get('title') or survey.get('book_id') or Path(args.survey).stem}: glyph sheet"
+    drawn = tools.glyph_sheet(args.python or skill.python(cfg), Path(args.scan), title, rules, Path(args.out))
+    if not drawn:
+        print("nothing drawn: the conventions carry no crops, or PyMuPDF is missing")
+        return 1
+    print(f"{args.out}: {drawn} place(s) from the scan")
+    return 0
+
+
 def stop(cfg: Config, args) -> int:
     cfg.ensure()
     (cfg.state / "stop").touch()
@@ -331,6 +348,13 @@ def main(argv: list[str] | None = None) -> None:
     co.add_argument("--match", help="only logs whose name contains this (a book id, 'review', 'entry')")
     co.add_argument("--last", type=int, default=40, help="how many of the newest logs")
     co.set_defaults(fn=cost_cmd)
+    gl = sub.add_parser("glyphs", help="draw a book's glyph sheet from its survey and scan (no agent, no tokens)")
+    gl.add_argument("scan", help="the scan (PDF)")
+    gl.add_argument("survey", help="the survey (YAML) whose conventions carry crops")
+    gl.add_argument("out", help="the picture to write (PNG)")
+    gl.add_argument("--title")
+    gl.add_argument("--python", help="a Python with PyMuPDF (default: the skill's)")
+    gl.set_defaults(fn=glyphs_cmd)
     a = sub.add_parser("add-scan", help="add a scan you downloaded by hand")
     a.add_argument("scan", help="PROVIDER:ID as the catalog records it")
     a.add_argument("file")

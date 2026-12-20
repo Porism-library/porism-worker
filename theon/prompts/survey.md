@@ -70,7 +70,13 @@ You have no network access and need none.
    - For each pair that appears, find a place where the book prints both close together
      (use `./scan pagetext` to find candidate lines, then zoom), and describe the
      difference you can see ("a has the longer, more italic tail; α is rounder, upright").
-     Give one or two PDF pages where both are seen.
+     Give one or two PDF pages where both are seen, and under `crops` the two to four
+     places you zoomed into that show the difference best: the PDF page, the box you gave
+     `./scan zoom` (LEFT TOP WIDTH HEIGHT), cut close round a few symbols, and under
+     `shows` what the box prints, in LaTeX (`0 < \alpha < a`). The worker cuts these from
+     the scan into one picture, which a person looks at before the book is listed: it is
+     how a wrong rule gets caught, so pick places where each glyph is unmistakable in
+     context (a letter defined in words, a subscripted family, a known formula).
    - Also each unusual sign (old-style surds, special brackets, Fraktur letters), with
      how it should be written in LaTeX.
    - When you cannot tell the two apart at the scan's resolution, say so (`settled:
@@ -110,7 +116,8 @@ notation:
   - "..."
 conventions:         # the glyph census
   - {glyphs: "a / α", rule: "a has the longer, more italic tail; α is rounder", latex: "a, \\alpha",
-     reference_pdf_pages: [56], settled: true}
+     reference_pdf_pages: [56], settled: true,
+     crops: [{pdf_page: 56, box: [108, 308, 112, 30], shows: "0 < \\alpha < a"}]}
 html_chunking: {level: 1, reason: "chapters of 5-10 pages, many short sections"}
 figures:
   - {entry: ch1, pdf_page: 10, label: "Fig. 1", caption: "..."}

@@ -1,9 +1,11 @@
 """Commands the worker gives its agents."""
 import json
 import shlex
+import subprocess
 from pathlib import Path
 
 SCANTOOL = Path(__file__).with_name("scantool.py")
+GLYPHSHEET = Path(__file__).with_name("glyphsheet.py")
 
 
 def install_scan(workdir: Path, python: str, skill: Path, *, pdf: str, text: str, zoom_dir: str,
@@ -24,3 +26,21 @@ def install_scan(workdir: Path, python: str, skill: Path, *, pdf: str, text: str
                       f"exec {shlex.quote(python)} {shlex.quote(str(SCANTOOL))} .scan.json \"$@\"\n")
     script.chmod(0o755)
     return "./scan"
+
+
+def glyph_sheet(python: str, scan_pdf: Path, title: str, conventions, out: Path) -> int:
+    """Draw the book's glyph sheet (see glyphsheet.py) from the survey's census; return the
+    number of crops drawn, 0 (and no file) when the census records none or drawing fails."""
+    rules = [dict(c) for c in conventions or [] if isinstance(c, dict)]
+    if not any(c.get("crops") for c in rules):
+        return 0
+    spec = out.with_suffix(".json")
+    spec.write_text(json.dumps({"title": title, "rules": rules}, ensure_ascii=False, default=list) + "\n")
+    done = subprocess.run([python, str(GLYPHSHEET), str(scan_pdf), str(spec), str(out)],
+                          capture_output=True, text=True)
+    if done.returncode != 0 or not out.exists():
+        return 0
+    try:
+        return int(done.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        return 0
