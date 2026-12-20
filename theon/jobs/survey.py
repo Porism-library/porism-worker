@@ -135,9 +135,11 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     if out.exists() and results:
         # A survey from an earlier run (a dry run, or one stopped before submitting): use it
         # if it still passes the checks, rather than spending the agent's time again.
-        survey = yaml().load(out.read_text())
-        report = check_survey(survey, n, texts, existing_ids, library_texts=library)
-        if report.ok:
+        survey, bad = load_survey(out)
+        report = bad or check_survey(survey, n, texts, existing_ids, library_texts=library)
+        if bad:
+            attempts = (2,)          # keep the file: the agent corrects it
+        elif report.ok:
             log("using the survey from an earlier run, which passes the checks")
             attempts = ()
     if attempts and results:
@@ -172,8 +174,8 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
             report = Report(errors=["the agent wrote no transcription/survey.yml; it said: "
                                     + (res.text or "(nothing)")[-2000:]])
             break
-        survey = yaml().load(out.read_text())
-        report = check_survey(survey, n, texts, existing_ids, library_texts=library)
+        survey, bad = load_survey(out)
+        report = bad or check_survey(survey, n, texts, existing_ids, library_texts=library)
         if report.ok:
             break
     assert report is not None
@@ -245,6 +247,19 @@ def chunking_line(hc) -> str:
                        "all": "Each chapter opens with a linked list of its sections.",
                        "no": "No list of sections under chapter headings."}.get(sl, f"section_list: {sl}")
     return line
+
+
+def load_survey(out: Path) -> tuple[dict | None, Report | None]:
+    """survey.yml, or a failed check naming the YAML error (LaTeX in a double-quoted string,
+    say), for the agent to correct."""
+    try:
+        data = yaml().load(out.read_text())
+    except Exception as e:  # noqa: BLE001  (ruamel's YAMLError and its scanner errors)
+        return None, Report(errors=[f"survey.yml is not valid YAML: {str(e).strip()[:600]}. Write any "
+                                    "string holding a backslash in single quotes, never double quotes"])
+    if not isinstance(data, dict):
+        return None, Report(errors=["survey.yml must be a YAML mapping"])
+    return data, None
 
 
 def catalog_repo(cfg: Config) -> str:

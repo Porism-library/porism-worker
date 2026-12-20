@@ -86,3 +86,14 @@ def test_pilot_is_a_chapter():
     assert pilot_state(appendix_merged, ["ch1"]) == "pilot"
     assert pilot_state(appendix_merged) == "open"
     assert pilot_entries({"contents": [{"id": "a", "kind": "appendix"}]}) == ["a"]
+
+
+def test_bad_yaml_survey_is_a_failed_check(tmp_path):
+    from theon.jobs.survey import load_survey
+    f = tmp_path / "survey.yml"
+    f.write_text('notation:\n  - "write \\omega, never varpi"\n')
+    data, bad = load_survey(f)
+    assert data is None and "not valid YAML" in bad.errors[0]
+    f.write_text("notation:\n  - 'write \\omega'\n")
+    data, bad = load_survey(f)
+    assert bad is None and data["notation"] == ["write \\omega"]

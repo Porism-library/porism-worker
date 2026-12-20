@@ -16,7 +16,8 @@ settle each finding on the page image before you change anything.
 For each finding, look at the page and decide: **fixed** (the reviewer is right: correct
 `survey.yml`), **rejected** (the survey already matches the scan; say why), or
 **question** (the scan cannot settle it; leave the most likely reading and say what a
-person must decide). Change nothing else in `survey.yml` and keep its form.
+person must decide). Change nothing else in `survey.yml` and keep its form. Put any string holding a backslash
+(LaTeX) in single quotes, never double quotes.
 
 ## What to write
 
