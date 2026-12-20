@@ -59,10 +59,21 @@ def entry_prs(repo: str) -> list[dict]:
             if str((p.get("head") or {}).get("ref", "")).startswith("entry/")]
 
 
-def pilot_state(prs: list[dict]) -> str:
-    """'open' once an entry has been merged (the conventions are settled), 'pilot' while no
-    entry has been merged and none is in review (the next entry is the pilot), 'waiting'
-    while the pilot is in review."""
+def pilot_entries(record: dict) -> list[str]:
+    """The entries that can be a book's pilot, in book order: its chapters or articles, which
+    have the prose, statements and formulas whose review settles the conventions (never a
+    preface, an index or a table appendix).  A book of no chapters: every entry."""
+    contents = [e for e in record.get("contents") or [] if isinstance(e, dict) and e.get("id")]
+    main = [str(e["id"]) for e in contents if e.get("kind") in ("chapter", "article")]
+    return main or [str(e["id"]) for e in contents]
+
+
+def pilot_state(prs: list[dict], eligible: list[str] | None = None) -> str:
+    """'open' once a pilot-worthy entry has been merged (the conventions are settled), 'pilot'
+    while none has been merged and none is in review (the next one is the pilot), 'waiting'
+    while the pilot is in review.  `eligible`: the entries that count (pilot_entries)."""
+    if eligible is not None:
+        prs = [p for p in prs if str(p["head"]["ref"]).removeprefix("entry/") in eligible]
     if any(p.get("merged_at") for p in prs):
         return "open"
     if any(p.get("state") == "open" for p in prs):
@@ -165,7 +176,8 @@ def run(cfg: Config, book_id: str, eid: str, pr: int, *, reviewers=("claude", "c
     if info.get("state") != "open":
         return {"ok": False, "message": f"{repo}#{pr} is not open"}
     head = info["head"]
-    pilot = pilot_state(entry_prs(repo)) != "open"
+    eligible = pilot_entries(job.record)
+    pilot = eid in eligible and pilot_state(entry_prs(repo), eligible) != "open"
 
     # 1. The reviews, of the pull request as it stands, against the conventions on main.
     reviews = []
