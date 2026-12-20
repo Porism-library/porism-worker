@@ -59,6 +59,63 @@ def contact_sheet(pymupdf, pdf: str, first: int, last: int, out: str, width_px: 
     return last
 
 
+CLOSEUP_SCALE = 2.0      # close-ups show the page at twice the 150-dpi page image
+CLOSEUP_OVERLAP = 40     # page-image pixels shared by neighbouring close-ups, so no line is cut
+
+
+def closeup_bands(ink: tuple[float, float, float, float], scale: float = CLOSEUP_SCALE,
+                  max_side: int = MAX_SIDE, overlap: float = CLOSEUP_OVERLAP) -> list[tuple[float, float, float, float]]:
+    """Cut the printed area of a page (left, top, right, bottom in page-image pixels) into
+    bands from top to bottom, each of which fits in max_side at `scale` (or at the largest
+    scale the width allows), neighbours sharing `overlap` pixels."""
+    left, top, right, bottom = ink
+    width, height = max(right - left, 1.0), max(bottom - top, 1.0)
+    scale = min(scale, max_side / width)
+    reach = max_side / scale                     # the height one band can show
+    if height <= reach:
+        return [(left, top, right, bottom)]
+    n = 2
+    while (height + (n - 1) * overlap) / n > reach:
+        n += 1
+    band = (height + (n - 1) * overlap) / n
+    return [(left, top + i * (band - overlap), right, top + i * (band - overlap) + band) for i in range(n)]
+
+
+def ink_box(pymupdf, page, read_at: int = READ_AT, margin: int = 12) -> tuple[float, float, float, float]:
+    """The printed area of a page in page-image pixels: the bounds of what is not paper,
+    found on a small grey rendering, with a margin."""
+    small = 30
+    pix = page.get_pixmap(dpi=small, colorspace=pymupdf.csGRAY)
+    w, h, data = pix.width, pix.height, pix.samples
+    rows = [y for y in range(h) if min(data[y * pix.stride:y * pix.stride + w]) < 128]
+    cols = [x for x in range(w) if min(data[x:h * pix.stride:pix.stride]) < 128]
+    k = read_at / small
+    full = (0.0, 0.0, page.rect.width * read_at / 72, page.rect.height * read_at / 72)
+    if not rows or not cols:
+        return full
+    return (max(full[0], cols[0] * k - margin), max(full[1], rows[0] * k - margin),
+            min(full[2], (cols[-1] + 1) * k + margin), min(full[3], (rows[-1] + 1) * k + margin))
+
+
+def closeups(pymupdf, pdf: str, first: int, last: int, outdir: str) -> list[str]:
+    """Each page FROM..TO at double size, cut into bands that fit an image: NNN-1.png (top),
+    NNN-2.png, ...  Returns the files written."""
+    src = pymupdf.open(pdf)
+    os.makedirs(outdir, exist_ok=True)
+    written = []
+    for n in range(max(first, 1), min(last, src.page_count) + 1):
+        page = src[n - 1]
+        bands = closeup_bands(ink_box(pymupdf, page))
+        for i, (left, top, right, bottom) in enumerate(bands, 1):
+            dpi = zoom_dpi(right - left, bottom - top, int(READ_AT * CLOSEUP_SCALE))
+            k = 72.0 / READ_AT
+            clip = pymupdf.Rect(left * k, top * k, right * k, bottom * k) & page.rect
+            out = os.path.join(outdir, f"{n:03d}-{i}.png")
+            page.get_pixmap(clip=clip, dpi=dpi, colorspace=pymupdf.csGRAY).save(out)
+            written.append(out)
+    return written
+
+
 def page_texts(path: str) -> list[str]:
     if not os.path.exists(path):
         sys.exit(f"{path} is missing: the scan's text was not extracted.  Read the page images "
@@ -122,6 +179,12 @@ def main(argv: list[str]) -> None:
         shown = contact_sheet(pdftool.pymupdf, cfg["pdf"], first, last, out)
         more = f"; the sheet holds 20 pages, so start the next at {shown + 1}" if shown < last else ""
         print(f"{out}: PDF pages {first}-{shown}{more}")
+        return
+    if cmd == "closeups":      # the worker's, before the agent starts: FROM TO OUTDIR
+        if len(rest) != 3 or not all(r.isdigit() for r in rest[:2]):
+            usage("closeups takes FROM TO OUTDIR")
+        files = closeups(pdftool.pymupdf, cfg["pdf"], int(rest[0]), int(rest[1]), rest[2])
+        print(len(files))
         return
     if cmd in ("lines", "fonts"):
         if len(rest) != 1:
