@@ -140,6 +140,12 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         if report.ok:
             log("using the survey from an earlier run, which passes the checks")
             attempts = ()
+    if attempts and results:
+        # Earlier runs whose survey does not pass: start again, counting only this run's.
+        runs_file.rename(runs_file.with_name(f"agent-runs.earlier-{_now().replace(':', '')}.json"))
+        if out.exists():
+            out.rename(out.with_name(f"survey.earlier-{_now().replace(':', '')}.yml"))
+        results, report, survey = [], None, None
     for attempt in attempts:
         if attempt == 2:
             assert report is not None
@@ -159,10 +165,13 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         runs_file.write_text(json.dumps(results, indent=2))
         log(f"agent: ok={res.ok} turns={res.turns} {res.seconds}s " + (f"cost=${res.cost_usd}" if res.cost_usd is not None else f"tokens={res.usage}"))
         if not out.exists():
-            report = Report(errors=["the agent wrote no transcription/survey.yml"])
-            if not res.ok:
-                break
-            continue
+            # The agent stopped without writing the survey: it gave up, or failed.  A retry
+            # with the same blocker would only spend the volunteer's usage again.
+            results[-1]["gave_up"] = res.ok
+            runs_file.write_text(json.dumps(results, indent=2))
+            report = Report(errors=["the agent wrote no transcription/survey.yml; it said: "
+                                    + (res.text or "(nothing)")[-2000:]])
+            break
         survey = yaml().load(out.read_text())
         report = check_survey(survey, n, texts, existing_ids, library_texts=library)
         if report.ok:
