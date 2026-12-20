@@ -155,6 +155,13 @@ def test_glyph_census_is_checked():
     bad = survey(conventions=[{"glyphs": "a / α", "rule": "tail", "reference_pdf_pages": [99]}])
     assert not check_survey(bad, 12, texts()).ok
     assert any("glyph census" in w for w in check_survey(survey(), 12, texts()).warnings)
+    assert any("no crops" in w and "a / α" in w and "v / ν" not in w for w in r.warnings)
+    crops = survey(conventions=[{"glyphs": "a / α", "rule": "tail", "settled": True,
+                                 "crops": [{"pdf_page": 6, "box": [108, 308, 112, 30], "shows": "a"}]}])
+    r = check_survey(crops, 12, texts())
+    assert r.ok and not any("no crops" in w for w in r.warnings)
+    crops["conventions"][0]["crops"][0]["box"] = [108, 308, 112]
+    assert not check_survey(crops, 12, texts()).ok
 
 
 def test_html_chunking():

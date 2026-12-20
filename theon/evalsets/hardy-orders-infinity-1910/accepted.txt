@@ -1,0 +1,6 @@
+# Differences between the key and the transcription that were settled on the page image.
+# entry | printed page | key | transcription | how many | why
+# A difference listed here is not reported again; anything else the score finds is new.
+appendix-2 | 48 | \preccurlyeq | \succcurlyeq | 2 | the scan prints the transcription's signs (u_n ≽ n^{-1}; f ≽ (x lx … l_k x)^{-1}); the key differs. Checked 2026-12-20.
+ch6 | 38 | \asymp | \asympbar | 1 | the scan prints the barred sign in "f' ≍ φ'" (§ 3); the key has the plain one. Checked 2026-12-20.
+ch7 | 42 | \alpha | a | 1 | the book's reference place for a against α (conventions.md): f(x+a), ruled by the reviewer.

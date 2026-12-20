@@ -251,6 +251,7 @@ def check_survey(s: dict, pdf_pages: int, page_texts: list[str] | None = None,
     if conv is not None and not isinstance(conv, list):
         r.errors.append("conventions must be a list of glyph rules")
         conv = []
+    no_crops: list[str] = []
     for i, c in enumerate(conv or []):
         if not (isinstance(c, dict) and str(c.get("glyphs", "")).strip() and str(c.get("rule", "")).strip()):
             r.errors.append(f"conventions[{i}] needs glyphs and rule")
@@ -258,6 +259,14 @@ def check_survey(s: dict, pdf_pages: int, page_texts: list[str] | None = None,
         pages = c.get("reference_pdf_pages") or []
         if not isinstance(pages, list) or not all(isinstance(p, int) and 1 <= p <= pdf_pages for p in pages):
             r.errors.append(f"conventions[{i}] ({c.get('glyphs')}): reference_pdf_pages must be PDF pages")
+        crops = c.get("crops") or []
+        if not isinstance(crops, list) or not all(valid_crop(k, pdf_pages) for k in crops):
+            r.errors.append(f"conventions[{i}] ({c.get('glyphs')}): each crop needs pdf_page and "
+                            f"box [left, top, width, height] in pixels of the 150-dpi page image")
+        elif not crops and c.get("settled") is not False:
+            no_crops.append(str(c.get("glyphs")))
+    if no_crops:
+        r.warnings.append("glyph rules with no crops, so the glyph sheet cannot show them: " + "; ".join(no_crops))
     if not conv:
         r.warnings.append("no glyph census (conventions): entries may read look-alike glyphs differently")
     r.facts["conventions"] = len(conv or [])
@@ -337,3 +346,14 @@ def ocr_quality(tsv_text: str) -> dict:
     return {"prose_pages": len(pages),
             "median_prose_confidence": round(statistics.median(pages.values()), 1),
             "weak_pages": sorted(p for p, c in pages.items() if c < 75)}
+
+
+def valid_crop(c, pdf_pages: int) -> bool:
+    """A place in the scan for the glyph sheet: a PDF page and a box as `./scan zoom` takes it."""
+    if not isinstance(c, dict):
+        return False
+    page, box = c.get("pdf_page"), c.get("box")
+    return (isinstance(page, int) and not isinstance(page, bool) and 1 <= page <= pdf_pages
+            and isinstance(box, list) and len(box) == 4
+            and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in box)
+            and box[0] >= 0 and box[1] >= 0 and box[2] > 0 and box[3] > 0)
