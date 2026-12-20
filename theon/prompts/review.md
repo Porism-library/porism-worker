@@ -33,6 +33,10 @@ only what you report, so a miss is worse than a doubtful report clearly marked a
 - Quotation marks must be `<q>`/`<sq>`, dashes `<mdash/>`/`<ndash/>`.
 - An apparent misprint kept "as printed" must really be on the page: report it if the
   page shows the correct word (an OCR error carried over).
+- The transcription must not be more correct than the page. Look for places where it has
+  quietly mended the original: a misprinted symbol or word set right, a missing bracket
+  supplied, old notation modernised (a printed δ written as ∂). Each is a finding (kind
+  `addition` or `math`), however sensible the change.
 - References to divisions are `xref`s; page references keep the printed words as the text
   of an `xref`.
 
