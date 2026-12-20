@@ -5,7 +5,8 @@ images are what it mostly holds.  So the numbers that explain a bill are the tur
 tokens read from cache (the context carried from turn to turn), and how many images the
 agent opened (zooms, contact sheets, whole pages).  `theon cost` prints them per run.
 
-Claude Code's stream-json log is read; a log in another form (Codex) gives what it can.
+Claude Code's stream-json log gives all of it.  Codex (`codex exec --json`) reports tokens once,
+in `turn.completed`, with no cost and no turn count; its commands are counted from its items.
 """
 from __future__ import annotations
 
@@ -36,6 +37,22 @@ def summarize(log: Path) -> dict:
                        cache_write=int(u.get("cache_creation_input_tokens") or 0),
                        cache_read=int(u.get("cache_read_input_tokens") or 0),
                        output=int(u.get("output_tokens") or 0))
+        elif ev.get("type") == "turn.completed":
+            # Codex (codex exec --json): usage once per run, input counted with its cached part,
+            # no cost and no turn count.
+            u = ev.get("usage") or {}
+            cached = int(u.get("cached_input_tokens") or 0)
+            out["input"] += max(int(u.get("input_tokens") or 0) - cached, 0)
+            out["cache_read"] += cached
+            out["cache_write"] += int(u.get("cache_write_input_tokens") or 0)
+            out["output"] += int(u.get("output_tokens") or 0)
+        elif ev.get("type") == "item.completed":
+            item = ev.get("item") or {}
+            if (item.get("type") or item.get("item_type")) == "command_execution":
+                cmd = str(item.get("command") or "")
+                key = ("zooms" if re.search(r"\bscan zoom\b", cmd) else "sheets" if re.search(r"\bscan sheet\b", cmd)
+                       else "pagetext" if re.search(r"\bscan pagetext\b", cmd) else "other_tools")
+                out[key] += 1
         elif ev.get("type") == "assistant":
             msg = ev.get("message") or {}
             u = msg.get("usage") or {}
@@ -73,6 +90,11 @@ def table(rows: list[dict]) -> str:
             f"{r['images_read']} |" for r in rows]
     cost = sum(r["cost_usd"] or 0 for r in rows)
     turns = sum(r["turns"] or 0 for r in rows)
+    unpriced = [r for r in rows if r["cost_usd"] is None and (r["cache_read"] or r["input"] or r["output"])]
     foot = (f"\n{len(rows)} run(s): ${cost:.2f}, {turns} turns, {k(sum(r['cache_read'] for r in rows))} tokens "
             f"read from cache, {sum(r['zooms'] for r in rows)} zooms.")
+    if unpriced:
+        foot += (f" {len(unpriced)} run(s) report tokens but no price (Codex, on a plan): "
+                 f"{k(sum(r['cache_read'] + r['input'] for r in unpriced))} tokens in, "
+                 f"{k(sum(r['output'] for r in unpriced))} out.")
     return "\n".join([head, *body]) + foot

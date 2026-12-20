@@ -58,3 +58,20 @@ def test_cost_summary_reads_a_claude_log(tmp_path):
     r = costs.summarize(log)
     assert (r["zooms"], r["sheets"], r["images_read"], r["turns"], r["cache_read"], r["peak_context"]) == (2, 1, 1, 4, 36000, 9010)
     assert "$1.50" in costs.table([r])
+
+
+def test_cost_summary_reads_a_codex_log(tmp_path):
+    log = tmp_path / "review-codex.jsonl"
+    log.write_text("Reading additional input from stdin. Close stdin to start the turn.\n" + "\n".join(json.dumps(e) for e in [
+        {"type": "thread.started"},
+        {"type": "item.completed", "item": {"type": "command_execution", "command": "./scan zoom 5 0 0 300 80 a"}},
+        {"type": "item.completed", "item": {"type": "command_execution", "command": "./scan pagetext 5 6"}},
+        {"type": "item.completed", "item": {"type": "agent_message", "text": "done"}},
+        {"type": "turn.completed", "usage": {"input_tokens": 928156, "cached_input_tokens": 864768,
+                                              "cache_write_input_tokens": 0, "output_tokens": 4132,
+                                              "reasoning_output_tokens": 1274}},
+    ]) + "\n")
+    r = costs.summarize(log)
+    assert (r["cache_read"], r["input"], r["output"], r["zooms"], r["pagetext"]) == (864768, 63388, 4132, 1, 1)
+    assert r["cost_usd"] is None and r["turns"] is None
+    assert "1 run(s) report tokens but no price" in costs.table([r])
