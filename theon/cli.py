@@ -172,6 +172,7 @@ def _find(cfg: Config, job_id: str) -> catalog.Job:
 def make_pacer(cfg: Config, args):
     from theon import pacer
     curve = pacer.parse_curve(args.pace) if args.pace else pacer.flat(args.max)
+    cfg.pace = (curve, args.margin)
     return pacer.Pacer(cfg.state, curve, margin=args.margin, agent=cfg.agent)
 
 

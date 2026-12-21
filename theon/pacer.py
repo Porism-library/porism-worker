@@ -28,6 +28,12 @@ from pathlib import Path
 WINDOW_SECONDS = {"five_hour": 5 * 3600, "seven_day": 7 * 86400}
 KIND_TO_WINDOW = {"session": "five_hour", "five_hour": "five_hour",
                   "weekly_all": "seven_day", "seven_day": "seven_day"}
+
+def window_seconds(window: str) -> int:
+    """The length of a window: a known one, or `30_day` and the like (codex.windows_from_rate_limits)."""
+    return WINDOW_SECONDS.get(window) or int(window.split("_")[0]) * 86400
+
+
 FRESH_SECONDS = 15 * 60          # a reading older than this is refreshed before deciding
 
 
@@ -78,7 +84,8 @@ class Verdict:
 class Pacer:
     def __init__(self, state: Path, curve: list[tuple[float, float]], margin: float = 5.0,
                  claude: str = "claude", agent: str = "claude"):
-        self.file = state / "usage.json"
+        # Each agent's plan has its own windows under the same names, so its own file.
+        self.file = state / ("usage.json" if agent == "claude" else f"usage-{agent}.json")
         self.curve = curve
         self.margin = margin
         self.claude = claude if claude != "claude" else __import__("os").environ.get("THEON_CLAUDE", "claude")
@@ -110,8 +117,8 @@ class Pacer:
             got = codex.read_rate_limits()
             now = time.time()
             out = [Reading(w, used, reset, now) for w, used, reset in codex.windows_from_rate_limits(got or {})]
-            if out:
-                self.record(out)
+            if out:         # every window the plan has, so one it no longer has is dropped
+                self.save({r.window: r for r in out})
             return out
         try:
             res = subprocess.run([self.claude, "-p", "/usage", "--output-format", "stream-json", "--verbose"],
@@ -135,8 +142,10 @@ class Pacer:
         readings = self.load()
         if not readings or any(now - r.observed_at > FRESH_SECONDS and now < r.resets_at
                                for r in readings.values()):
-            self.probe()
-            readings = self.load()
+            got = self.probe()
+            # Codex reports usage only when asked, so an old reading says nothing about the
+            # jobs run since; Claude Code's runs keep its readings current by themselves.
+            readings = self.load() if got or self.agent != "codex" else {}
         if not readings:
             who = ("Codex logged in with a ChatGPT plan (`codex login`)" if self.agent == "codex"
                    else "Claude Code logged in to a Pro or Max plan")
@@ -144,10 +153,8 @@ class Pacer:
         waits: list[float] = []
         notes: list[str] = []
         blocked = False
-        for w, length in WINDOW_SECONDS.items():
-            r = readings.get(w)
-            if r is None:
-                continue
+        for w, r in sorted(readings.items(), key=lambda kv: window_seconds(kv[0])):
+            length = window_seconds(w)
             if now >= r.resets_at:
                 notes.append(f"{w}: reset since last reading")
                 continue

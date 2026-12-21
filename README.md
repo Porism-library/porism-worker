@@ -249,8 +249,10 @@ What differs with Codex:
   do, and it lets the agent read files elsewhere on the machine. So the worker snapshots the
   job's folder before each run and fails the run if any file outside the job's list changed;
   the job's own checks still apply. The container sandbox (see Safety) matters more here.
-- **Usage.** Read from `codex app-server` (`account/rateLimits/read`), whose two windows
-  (five hours and a week) the pacer treats like Claude's.
+- **Usage.** Read from `codex app-server` (`account/rateLimits/read`). The pacer treats
+  whichever windows the plan has (five hours, a week, or another length) like Claude's, with
+  the same `--max` and `--pace`; `theon usage --agent codex` shows them. Credits spent by
+  heavier models are not in this reading.
 - **Cost.** Codex reports tokens, not dollars, and has no budget cap, so `--max-usd` does
   nothing; the job records and pull requests carry the tokens instead.
 - **Prompts.** The same prompts, with a preamble for Codex: it has no file-reading tool, so
@@ -267,6 +269,9 @@ curve instead: 10% at once, 40% by half-way, 60% by the end. A window whose use 
 be read counts as full. Usage is read from Claude Code itself: the rate-limit events in
 each agent run's output, and `claude -p /usage` when no fresh reading is at hand. The
 rule follows Tau Ceti's worker; the code is written fresh.
+
+Claude's and Codex's plans are counted separately. The limit holds for both: when the plan
+of the second reviewer is full, that review is skipped and the other one goes ahead.
 
 `--job 1` (an issue number or job id) or `--book <id>` picks a job; `--model` picks the
 model. Work folders and logs are in `~/.local/state/theon/` (`work/`, `logs/`). A dry

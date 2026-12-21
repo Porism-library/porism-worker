@@ -306,21 +306,23 @@ def read_rate_limits(codex: str | None = None, timeout: float = 60) -> dict | No
 
 
 def windows_from_rate_limits(result: dict) -> list[tuple[str, float, float]]:
-    """(window, percent used, resets at) for the five-hour and weekly windows.  Codex names
-    its windows primary and secondary; which is which is read from their length."""
+    """(window, percent used, resets at) for each window the plan has: five hours, a week, or
+    another length (`30_day`).  Codex names its windows primary and secondary; which is which
+    is read from their length.  A window with no reset time counts as just begun."""
     by_id = result.get("rateLimitsByLimitId") or {}
     snap = by_id.get("codex") or result.get("rateLimits") or {}
     out = []
     for key in ("primary", "secondary"):
         w = snap.get(key) or {}
         mins, used, reset = w.get("windowDurationMins"), w.get("usedPercent"), w.get("resetsAt")
-        if used is None or not reset or not mins:
+        if used is None or not mins:
             continue
+        reset = reset or time.time() + mins * 60
         if mins <= 6 * 60:
             name = "five_hour"
-        elif mins >= 6 * 24 * 60:
+        elif 6 * 24 * 60 <= mins <= 8 * 24 * 60:
             name = "seven_day"
         else:
-            continue
+            name = f"{max(1, round(mins / 1440))}_day"
         out.append((name, float(used), float(reset)))
     return out

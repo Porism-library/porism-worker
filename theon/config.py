@@ -66,6 +66,9 @@ class Config:
     finish: bool = field(default_factory=lambda: os.environ.get("THEON_FINISH", "1") != "0")
     reviewers: tuple[str, ...] = field(default_factory=lambda: tuple(
         r.strip() for r in os.environ.get("THEON_REVIEWERS", "claude,codex").split(",") if r.strip()))
+    # The volunteer's usage limit (budget curve, margin), set by `theon work`; None for commands
+    # run by hand, which are not paced.
+    pace: tuple[list[tuple[float, float]], float] | None = None
 
     @property
     def scans(self) -> Path:
