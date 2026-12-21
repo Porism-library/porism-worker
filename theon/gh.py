@@ -6,6 +6,7 @@ the volunteer has logged in once.  The agent's environment never has it either.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 from functools import lru_cache
 
@@ -66,6 +67,32 @@ def comment(repo: str, number: int, body: str) -> dict:
     res = api(f"repos/{repo}/issues/{number}/comments", "POST", {"body": body})
     assert isinstance(res, dict)
     return res
+
+
+def mute(repo: str, number: int) -> None:
+    """Stop GitHub emailing this login about a job issue it has commented on.
+
+    Commenting /claim, /renew, /release or /submit makes the volunteer a participant in the
+    job issue, so every later bot reply and the close would be emailed to them.  Job issues are
+    bookkeeping the worker reads itself, so it sets the issue to "ignored" for its own login.
+    The pull requests a volunteer opens stay subscribed: a failed check or a reviewer's comment
+    there is worth an email.  THEON_JOB_EMAILS=1 keeps job issue emails.  Best effort: a
+    failure here never stops a job.
+    """
+    if os.environ.get("THEON_JOB_EMAILS") == "1":
+        return
+    try:
+        issue = api(f"repos/{repo}/issues/{number}")
+        assert isinstance(issue, dict)
+        res = subprocess.run(
+            ["gh", "api", "graphql", "-f", f"id={issue['node_id']}", "-f",
+             "query=mutation($id: ID!) { updateSubscription(input: {subscribableId: $id, state: IGNORED})"
+             " { subscribable { viewerSubscription } } }"],
+            capture_output=True, text=True)
+        if res.returncode != 0:
+            raise GitHubError(res.stderr.strip())
+    except Exception:  # noqa: BLE001 - only emails are at stake
+        pass
 
 
 def git_credential_args() -> list[str]:

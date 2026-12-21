@@ -171,6 +171,7 @@ def claim(repo: str, job: Job, wait_s: int = 300, poll_s: int = 15) -> ClaimStat
     if state.status != "open":
         raise ClaimLost(f"{job.job_id} is {state.status} by {state.by}")
     mine = gh.comment(repo, job.issue, "/claim")
+    gh.mute(repo, job.issue)
     posted = parse_time(mine["created_at"])
     deadline = time.monotonic() + wait_s
     while time.monotonic() < deadline:
@@ -191,14 +192,17 @@ def claim(repo: str, job: Job, wait_s: int = 300, poll_s: int = 15) -> ClaimStat
 
 def renew(repo: str, job: Job) -> None:
     gh.comment(repo, job.issue, "/renew")
+    gh.mute(repo, job.issue)
 
 
 def release(repo: str, job: Job, note: str) -> None:
     gh.comment(repo, job.issue, f"/release {note}".strip())
+    gh.mute(repo, job.issue)
 
 
 def submit(repo: str, job: Job, pr_url: str, summary: str) -> None:
     gh.comment(repo, job.issue, f"/submit {pr_url}\n\n{summary}".strip())
+    gh.mute(repo, job.issue)
 
 
 def needs_renewal(state: ClaimState, now: datetime | None = None, hours: float = 42) -> bool:

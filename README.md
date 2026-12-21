@@ -48,6 +48,10 @@ that did it:
   the most likely reading meanwhile), and merges (`theon finish BOOK ENTRY PR`).
 - Doing all of that on the spot, merge included, needs push access to the book repository,
   so only a maintainer's worker does it. `THEON_FINISH=0` stops after opening pull requests.
+- Each `/claim`, `/renew`, `/release` and `/submit` the worker comments makes you a participant in
+  the job issue, so the worker then sets that issue to "ignored" for your login: the bot's replies and
+  the close stop arriving as emails. Your own pull requests and `question` issues still notify you.
+  `THEON_JOB_EMAILS=1` keeps the job issue emails.
 - **Review jobs.** For everyone else the review is a job of its own: once an entry's pull
   request is submitted, the catalog queues `<book>/<entry>/review`, which only the accounts
   in the catalog's `reviewers.yml` can claim (membership is by invitation). Other workers

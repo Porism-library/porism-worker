@@ -13,6 +13,9 @@ Everything is read from the environment so that one command line needs no config
                      fixing and merging it (the default, 1)
   THEON_REVIEWERS    the reviewers that finish an entry (default claude,codex; codex is
                      skipped where it is not installed)
+  THEON_JOB_EMAILS   1 to keep GitHub's emails about the catalog job issues you claim
+                     (by default the worker sets each to "ignored" after commenting on it;
+                     your own pull requests still notify you)
 """
 from __future__ import annotations
 
