@@ -46,7 +46,10 @@ only what you report, so a miss is worse than a doubtful report clearly marked a
   label must be a hand `\tag` with custom-text references; in a book, PreTeXt's
   chapter-prefixed numbers are expected and are not a finding.
 - References to divisions are `xref`s; page references keep the printed words as the text
-  of an `xref`.
+  of an `xref`. A reference into an entry that is still a placeholder ("Not yet
+  transcribed") stays as the printed words with an `<!-- XREF: ... -->` comment, as the
+  entry rules say: that is not a finding. Report it only if the comment is missing or the
+  printed words differ from the page.
 
 ## Method
 

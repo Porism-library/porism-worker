@@ -40,7 +40,10 @@ transcription, and decide:
   question: keep the sensible reading with a comment saying what the page shows, and
   decide it `fixed` or `rejected`. Nor is anything `conventions.md` or the standing rules
   already settle (line-end hyphens, short radicals, a doubled footnote mark, how printed
-  numbers are kept). Before writing a question about a faint mark, zoom it at the largest
+  numbers are kept), nor a reference into an entry that is still a placeholder: the
+  printed words with an `<!-- XREF: ... -->` comment are right until that entry is
+  transcribed, so a finding asking for an `xref` there is `rejected` (add the comment if
+  it is missing). Before writing a question about a faint mark, zoom it at the largest
   size `./scan zoom` allows.
 
 Mind PreTeXt's placement rules when you fix: `paragraphs` cannot stand inside an
