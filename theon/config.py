@@ -7,6 +7,9 @@ Everything is read from the environment so that one command line needs no config
   THEON_SKILL        a pdf-to-pretext checkout to use instead of the pinned one
   THEON_REDRAW_SKILL a prefigure-redraw checkout to use instead of the pinned one (figures jobs)
   THEON_AGENT        the agent that does the work: claude (Claude Code, the default) or codex
+  THEON_CODEX_MODEL  the model of every Codex run, reviews included (default: Codex's own default)
+  THEON_CODEX_EFFORT the reasoning effort of every Codex run: low, medium, high, ... (default: the
+                     model's own default)
   THEON_CLOSEUPS     1 to give entry jobs every page at double size before the agent starts,
                      so that it reads mathematics without zooming (a trial: compare a run
                      with `theon score` and `theon cost` before making it the default)

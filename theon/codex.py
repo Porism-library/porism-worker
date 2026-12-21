@@ -15,6 +15,8 @@ What differs from Claude Code (theon/agent.py), and how the worker makes up for 
   - No cost in dollars and no budget flag: Codex reports tokens, which the worker records.
   - Usage windows are not in `codex exec --json`; the pacer reads them from
     `codex app-server` (`account/rateLimits/read`), see `read_rate_limits`.
+  - The model and reasoning effort are the volunteer's (`choice`, below), and hold for every
+    Codex run whatever job asked for it.  If OpenAI answers with another model, the run stops.
 Event and setting names follow Codex's source (openai/codex, `codex-rs/exec/src/exec_events.rs`,
 `codex-rs/core/config.schema.json`, `codex-rs/app-server-protocol`), as of release 0.179.
 """
@@ -60,14 +62,59 @@ OVERRIDES = [
 ]
 
 
+class Rerouted(RuntimeError):
+    """OpenAI's server answered with a model other than the one the volunteer chose."""
+
+
+def choice(model: str | None = None) -> tuple[str | None, str | None]:
+    """The (model, reasoning effort) of every Codex run: the caller's model, else
+    THEON_CODEX_MODEL; and THEON_CODEX_EFFORT.  None is Codex's own default, which moves with
+    Codex releases and can be its most expensive model.  Read here, where Codex is started,
+    so that no job kind, reviewer or retry can run with anything else."""
+    return model or os.environ.get("THEON_CODEX_MODEL") or None, os.environ.get("THEON_CODEX_EFFORT") or None
+
+
+def describe(model: str | None = None) -> str:
+    m, e = choice(model)
+    return f"{m or 'its default model'}, {e or 'default'} effort"
+
+
+def catalogue(codex: str) -> dict[str, list[str]]:
+    """The models this Codex knows and the efforts each takes ({} if it cannot say).  No tokens."""
+    try:
+        out = subprocess.run([codex, "debug", "models"], capture_output=True, text=True, timeout=60).stdout
+        return {m["slug"]: [e["effort"] for e in m.get("supported_reasoning_levels") or []]
+                for m in json.loads(out)["models"]}
+    except (OSError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError):
+        return {}
+
+
+def choice_problem(codex: str, model: str | None = None) -> str | None:
+    """Why the chosen model and effort cannot run, or None.  Codex itself passes a misspelt
+    one on, so without this every job would be claimed and then fail."""
+    m, e = choice(model)
+    known = catalogue(codex) if m else {}
+    if not known:
+        return None
+    if m not in known:
+        return f"Codex does not list a model {m!r}; it lists {', '.join(known)}"
+    if e and known[m] and e not in known[m]:
+        return f"{m} has no reasoning effort {e!r}; it takes {', '.join(known[m])}"
+    return None
+
+
 def command(prompt: str, workdir: Path, last_message: Path, model: str | None, codex: str) -> list[str]:
+    model, effort = choice(model)
     cmd = [codex, "exec", "--json", "--cd", str(workdir), "--sandbox", "workspace-write",
            "--skip-git-repo-check", "--ignore-user-config", "--ignore-rules",
            "--no-subagents", "--output-last-message", str(last_message)]
     for o in OVERRIDES:
         cmd += ["-c", o]
     if model:
-        cmd += ["-m", model]
+        # Fast mode, which some models start in, spends usage faster for the same answer.
+        cmd += ["-m", model, "-c", "features.fast_mode=false"]
+    if effort:
+        cmd += ["-c", f"model_reasoning_effort={json.dumps(effort)}"]
     return cmd + [PREAMBLE + prompt]
 
 
@@ -138,6 +185,7 @@ def run(prompt: str, workdir: Path, log: Path, *, readable: list[Path], writable
     (it reads broadly and runs any command in its sandbox), so they shape only the prompt,
     which names them.  `max_usd` has no Codex counterpart and is ignored."""
     codex = codex or find() or "codex"
+    model, effort = choice(model)
     env = {k: v for k, v in os.environ.items()
            if k not in SECRET_ENV and not k.startswith("CODEX_THREAD") and k not in ("CODEX_SANDBOX", "CODEX_CI")}
     log.parent.mkdir(parents=True, exist_ok=True)
@@ -176,12 +224,15 @@ def run(prompt: str, workdir: Path, log: Path, *, readable: list[Path], writable
                     errors.append(str(ev.get("message", "")))
                 elif kind == "item.completed":
                     item = ev.get("item") or {}
+                    if model and item.get("type") == "error" and str(item.get("message")).startswith("model rerouted:"):
+                        raise Rerouted(f"stopped: {model} was chosen, but OpenAI answered with another model "
+                                       f"({item['message']})")
                     if item.get("type") == "agent_message":
                         final_text = str(item.get("text", ""))
                     elif item.get("type") in ("command_execution", "file_change", "tool_call", "mcp_tool_call"):
                         steps += 1
             proc.wait()
-        except KeyboardInterrupt:
+        except (KeyboardInterrupt, Rerouted):
             proc.terminate()
             try:
                 proc.wait(timeout=20)
@@ -202,7 +253,9 @@ def run(prompt: str, workdir: Path, log: Path, *, readable: list[Path], writable
     return AgentResult(
         ok=ok, text=final_text, cost_usd=None, usage=usage, turns=steps,
         seconds=round(time.monotonic() - start, 1), log=log, session_id=thread_id,
-        model=model or "codex-default", agent=f"Codex {ver}" if ver else "Codex", rate_limit_events=[],
+        model=model or "codex-default",
+        agent=(f"Codex {ver}" if ver else "Codex") + (f", {effort} effort" if effort else ""),
+        rate_limit_events=[],
     )
 
 
