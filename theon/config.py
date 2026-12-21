@@ -36,6 +36,8 @@ def public_domain_cutoff(today: dt.date | None = None) -> int:
 
 
 SKILL_REPO = "https://github.com/porism-library/pdf-to-pretext"
+# The branch the pin is on, which skill jobs open their pull requests against.
+SKILL_BRANCH = "ocr-for-scans"
 SKILL_COMMIT = "21ef988"
 # The figure-redraw skill (figures jobs only), pinned to a full commit so that it can be
 # fetched by itself.  THEON_REDRAW_SKILL points at a checkout instead.

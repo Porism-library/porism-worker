@@ -24,7 +24,7 @@ from datetime import datetime
 from theon import __version__, catalog, gh
 from theon.config import Config
 
-SUPPORTED = ("review", "entry", "figures", "survey", "scout")
+SUPPORTED = ("review", "skill", "entry", "figures", "survey", "scout")
 MAX_FAILURES_IN_A_ROW = 3          # then stop: something is wrong with this machine, not the jobs
 IDLE_SLEEP_S = (10 * 60, 20 * 60, 40 * 60, 60 * 60)
 
@@ -160,7 +160,7 @@ def pick(cfg: Config, jobs: list[catalog.Job], *, dry_run: bool, book: str | Non
     `cannot`: filled with the jobs this machine can't do and why (e.g. a missing language)."""
     from theon.sources import fetch
     me = None if dry_run else gh.login()
-    candidates = [j for j in jobs if j.kind in only and (j.kind == "scout" or (j.rights_basis and j.scan))]
+    candidates = [j for j in jobs if j.kind in only and (j.kind in ("scout", "skill") or (j.rights_basis and j.scan))]
     if book:
         candidates = [j for j in candidates if j.book_id == book]
     if skip:
@@ -171,7 +171,7 @@ def pick(cfg: Config, jobs: list[catalog.Job], *, dry_run: bool, book: str | Non
         for j in [j for j in candidates if j.rule and not j.rule(me)]:
             candidates.remove(j)
             if cannot is not None:
-                cannot[j.job_id] = f"review jobs are for the catalog's reviewers (reviewers.yml), and {me} is not one"
+                cannot[j.job_id] = f"{j.kind} jobs are for the catalog's reviewers (reviewers.yml), and {me} is not one"
     able = []
     for j in candidates:
         why = precheck(j)
@@ -256,9 +256,9 @@ def do_job(cfg: Config, job: catalog.Job, *, model=None, dry_run=False, max_usd=
     """Claim, run, and submit or release one job.  Returns "done" (submitted, or a dry run that
     passed), "declined" (the job's own outcome said no, e.g. a poor scan; released with a note),
     "skipped" (not claimed) or "error" (the worker failed; released)."""
-    from theon.jobs import entry, figures, reviewjob, scout, survey
+    from theon.jobs import entry, figures, reviewjob, scout, skilljob, survey
     runner = {"entry": entry.run, "survey": survey.run, "scout": scout.run, "review": reviewjob.run,
-              "figures": figures.run}[job.kind]
+              "figures": figures.run, "skill": skilljob.run}[job.kind]
     log(f"job {job.job_id} (#{job.issue}): {job.title}")
     lock = JobLock(cfg, job)
     if not lock.acquire():
@@ -328,6 +328,9 @@ def _do_job(cfg: Config, job: catalog.Job, runner, *, model=None, dry_run=False,
         elif job.kind == "figures":
             note = (f"Figures by porism-worker {__version__}: {out.message.split(': ', 1)[-1]}; each redraw was "
                     "reviewed against the scan by a fresh agent (record in figures.yml). Ready for the bot to merge.")
+        elif job.kind == "skill":
+            note = (f"Skill change drafted by porism-worker {__version__}: {out.message}. "
+                    "A person reviews and merges it; no bot merges a skill change.")
         elif job.kind == "survey":
             facts = out.report.facts if out.report else {}
             note = (f"Survey done by porism-worker {__version__}: {facts.get('entries')} entries, "

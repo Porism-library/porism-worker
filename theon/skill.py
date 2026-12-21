@@ -5,7 +5,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from theon.config import REDRAW_COMMIT, REDRAW_REPO, SKILL_COMMIT, SKILL_REPO, Config
+from theon.config import REDRAW_COMMIT, REDRAW_REPO, SKILL_BRANCH, SKILL_COMMIT, SKILL_REPO, Config
 
 
 def ensure(cfg: Config, update_pretext: bool = True) -> Path:
@@ -14,7 +14,7 @@ def ensure(cfg: Config, update_pretext: bool = True) -> Path:
         d = cfg.skill_dir
         d.parent.mkdir(parents=True, exist_ok=True)
         subprocess.run(["git", "init", "-q", str(d)], check=True)
-        subprocess.run(["git", "-C", str(d), "fetch", "-q", "--depth", "50", SKILL_REPO, "ocr-for-scans"], check=True)
+        subprocess.run(["git", "-C", str(d), "fetch", "-q", "--depth", "50", SKILL_REPO, SKILL_BRANCH], check=True)
         subprocess.run(["git", "-C", str(d), "checkout", "-q", SKILL_COMMIT], check=True)
     if update_pretext:
         subprocess.run(["bash", str(cfg.skill / "scripts/setup.sh")], check=False)
