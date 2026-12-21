@@ -112,3 +112,19 @@ def test_precheck_figures_needs_node(only_english, monkeypatch):
     fig = job(1, kind="figures")
     monkeypatch.setattr(loop.shutil, "which", lambda prog: None if prog in ("node", "npm") else "/usr/bin/" + prog)
     assert "Node.js" in loop.precheck(fig)
+
+
+def test_a_volunteer_who_is_not_a_reviewer_leaves_review_jobs_alone(only_english, tmp_path, monkeypatch):
+    from theon import gh
+    monkeypatch.setenv("THEON_STATE", str(tmp_path))
+    monkeypatch.setattr(gh, "login", lambda: "volunteer")
+    monkeypatch.setattr(loop, "pilot_allows", lambda *a, **k: True)
+    monkeypatch.setattr(loop, "precheck", lambda j: None)
+    review = job(7, kind="review")
+    review.reviewers = ["znorwood2"]
+    survey = job(8)
+    cannot = {}
+    got = loop.pick(Config(), [review, survey], dry_run=False, cannot=cannot)
+    assert got.job_id == survey.job_id and "reviewers.yml" in cannot[review.job_id]
+    review.reviewers = ["Volunteer"]
+    assert loop.pick(Config(), [review], dry_run=False).job_id == review.job_id

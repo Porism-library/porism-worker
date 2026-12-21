@@ -49,8 +49,9 @@ that did it:
 - Doing all of that on the spot, merge included, needs push access to the book repository,
   so only a maintainer's worker does it. `THEON_FINISH=0` stops after opening pull requests.
 - **Review jobs.** For everyone else the review is a job of its own: once an entry's pull
-  request is submitted, the catalog queues `<book>/<entry>/review`, and any worker (this
-  one included) can claim it. The worker runs the same pass without merging, pushes the
+  request is submitted, the catalog queues `<book>/<entry>/review`, which only the accounts
+  in the catalog's `reviewers.yml` can claim (membership is by invitation). Other workers
+  skip review jobs and say so once; the claim bot would refuse them anyway. The worker runs the same pass without merging, pushes the
   corrections and the record, and comments `/submit` on the review job; the catalog's bot
   then merges the pull request as the organization's GitHub App when its checks pass and
   the record is in it. A reviewer who cannot push to the transcriber's fork hands in a pull

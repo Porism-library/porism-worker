@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
 from theon import gh
-from theon.claims import ClaimState, bot_state, parse_time, replay
+from theon.claims import ClaimState, bot_state, claim_rule, parse_time, replay
 
 JOB_MARKER = re.compile(r"<!-- porism-job: (\S+) -->")
 SCOUT_MARKER = re.compile(r"<!-- porism-scout: ([^>]*?) -->")
@@ -55,6 +55,11 @@ class Job:
     pr: str | None = None              # review jobs: the entry's pull request
     transcribed_by: str | None = None  # review jobs: who handed that pull request in
     reports: list[int] = field(default_factory=list)   # readers' report jobs: issues in the book repository
+    reviewers: list[str] | None = None  # review jobs: who may claim them (the catalog's reviewers.yml)
+
+    @property
+    def rule(self):
+        return claim_rule(self.kind, self.reviewers)
 
     @property
     def slug(self) -> str:
@@ -68,6 +73,17 @@ def read_file(repo: str, path: str, ref: str | None = None) -> str:
     if res.get("encoding") == "base64" and res.get("content"):
         return base64.b64decode(res["content"]).decode("utf-8")
     return gh.raw(f"repos/{repo}/contents/{path}{q}")          # files over 1 MB
+
+
+def load_reviewers(repo: str) -> list[str] | None:
+    """The catalog's reviewers.yml: the only accounts that can claim review jobs and whose
+    work the merge bots merge.  None when the catalog has no such file (nothing restricted)."""
+    try:
+        text = read_file(repo, "reviewers.yml")
+    except gh.GitHubError:
+        return None
+    data = load_yaml(text) or {}
+    return [str(u) for u in (data.get("reviewers") or [])]
 
 
 def load_yaml(text: str):
@@ -91,6 +107,7 @@ def choose_scan(record: dict, sources: dict) -> Scan | None:
 def list_jobs(repo: str, with_claims: bool = True) -> list[Job]:
     issues = gh.api_all(f"repos/{repo}/issues?state=open&labels=job")
     sources = load_yaml(read_file(repo, "sources.yml")) or {}
+    reviewers = load_reviewers(repo)
     records: dict[str, dict] = {}
     jobs: list[Job] = []
     for issue in issues:
@@ -128,9 +145,10 @@ def list_jobs(repo: str, with_claims: bool = True) -> list[Job]:
             body = issue.get("body") or ""
             prm, tm = PR_MARKER.search(body), TRANSCRIBER_MARKER.search(body)
             job.pr, job.transcribed_by = (prm.group(1) if prm else None), (tm.group(1) if tm else None)
+            job.reviewers = reviewers
         if with_claims:
             comments = gh.issue_comments(repo, job.issue)
-            job.claim, _ = replay([c for c in comments if not c["is_bot"]])
+            job.claim, _ = replay([c for c in comments if not c["is_bot"]], can_claim=job.rule)
         jobs.append(job)
     # The catalog's priority first (curated > still cited > votes > scouting), then kind, then age.
     jobs.sort(key=lambda j: (-j.priority, KIND_ORDER.index(j.kind) if j.kind in KIND_ORDER else 99, j.issue))
@@ -144,8 +162,10 @@ class ClaimLost(RuntimeError):
 def claim(repo: str, job: Job, wait_s: int = 300, poll_s: int = 15) -> ClaimState:
     """Comment /claim and wait for the catalog's bot to name this worker as the holder."""
     me = gh.login()
+    if job.rule and not job.rule(me):
+        raise ClaimLost(f"{job.job_id}: review jobs are for the catalog's reviewers (reviewers.yml), and {me} is not one")
     comments = gh.issue_comments(repo, job.issue)
-    state, _ = replay([c for c in comments if not c["is_bot"]])
+    state, _ = replay([c for c in comments if not c["is_bot"]], can_claim=job.rule)
     if state.status == "claimed" and state.by == me:
         return state                                  # already ours (resuming)
     if state.status != "open":
@@ -163,7 +183,7 @@ def claim(repo: str, job: Job, wait_s: int = 300, poll_s: int = 15) -> ClaimStat
                 return bstate
             raise ClaimLost(f"the catalog gave {job.job_id} to {bstate.by}")
     # No word from the bot.  Do not start on a job nobody confirmed; give it back.
-    local, _ = replay([c for c in gh.issue_comments(repo, job.issue) if not c["is_bot"]])
+    local, _ = replay([c for c in gh.issue_comments(repo, job.issue) if not c["is_bot"]], can_claim=job.rule)
     if local.status == "claimed" and local.by == me:
         release(repo, job, "No reply from the catalog's claim bot within 5 minutes; not started.")
     raise ClaimLost(f"the catalog's claim bot did not answer on #{job.issue}")
