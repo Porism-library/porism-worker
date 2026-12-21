@@ -219,7 +219,7 @@ def figures_cmd(cfg: Config, args) -> int:
               rights_basis=(rec.get("rights") or {}).get("basis"), scan=choose_scan(rec, sources), record=rec,
               entry_id=args.entry, reports=[int(n) for n in (args.reports or "").split(",") if n])
     out = figures.run(cfg, job, model=args.model, dry_run=args.dry_run, max_usd=args.max_usd,
-                      only=[s for s in (args.only or "").split(",") if s] or None)
+                      only=[s for s in (args.only or "").split(",") if s] or None, start_from=args.start_from)
     print(out.message)
     return 0 if out.ok else 1
 
@@ -396,6 +396,8 @@ def main(argv: list[str] | None = None) -> None:
     fg.add_argument("--reports", help="with --entry: comma-separated report issue numbers in the book repository")
     fg.add_argument("--only", help="comma-separated crop names, e.g. ch1-figure-1")
     fg.add_argument("--dry-run", action="store_true", help="no pull request; the work stays in the job's folder")
+    fg.add_argument("--start-from", metavar="DIAGRAM_XML",
+                    help="with --only and one crop: start from this diagram (e.g. a hand-corrected earlier try), review first")
     fg.add_argument("--model")
     fg.add_argument("--max-usd", type=float, help="per agent run")
     fg.add_argument("--agent", choices=("claude", "codex"))

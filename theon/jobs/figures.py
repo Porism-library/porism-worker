@@ -74,6 +74,7 @@ class Figure:
     after: str                   # and just after
     span: tuple[int, int] = field(repr=False, default=(0, 0))
     diagram: str | None = field(repr=False, default=None)   # a redrawn figure's <diagram>, as it stands
+    draft: str | None = field(repr=False, default=None)     # a crop's starting <diagram> (--start-from)
 
 
 def _plain(xml: str) -> str:
@@ -334,13 +335,14 @@ def redraw_one(cfg: Config, work: Path, f: Figure, *, py: str, prefig: str, mode
 
     report_note = ("\n\n## Readers reported a problem\n\n" + reports +
                    "\n\nCheck what they say against the crop; it is a lead, not a ruling.") if reports else ""
-    if f.diagram:
-        (d / "diagram.xml").write_text(f.diagram)
+    start = f.diagram or f.draft
+    if start:
+        (d / "diagram.xml").write_text(start)
         built = fig(work, "build")
         ok, said = built.returncode == 0, (built.stdout + built.stderr).strip()
         if not ok:
             log(f"  the diagram in the book does not build here: {said[-300:]}")
-    if not f.diagram or not ok:
+    if not start or not ok:
         ok, said = draw(1, report_note)
         if not ok and not said.startswith(NOT_REDRAWABLE) and (d / "diagram.xml").exists():
             ok, said = draw(2, f"\n\n## Your diagram does not build yet\n\n{said}\n\nCorrect `{rel}/diagram.xml`.")
@@ -371,7 +373,10 @@ def redraw_one(cfg: Config, work: Path, f: Figure, *, py: str, prefig: str, mode
 # ---------------------------------------------------------------- the job
 
 def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = False,
-        max_usd: float | None = None, log=print, pacer=None, only: list[str] | None = None) -> Outcome:
+        max_usd: float | None = None, log=print, pacer=None, only: list[str] | None = None,
+        start_from: str | None = None) -> Outcome:
+    """`start_from`: a diagram.xml to start the one figure in `only` from (a hand correction of
+    an earlier try): it goes straight to review, and to the drawer only on a must-fix."""
     from theon import submit
     if job.kind != "figures":
         return Outcome(False, f"{job.job_id} is not a figures job")
@@ -405,6 +410,12 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         todo = [f for f in pending(figs, state) if not only or f.source in only]
     log(f"figures of {job.book_id}{' ' + job.entry_id if job.entry_id else ''}: {len(state)} in the book, "
         f"{len(todo)} to {'look at' if job.entry_id else 'redraw'} now")
+    if start_from:
+        if len(todo) != 1:
+            return Outcome(False, "--start-from needs exactly one figure to look at (name it with --only)")
+        if todo[0].diagram:
+            return Outcome(False, f"{todo[0].source} is already redrawn; --start-from is for a crop")
+        todo[0].draft = Path(start_from).read_text()
     if not todo:
         return Outcome(False, f"{job.book_id}{' ' + job.entry_id if job.entry_id else ''} has no figure left to redraw")
 
