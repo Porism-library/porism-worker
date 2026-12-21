@@ -167,3 +167,17 @@ def test_figtool_runs_and_match():
 def test_wrapped_diagram_is_what_pretext_reads():
     w = figtool.wrapped('<?xml version="1.0"?>\n' + DIAGRAM, "x-diagram")
     assert w.startswith('<prefigure xmlns="https://prefigure.org" label="x-diagram">\n<diagram')
+
+
+def test_render_svg_draws_dashes(tmp_path):
+    """MuPDF drew every dashed line solid, and the reviewers flagged it as the diagram's fault."""
+    pytest.importorskip("numpy")
+    pytest.importorskip("PIL")
+    if figtool.svg_renderer() == "mupdf":
+        pytest.skip("no rsvg-convert or resvg-py here")
+    svg = tmp_path / "d.svg"
+    svg.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="50">'
+                   '<line x1="0" y1="25" x2="200" y2="25" stroke="black" stroke-width="3" '
+                   'stroke-dasharray="20 20"/></svg>')
+    row = figtool.render_svg(str(svg), 200, 50)[25] < figtool.INK
+    assert row[5:15].all() and not row[25:35].any()

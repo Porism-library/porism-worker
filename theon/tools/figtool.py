@@ -13,7 +13,9 @@ the two pixel by pixel.
 
 Settings come from a JSON file (first argument): {"dir": folder of the figure's files,
 "crop": the crop's PDF, "label": the diagram's label, "prefig": the prefig program}.
-Standard library, PyMuPDF, NumPy and Pillow, as the skill's Python has them.
+Standard library, PyMuPDF, NumPy and Pillow, as the skill's Python has them.  The redraw is
+drawn with rsvg-convert (librsvg: what PreFigure itself uses for PDFs), or resvg-py if that is
+installed; MuPDF, the last resort, leaves out dashes and arrowheads, and `build` says so.
 """
 from __future__ import annotations
 
@@ -26,7 +28,9 @@ from pathlib import Path
 UNIT_DPI = 300          # one unit = one crop pixel at this resolution
 SHOW = 2                # pictures for the agent are drawn at SHOW pixels per unit
 MAX_SIDE = 1600         # the largest picture side the agent is given
-INK = 140               # grey level below which a pixel is ink
+INK = 140               # grey level below which a pixel of the redraw is ink
+SCAN_INK = 210          # ... and of the scan.  Old construction lines are often pale grey (160-210):
+                        # at 140 they vanished from `sample` and the overlay (Emch 1912, Annals 14)
 NEAR = 3                # units: ink within this distance counts as matched
 
 
@@ -52,14 +56,44 @@ def size_units(crop: str) -> tuple[int, int]:
     return round(r.width * UNIT_DPI / 72), round(r.height * UNIT_DPI / 72)
 
 
+def svg_renderer() -> str:
+    """Which program draws the redraw: "rsvg-convert", "resvg" or "mupdf" (no dashes, no arrowheads)."""
+    import shutil
+    if shutil.which("rsvg-convert"):
+        return "rsvg-convert"
+    try:
+        import resvg_py  # noqa: F401
+        return "resvg"
+    except ImportError:
+        return "mupdf"
+
+
 def render_svg(svg: str, width: int, height: int):
-    """An SVG drawn to exactly width x height pixels, greyscale."""
+    """An SVG drawn to exactly width x height pixels, greyscale, on white.
+
+    MuPDF's SVG support ignores stroke-dasharray and markers, so with it every dashed line
+    came out solid and every arrowhead was missing; the drawer and reviewer took that for
+    the diagram's fault (Emch 1912 Figs. 2, 3 and 5, Annals 14).  So librsvg or resvg first."""
+    import io
     import numpy as np
-    import pymupdf
-    page = pymupdf.open(svg)[0]
-    m = pymupdf.Matrix(width / page.rect.width, height / page.rect.height)
-    pix = page.get_pixmap(matrix=m, colorspace=pymupdf.csGRAY, alpha=False)
-    a = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width)
+    from PIL import Image
+    how = svg_renderer()
+    if how == "mupdf":
+        import pymupdf
+        page = pymupdf.open(svg)[0]
+        m = pymupdf.Matrix(width / page.rect.width, height / page.rect.height)
+        pix = page.get_pixmap(matrix=m, colorspace=pymupdf.csGRAY, alpha=False)
+        a = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width)
+    else:
+        if how == "rsvg-convert":
+            png = subprocess.run(["rsvg-convert", "-w", str(width), "-h", str(height), svg],
+                                 capture_output=True, check=True).stdout
+        else:
+            import resvg_py
+            png = bytes(resvg_py.svg_to_bytes(svg_path=str(svg), width=width, height=height))
+        img = Image.open(io.BytesIO(png)).convert("RGBA")
+        white = Image.new("RGBA", img.size, (255, 255, 255, 255))
+        a = np.asarray(Image.alpha_composite(white, img).convert("L"))
     out = np.full((height, width), 255, dtype=np.uint8)
     h, w = min(height, a.shape[0]), min(width, a.shape[1])
     out[:h, :w] = a[:h, :w]
@@ -163,7 +197,7 @@ def cmd_sample(s: dict, args: list[str]) -> None:
     nums = [a for a in args if not a.startswith("--")]
     step = int(nums[0]) if nums else 20
     W, H = size_units(s["crop"])
-    ink = render_crop(s["crop"], SHOW) < INK
+    ink = render_crop(s["crop"], SHOW) < SCAN_INK
     ink &= ~frame_lines(ink)
     if rows:
         print(f"Rows every {step} units (y up from the bottom); along each, the dark runs from left"
@@ -252,7 +286,7 @@ def compare(s: dict, svg: str) -> dict:
     scan = render_crop(s["crop"], SHOW)
     h, w = scan.shape
     redraw = render_svg(svg, w, h)
-    scan_ink, redraw_ink = scan < INK, redraw < INK
+    scan_ink, redraw_ink = scan < SCAN_INK, redraw < INK
     frame = frame_lines(scan_ink)
     scan_ink &= ~frame
     Image.fromarray(redraw).save(d / "redraw.png")
@@ -271,6 +305,7 @@ def compare(s: dict, svg: str) -> dict:
     fit(panel, 2400).save(d / "compare.png")
     m = match(scan_ink, redraw_ink, NEAR * SHOW)
     m["near_units"] = NEAR
+    m["renderer"] = svg_renderer()
     return m
 
 
@@ -287,6 +322,10 @@ def cmd_build(s: dict, args: list[str]) -> None:
           f"within {NEAR} units of the scan: {m['redraw_ink_matched']:.0%}.  Labels are set in another type, "
           "so they never match fully; lines and curves should.  Red in the overlay is something of the scan "
           "the redraw lacks or misplaces; blue, something the redraw adds or misplaces.")
+    if m["renderer"] == "mupdf":
+        print("WARNING: no rsvg-convert or resvg-py here, so redraw.png and compare.png show dashed and "
+              "dotted lines as solid and leave out arrowheads.  That is the picture's fault, not the "
+              "diagram's: judge dashes and arrows from diagram.xml, and do not rebuild them by hand.")
 
 
 def main(argv: list[str]) -> None:

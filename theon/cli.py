@@ -46,7 +46,7 @@ def doctor(cfg: Config, args) -> int:
     from theon import codex
     codex_path = codex.find() if cfg.agent == "codex" else None
     for prog, need in (("git", True), ("gh", True), (cfg.agent, True), ("tesseract", True), ("jing", False),
-                       ("node", False), ("xelatex", False)):
+                       ("node", False), ("rsvg-convert", False), ("xelatex", False)):
         if prog == "codex":     # may be the copy inside the Codex or ChatGPT app
             good, detail = _run([codex_path, "--version"]) if codex_path else (
                 False, "not found: `npm i -g @openai/codex`, or set THEON_CODEX to the app's copy")
@@ -58,6 +58,10 @@ def doctor(cfg: Config, args) -> int:
         elif prog == "node":      # PreFigure sets its labels with MathJax under Node.js
             good = shutil.which("node") is not None and shutil.which("npm") is not None
             detail = "for figures jobs (PreFigure labels)" if good else "figures jobs need it: `brew install node` on macOS"
+        elif prog == "rsvg-convert":  # draws the redraw for `./fig build`; MuPDF drops dashes and arrowheads
+            good = shutil.which(prog) is not None
+            detail = ("for figures jobs (dashes and arrowheads in redraw.png)" if good else
+                      "figures jobs need it, or dashed lines look solid to the agents: `brew install librsvg` on macOS")
         else:
             good, detail = _run([prog, "--version"]) if shutil.which(prog) else (False, "not on PATH")
         line(good, prog, detail, need)

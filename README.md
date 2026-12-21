@@ -84,7 +84,8 @@ The pull request (branch `figures/redraw`, or `figures/<entry>` for a report) is
 with `/submit`, and the catalog's bot merges it when its checks pass and `figures.yml` records
 a clean review. Figures never hold back an entry or a listing. `theon figures BOOK [--only
 ch1-figure-1] [--dry-run]` runs one by hand, with no claim. Needs Node.js (PreFigure sets its
-labels with MathJax): `brew install node`.
+labels with MathJax) and librsvg (`rsvg-convert` draws each redraw for the agents; without it
+dashed lines look solid and arrowheads vanish): `brew install node librsvg`.
 
 A survey job:
 
