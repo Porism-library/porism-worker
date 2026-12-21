@@ -7,8 +7,10 @@ the figure is in it as a crop of the scan. Your diagram will replace the crop.
 - **`FIGDIR/job.yml`**: the figure (its entry, its label in the book, the page it is on),
   the transcription's description of it, and the text around it (the sentences that refer
   to the figure, which say which points lie on which curves).
-- **The figure-redraw skill**: `SKILLDIR/SKILL.md`. Read it first: it gives the
-  coordinates, the commands, the PreFigure elements and the rules.
+- **The prefigure-redraw skill**: `SKILLDIR/SKILL.md`. Read it first: it gives the
+  coordinates, the commands, the PreFigure elements and the rules. `./fig` is already set
+  up, and the worker runs the blind review itself, so skip the skill's "Setting up" and
+  leave its review step to the worker.
 - The crop: `./fig grid` draws it with a coordinate grid; `./fig sample`, `./fig zoom` to
   measure; `./fig build` to build and compare. Run each command alone, from this folder,
   exactly in that form. `./fig` is the only shell command you

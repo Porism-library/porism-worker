@@ -7,7 +7,12 @@ from theon import agent
 from theon.agent import AgentResult
 from theon.config import Config
 from theon.jobs import figures as F
-from theon.tools import figtool
+
+import importlib.util
+
+_spec = importlib.util.spec_from_file_location("fig", F.FIGTOOL)
+figtool = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(figtool)
 
 ENTRY = """<?xml version="1.0" encoding="UTF-8"?>
 <chapter xml:id="ch1">
@@ -224,3 +229,18 @@ def test_redraw_one_starts_a_crop_from_a_draft_and_reviews_first(tmp_path, monke
     r = F.redraw_one(Config(), work, f, py="python3", prefig="prefig", log=lambda *a: None)
     assert roles == ["review.yml"]                    # straight to review: no drawing
     assert r["passed"] and r["changed"] and r["diagram"] == DIAGRAM   # a crop, so passing changes the book
+
+
+def test_fig_works_on_an_image_outside_the_worker(tmp_path):
+    """The skill stands alone: `fig.py init` on a PNG sets up a folder whose ./fig measures it."""
+    pytest.importorskip("numpy")
+    from PIL import Image, ImageDraw
+    img = Image.new("RGB", (120, 80), "white")
+    ImageDraw.Draw(img).line((10, 40, 110, 40), fill=(180, 180, 180), width=2)   # a pale grey line
+    img.save(tmp_path / "fig.png")
+    figtool.main(["init", str(tmp_path / "fig.png"), str(tmp_path / "work")])
+    s = figtool.load(str(tmp_path / "work" / ".fig.json"))
+    assert figtool.size_units(s) == (120, 80)
+    ink = figtool.scan_ink(s, figtool.render_source(s, figtool.SHOW))
+    assert ink[:, 100].any()                       # grey 180 counts as ink
+    assert (tmp_path / "work" / "fig").stat().st_mode & 0o111
