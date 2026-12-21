@@ -171,6 +171,12 @@ Needs `git`, `gh` (logged in), Claude Code or Codex (logged in), Tesseract, and
 (`tesseract-lang` adds every language besides English; without it the worker skips volumes in
 other languages, and `theon doctor` lists what is missing).
 
+On Linux, Claude Code's sandbox also needs `bubblewrap` and `socat`. **Windows:** the worker
+does not run on native Windows, because Claude Code's sandbox does not; install WSL2 with Ubuntu
+(`wsl --install` in PowerShell) and follow the Linux steps inside it. On Ubuntu 24.04 and later,
+AppArmor may stop bubblewrap until unprivileged user namespaces are allowed. Windows support is
+new and has not been tested yet.
+
 ```sh
 uv tool install git+https://github.com/porism-library/porism-worker
 theon doctor                 # tools and logins
