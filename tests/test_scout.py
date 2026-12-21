@@ -86,3 +86,30 @@ def test_ia_year_mismatch_is_a_warning():
 def test_evidence_names_where_the_year_was_read():
     d = j(item(dates_seen=[{"year": 1897, "pdf_page": 8, "of": "copyright"}]))
     assert "Dated 1897 in the scan (copyright notice on PDF p. 8; title page on PDF p. 7" in d.record["rights"]["evidence"]
+
+
+def journal(**kw):
+    base = dict(type="journal-volume", title="Mathematische Annalen", authors=[],
+                periodical={"title": "Mathematische Annalen", "volume": 69},
+                published={"year": 1910, "place": "Leipzig", "publisher": "B. G. Teubner"},
+                dates_seen=[{"year": 1910, "pdf_page": 1, "of": "publication"}])
+    base.update(kw)
+    return item(**base)
+
+
+def test_journal_volume_gets_periodical_and_journal_id():
+    d = j(journal(series="69. Band"))
+    assert d.propose and d.record_id == "mathematische-annalen-1910-v69"
+    assert d.record["periodical"] == {"title": "Mathematische Annalen", "volume": "69"}
+    assert "series" not in d.record
+
+
+def test_journal_issue_and_small_words_kept_in_id():
+    d = j(journal(periodical={"title": "Annalen der Physik", "series": "4", "volume": "17", "issue": "5"}))
+    assert d.record_id == "annalen-der-physik-1910-v17-5"
+
+
+def test_journal_volume_without_periodical_is_turned_back():
+    for p in (None, {"title": "Mathematische Annalen"}, {"volume": "69"}):
+        d = j(journal(periodical=p))
+        assert not d.propose and "no periodical" in d.reason
