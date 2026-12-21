@@ -92,6 +92,10 @@ You have no network access and need none.
    goes under its heading: `titled` (the default) in chapters where sections have printed
    titles, `all` in every chapter (useful only if numbered sections alone help readers find
    their way), `no` never (an article of two or three sections, say).
+   If the book numbers its articles straight through rather than restarting in each
+   chapter (§ 1 to § 290 across the whole book) and cites them that way, add
+   `section_numbers: printed`, so headings show "§ 29" rather than PreTeXt's 3.1.
+   Leave it out when articles restart in each chapter, or are not numbered.
 8. Record every place you were not sure, with the PDF page.
 
 ## What to write
