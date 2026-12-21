@@ -110,6 +110,9 @@ def doctor(cfg: Config, args) -> int:
          required=False)
     skill_ok = (cfg.skill / "SKILL.md").exists()
     line(skill_ok, "pdf-to-pretext skill", str(cfg.skill) if skill_ok else "run `theon setup`", required=False)
+    redraw_ok = (cfg.redraw_skill / "SKILL.md").exists()
+    line(redraw_ok, "prefigure-redraw skill", str(cfg.redraw_skill) if redraw_ok else "run `theon setup`",
+         required=False)
     if not ok:
         print("Not ready: see MISSING above.")
     return 0 if ok else 1
@@ -119,6 +122,7 @@ def setup(cfg: Config, args) -> int:
     from theon import skill
     cfg.ensure()
     skill.ensure(cfg, update_pretext=True)
+    skill.ensure_redraw(cfg)
     return 0
 
 

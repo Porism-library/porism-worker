@@ -71,7 +71,8 @@ behind every transcription job of equal rank; a reader's report about a figure q
 that entry (`<book>/<entry>/figures-<n>`). For each crop the worker
 
 1. has an agent redraw it as a PreFigure diagram in the crop's own coordinates (one unit = a
-   crop pixel at 300 dpi, y up), with the **figure-redraw skill** (`theon/skills/figure-redraw`;
+   crop pixel at 300 dpi, y up), with the **prefigure-redraw skill** ([porism-library/prefigure-redraw](https://github.com/porism-library/prefigure-redraw),
+   pinned in `theon/config.py`; anyone can also install it on its own for any scanned figure;
    only figures jobs load it, so entry and review runs pay nothing for it) and the `./fig`
    command: `grid` (the crop with a grid), `sample` (the dark runs down each column, which
    name the curves of a one-colour drawing), `zoom`, and `build` (builds the diagram, lays it
@@ -101,7 +102,7 @@ pattern seen in three entries or more becomes a `skill-lesson` issue. When a mai
 one `accepted`, the queue gets a **skill job** (`skill/lesson-<n>`), which only the catalog's
 reviewers may claim. The worker lays out the lesson, the books its examples come from, and the
 skills (pdf-to-pretext at the pinned branch, this worker's prompts and checks, the
-figure-redraw skill); an agent, which may change only the skills' text and run no command,
+prefigure-redraw skill); an agent, which may change only the skills' text and run no command,
 studies the examples and makes the smallest change that would have prevented them
 (`theon/prompts/skill.md`). The worker opens one pull request per repository changed (branch
 `skill/lesson-<n>`, closing the lesson) and asks for the review of whoever accepted the

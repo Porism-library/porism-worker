@@ -21,10 +21,13 @@ merges what you propose.
   `references/` (above all `references/pitfalls.md`, "each entry is a mistake made once in a
   real transcription", and `references/scans.md`). It is a general skill, used beyond
   Porism: write its rules for any scanned or born-digital mathematics.
+- **`prefigure-redraw/`**: the figure-redraw skill (`SKILL.md` and its references), which
+  figures jobs load: how to redraw a scanned figure in PreFigure. Like pdf-to-pretext it is a
+  general skill: write its rules for any scanned figure.
 - **`porism-worker/`**: the worker. `theon/prompts/entry.md` (the transcriber's
   instructions, Porism's own rules), `theon/prompts/review.md` (the reviewers'),
   `theon/prompts/fix.md` (the fixing agent's), `theon/prompts/figure.md` and
-  `theon/prompts/review-figure.md` with `theon/skills/figure-redraw/SKILL.md` (figures),
+  `theon/prompts/review-figure.md` (figures),
   and `theon/freechecks.py` (the worker's own checks, which find candidates without reading
   the page).
 

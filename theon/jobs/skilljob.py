@@ -54,8 +54,10 @@ def skills(org: str) -> list[Skill]:
         Skill("porism-worker", f"{org}/porism-worker", None,
               ("theon/prompts/*.md", "theon/skills/*.md", "theon/freechecks.py"),
               ("theon/prompts/*.md", "theon/skills/**/*.md", "theon/freechecks.py")),
-        # The figure-redraw skill in a repository of its own, once it has one.
-        Skill("prefigure-redraw", f"{org}/prefigure-redraw", None, ("*.md",), ("**/*.md",), optional=True),
+        # The figure-redraw skill, in a repository of its own.
+        Skill("prefigure-redraw", f"{org}/prefigure-redraw", None, ("*.md",), ("**/*.md",), optional=True,
+              note="Workers run the skill at the commit `REDRAW_COMMIT` in porism-worker's `theon/config.py`: "
+                   "after merging, move that pin to the merge commit so that the change reaches them."),
     ]
 
 
