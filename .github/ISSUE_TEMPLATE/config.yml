@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A wrong figure in one Porism edition
+    url: https://porism-library.github.io/porism-catalog/contribute/#report
+    about: To get one published figure redrawn or fixed, use the "Report a problem" link on its page. It becomes a figures job.
+  - name: The transcription skill (pdf-to-pretext)
+    url: https://github.com/porism-library/pdf-to-pretext/issues/new/choose
+    about: Problems and proposed rules for transcribing text and mathematics go to pdf-to-pretext.

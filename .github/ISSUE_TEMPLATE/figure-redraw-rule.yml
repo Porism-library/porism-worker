@@ -1,0 +1,49 @@
+name: "Figure redraw: propose a rule"
+description: A new rule for the PreFigure figure-redraw skill, or a change to one, that would help on many figures.
+title: "[figure-redraw rule] "
+labels: [figure-redraw, proposed-rule]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A rule that fixes one engraving and misleads on the next ten does harm, so make the case that it is general. A pull request with the changed sentence in `theon/skills/figure-redraw/SKILL.md` is welcome too.
+  - type: textarea
+    id: rule
+    attributes:
+      label: The rule
+      description: The sentence or paragraph you would add or change, as the skill would say it.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: What goes wrong without it. Give the reason, since the skill follows reasons better than orders.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where it would go
+      options:
+        - Coordinates or measuring
+        - Building and comparing (./fig)
+        - The PreFigure elements
+        - Annotations (labels and descriptions)
+        - What not to do
+        - The blind review
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Where it would have helped
+      description: Figures, PRs or issues where this came up. Figures from two different books make a much stronger case than one.
+    validations:
+      required: true
+  - type: textarea
+    id: risks
+    attributes:
+      label: Where it could mislead
+      description: Optional. Kinds of figure where the rule would be wrong.

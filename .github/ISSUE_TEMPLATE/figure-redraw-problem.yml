@@ -1,0 +1,56 @@
+name: "Figure redraw: something went wrong"
+description: The PreFigure figure-redraw skill drew a figure wrongly, got stuck, or left you to work something out.
+title: "[figure-redraw] "
+labels: [figure-redraw, skill-report]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This form is about the **skill** (`theon/skills/figure-redraw/SKILL.md` and the `./fig` tool): what it should have told the drawer or the reviewer. To get one published figure fixed, use the "Report a problem" link on the book's page instead.
+
+        The most useful report says what the skill says now, what happened, and the change you would make. Attach `compare.png` if you have it.
+  - type: input
+    id: figure
+    attributes:
+      label: Figure
+      description: Book, entry and figure, with a link to the book's page or the figures PR.
+      placeholder: "annals-of-mathematics-1912-v14, Emch, Fig. 3 (porism-library/annals-of-mathematics-1912-v14#45)"
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What went wrong?
+      options:
+        - A line, curve, point or label is missing, extra or misplaced
+        - Dashes, arrowheads, stroke weight or fill are wrong
+        - A PreFigure element was misused or would not build
+        - The ./fig tool (grid, sample, zoom, build, the match score)
+        - The blind reviewer missed something, or flagged something that was right
+        - The job ran out of correction rounds or cost too much
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: skill-says
+    attributes:
+      label: What the skill says now
+      description: The section or sentence that applied, or "nothing" if it is silent.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: What the diagram or the review did, and what it should have done. A fragment of diagram.xml and the compare.png overlay help.
+    validations:
+      required: true
+  - type: textarea
+    id: proposed
+    attributes:
+      label: The change you would make
+      description: Optional. A sentence for the skill, with the reason.
+  - type: input
+    id: run
+    attributes:
+      label: Run details
+      description: Agent and model, theon version or commit, job id, and the cost if you know it.
+      placeholder: "Claude Code, claude-opus-5-5, theon @ 6cf24a1, job annals-of-mathematics-1912-v14/emch/figures-1, $4.20"
