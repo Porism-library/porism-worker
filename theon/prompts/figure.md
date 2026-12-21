@@ -11,7 +11,9 @@ the figure is in it as a crop of the scan. Your diagram will replace the crop.
   coordinates, the commands, the PreFigure elements and the rules.
 - The crop: `./fig grid` draws it with a coordinate grid; `./fig sample`, `./fig zoom` to
   measure; `./fig build` to build and compare. Run each command alone, from this folder,
-  exactly in that form.
+  exactly in that form. `./fig` is the only shell command you
+  have: `cd`, `cat`, `ls`, `python3`, pipes, `;` and `&&` chains are all refused. If one of
+  those is refused, `./fig` still works: run it bare, and read files with the Read tool.
 
 ## What to do
 

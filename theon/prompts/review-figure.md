@@ -16,7 +16,9 @@ printed figure shows. A miss is worse than a doubtful finding marked as doubtful
 - The crop: `./fig grid` (the crop with a grid in the figure's units, y up from the
   bottom) and `./fig zoom LEFT BOTTOM WIDTH HEIGHT NAME` (part of the crop, enlarged; it
   writes `FIGDIR/zoom/NAME.png`). Run each command alone, from this folder, exactly in that
-  form. Zoom wherever the overlay is red or blue beside a line, at every label, and at
+  form. `./fig` is the only shell command you
+  have: `cd`, `cat`, `ls`, `python3`, pipes, `;` and `&&` chains are all refused. If one of
+  those is refused, `./fig` still works: run it bare, and read files with the Read tool. Zoom wherever the overlay is red or blue beside a line, at every label, and at
   every crossing.
 
 ## What to check
