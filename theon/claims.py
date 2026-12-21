@@ -48,9 +48,23 @@ class ClaimState:
     note: str | None = None
 
 
+NOT_A_REVIEWER = "refused: review jobs are for the reviewers listed in reviewers.yml"
+
+
+def claim_rule(kind: str, reviewers: list[str] | None):
+    """Who may claim a job, as in the catalog's claims.mjs: review jobs are for the accounts
+    in the catalog's reviewers.yml; anything else is open to all (None).  reviewers None: the
+    catalog has no such list, so nothing is restricted."""
+    if kind != "review" or reviewers is None:
+        return None
+    allowed = {str(u).lower() for u in reviewers}
+    return lambda user: str(user).lower() in allowed
+
+
 def replay(comments: list[dict], now: datetime | None = None,
-           lease_hours: float = LEASE_HOURS) -> tuple[ClaimState, list[dict]]:
-    """comments: [{user, body, created_at}] in any order, bots already left out."""
+           lease_hours: float = LEASE_HOURS, can_claim=None) -> tuple[ClaimState, list[dict]]:
+    """comments: [{user, body, created_at}] in any order, bots already left out.
+    can_claim: None, or a function of a login (claim_rule): other claims are refused."""
     now = now or datetime.now(timezone.utc)
     lease = timedelta(hours=lease_hours)
     state = ClaimState()
@@ -77,7 +91,9 @@ def replay(comments: list[dict], now: datetime | None = None,
             state = ClaimState(note=state.note)
         mine = state.by == user
         if verb == "claim":
-            if state.status == "open":
+            if can_claim and not can_claim(user):
+                log.append({"at": c["created_at"], "user": user, "result": NOT_A_REVIEWER})
+            elif state.status == "open":
                 state = ClaimState("claimed", user, c["created_at"], iso(t + lease), None, state.note)
                 log.append({"at": c["created_at"], "user": user, "result": "claimed"})
             else:

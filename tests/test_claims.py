@@ -71,3 +71,15 @@ def test_an_edited_comment_counts_from_its_edit():
     ann = {"user": "ann", "body": "/claim", "created_at": t(1), "updated_at": t(1)}
     state, _ = replay([edited, ann], now=__import__("datetime").datetime(2027, 1, 1, 3, tzinfo=__import__("datetime").timezone.utc))
     assert state.by == "ann"
+
+
+def test_only_listed_reviewers_can_claim_a_review_job():
+    from theon.claims import claim_rule, replay, NOT_A_REVIEWER
+    comments = [{"user": "stranger", "body": "/claim", "created_at": "2026-12-20T12:00:00Z"},
+                {"user": "Reviewer", "body": "/claim", "created_at": "2026-12-20T12:01:00Z"}]
+    now = datetime(2026, 12, 20, 12, 2, tzinfo=timezone.utc)
+    state, log = replay(comments, now, can_claim=claim_rule("review", ["reviewer"]))
+    assert state.by == "Reviewer" and log[0]["result"] == NOT_A_REVIEWER
+    assert claim_rule("entry", ["reviewer"]) is None
+    assert claim_rule("review", None) is None          # catalog without reviewers.yml
+    assert replay(comments, now)[0].by == "stranger"

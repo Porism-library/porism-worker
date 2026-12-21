@@ -165,6 +165,13 @@ def pick(cfg: Config, jobs: list[catalog.Job], *, dry_run: bool, book: str | Non
         candidates = [j for j in candidates if j.book_id == book]
     if skip:
         candidates = [j for j in candidates if j.job_id not in skip]
+    # Review jobs are for the catalog's reviewers (reviewers.yml); anyone else's claim would be
+    # refused by the claim bot, so a volunteer's worker leaves them alone.
+    if me:
+        for j in [j for j in candidates if j.rule and not j.rule(me)]:
+            candidates.remove(j)
+            if cannot is not None:
+                cannot[j.job_id] = f"review jobs are for the catalog's reviewers (reviewers.yml), and {me} is not one"
     able = []
     for j in candidates:
         why = precheck(j)
@@ -173,6 +180,7 @@ def pick(cfg: Config, jobs: list[catalog.Job], *, dry_run: bool, book: str | Non
         elif cannot is not None:
             cannot[j.job_id] = why
     candidates = [j for j in able if not locked_here(cfg, j)]
+
     # A maintainer's worker finishes its own entries on the spot (finish_entry), so it leaves
     # their review jobs alone: taking one would review the same pull request twice.
     candidates = [j for j in candidates if not (j.kind == "review" and me and cfg.finish and j.transcribed_by == me
