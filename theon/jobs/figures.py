@@ -214,6 +214,18 @@ def read_review(path: Path) -> dict:
     return {"ok": True, "findings": findings, "must_fix": len(must), "summary": str(data.get("summary") or "")}
 
 
+def caught_findings(rev: dict, round_no: int) -> list[dict]:
+    """A review round's must-fix findings, short, for figures.yml's `review.caught`."""
+    out = []
+    for f in rev.get("findings") or []:
+        if str(f.get("severity", "must-fix")).strip() == "minor":
+            continue
+        what = " ".join(f"{k.replace('_', ' ')}: {str(f[k]).strip()}" for k in ("scan_shows", "redraw_shows") if f.get(k))
+        out.append({"round": round_no, "kind": str(f.get("kind") or "").strip().split()[0] if f.get("kind") else "",
+                    "where": str(f.get("where") or "")[:200], "what": what[:400]})
+    return out
+
+
 def findings_md(findings: list[dict]) -> str:
     return "\n".join(f"- [{f.get('severity', 'must-fix')}, {f.get('kind', '?')}] {f.get('where', '')}: "
                      f"the scan shows {f.get('scan_shows', '?')}; the redraw shows {f.get('redraw_shows', '?')}"
@@ -295,6 +307,7 @@ def redraw_one(cfg: Config, work: Path, f: Figure, *, py: str, prefig: str, mode
                      "zoom": "./fig zoom LEFT BOTTOM WIDTH HEIGHT NAME", "build": "./fig build"},
     }, indent=2, ensure_ascii=False) + "\n")
     runs: list[dict] = []
+    caught: list[dict] = []     # every must-fix finding of every review round (figures.yml review.caught)
 
     def record(res, role):
         if pacer is not None:
@@ -331,7 +344,9 @@ def redraw_one(cfg: Config, work: Path, f: Figure, *, py: str, prefig: str, mode
         record(res, f"review {n}")
         if (aside / "notes.md").exists():
             shutil.move(str(aside / "notes.md"), str(d / "notes.md"))
-        return read_review(d / "review.yml")
+        rev = read_review(d / "review.yml")
+        caught.extend(caught_findings(rev, n))
+        return rev
 
     report_note = ("\n\n## Readers reported a problem\n\n" + reports +
                    "\n\nCheck what they say against the crop; it is a lead, not a ruling.") if reports else ""
@@ -359,7 +374,8 @@ def redraw_one(cfg: Config, work: Path, f: Figure, *, py: str, prefig: str, mode
                                "the ones the crop confirms, keep the rest of the diagram, then build again.\n\n"
                                + findings_md(rev["findings"]) + report_note)
         if not ok:
-            return {"passed": False, "changed": False, "runs": runs, "review": rev, "note": said[:1500]}
+            return {"passed": False, "changed": False, "runs": runs, "review": rev, "note": said[:1500],
+                    "caught": caught}
         rev = review(n + 1)
     match = json.loads((d / "match.json").read_text()) if (d / "match.json").exists() else {}
     passed = bool(rev["ok"] and rev["must_fix"] == 0)
@@ -367,7 +383,7 @@ def redraw_one(cfg: Config, work: Path, f: Figure, *, py: str, prefig: str, mode
     diagram = (d / "diagram.xml").read_text()
     changed = passed and (not f.diagram or diagram.strip() != f.diagram.strip())
     return {"passed": passed, "changed": changed, "runs": runs, "review": rev, "match": match, "note": note,
-            "diagram": diagram if passed else None}
+            "diagram": diagram if passed else None, "caught": caught}
 
 
 # ---------------------------------------------------------------- the job
@@ -457,8 +473,16 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         entry["last_try"] = {"date": _now()[:10], "worker": f"porism-worker {__version__}",
                              "agent": agent.label(last), "model": last.get("model"),
                              "agent_runs": len(r["runs"]), "cost_usd": round(sum(spent), 2) if spent else None}
+        earlier = list((entry.get("review") or {}).get("caught") or [])
         if r.get("review", {}).get("ok"):
             entry["review"] = {"findings": len(r["review"]["findings"]), "must_fix": r["review"]["must_fix"]}
+        if r.get("caught"):
+            # What the reviewers sent back to the drawer, this job's after earlier jobs': the
+            # catalog's Skill lessons read these across books to find what the figure-redraw
+            # skill should teach.
+            entry.setdefault("review", {})["caught"] = earlier + [{"job": entry["jobs"], **c} for c in r["caught"]]
+        elif earlier:
+            entry.setdefault("review", {})["caught"] = earlier
         if r.get("match"):
             entry["match"] = {k: v for k, v in r["match"].items() if k != "near_units"}
         if r.get("changed"):

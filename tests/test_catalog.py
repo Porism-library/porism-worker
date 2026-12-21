@@ -36,3 +36,21 @@ def test_figures_jobs_carry_their_entry_and_reports(monkeypatch):
     jobs = {j.job_id: j for j in catalog.list_jobs("o/r", with_claims=False)}
     assert jobs["b/figures"].entry_id is None and jobs["b/figures"].reports == []
     assert jobs["b/ch2/figures-5"].entry_id == "ch2" and jobs["b/ch2/figures-5"].reports == [5, 9]
+
+
+def test_skill_jobs_need_no_book_and_carry_their_lesson(monkeypatch):
+    issues = [issue(9, "skill/lesson-41", "skill", 3000, "<!-- porism-lesson-issue: 41 -->"),
+              issue(3, "b/survey", "survey", 0)]
+    record = {"title": "T", "language": "en", "rights": {"basis": "us-public-domain-by-age"},
+              "scans": [{"provider": "internet-archive", "provider_id": "x"}]}
+    read = []
+    monkeypatch.setattr(gh, "api_all", lambda path: issues)
+    monkeypatch.setattr(catalog, "read_file", lambda repo, path, ref=None: read.append(path) or "x: 1")
+    monkeypatch.setattr(catalog, "load_yaml", lambda text: record)
+    monkeypatch.setattr(catalog, "load_reviewers", lambda repo: ["znorwood2"])
+    jobs = catalog.list_jobs("o/r", with_claims=False)
+    assert [j.job_id for j in jobs] == ["skill/lesson-41", "b/survey"]
+    skill = jobs[0]
+    assert skill.kind == "skill" and skill.lesson == 41 and skill.book_id == ""
+    assert skill.rule("stranger") is False and skill.rule("znorwood2") is True
+    assert "books/skill.yml" not in read

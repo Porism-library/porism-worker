@@ -91,6 +91,24 @@ ch1-figure-1] [--dry-run]` runs one by hand, with no claim. Needs Node.js (PreFi
 labels with MathJax) and librsvg (`rsvg-convert` draws each redraw for the agents; without it
 dashed lines look solid and arrowheads vanish): `brew install node librsvg`.
 
+### Skill jobs: what the reviews keep finding, taught to the skill
+
+Each decision the fixing agent writes names its `cause` (a misread symbol with the pair in
+`glyphs`, a dropped footnote, a false alarm the conventions already settle, ...), and the
+figures job keeps every must-fix finding its reviewers sent back in `figures.yml`
+(`review.caught`). The catalog's weekly Skill lessons run groups these across books; a
+pattern seen in three entries or more becomes a `skill-lesson` issue. When a maintainer labels
+one `accepted`, the queue gets a **skill job** (`skill/lesson-<n>`), which only the catalog's
+reviewers may claim. The worker lays out the lesson, the books its examples come from, and the
+skills (pdf-to-pretext at the pinned branch, this worker's prompts and checks, the
+figure-redraw skill); an agent, which may change only the skills' text and run no command,
+studies the examples and makes the smallest change that would have prevented them
+(`theon/prompts/skill.md`). The worker opens one pull request per repository changed (branch
+`skill/lesson-<n>`, closing the lesson) and asks for the review of whoever accepted the
+lesson. A person always merges it; nothing merges a skill change on its own. If the agent
+finds no common pattern, it says why on the lesson and takes the `accepted` label off.
+`theon work --kinds skill --once` takes one by hand.
+
 A survey job:
 
 1. Reads the open jobs from the catalog's job issues and the volume's record.

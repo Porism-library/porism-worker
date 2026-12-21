@@ -48,14 +48,18 @@ class ClaimState:
     note: str | None = None
 
 
-NOT_A_REVIEWER = "refused: review jobs are for the reviewers listed in reviewers.yml"
+NOT_A_REVIEWER = "refused: review and skill jobs are for the reviewers listed in reviewers.yml"
+
+
+# Job kinds only the catalog's reviewers may claim (claims.mjs RESTRICTED).
+RESTRICTED = ("review", "skill")
 
 
 def claim_rule(kind: str, reviewers: list[str] | None):
-    """Who may claim a job, as in the catalog's claims.mjs: review jobs are for the accounts
-    in the catalog's reviewers.yml; anything else is open to all (None).  reviewers None: the
-    catalog has no such list, so nothing is restricted."""
-    if kind != "review" or reviewers is None:
+    """Who may claim a job, as in the catalog's claims.mjs: review and skill jobs are for the
+    accounts in the catalog's reviewers.yml; anything else is open to all (None).  reviewers
+    None: the catalog has no such list, so nothing is restricted."""
+    if kind not in RESTRICTED or reviewers is None:
         return None
     allowed = {str(u).lower() for u in reviewers}
     return lambda user: str(user).lower() in allowed

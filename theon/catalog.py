@@ -24,8 +24,9 @@ PRIORITY_MARKER = re.compile(r"<!-- porism-priority: (-?\d+) -->")
 PR_MARKER = re.compile(r"<!-- porism-pr: (https://github\.com/[\w.-]+/[\w.-]+/pull/\d+) -->")
 TRANSCRIBER_MARKER = re.compile(r"<!-- porism-transcriber: ([\w-]+) -->")
 REPORTS_MARKER = re.compile(r"<!-- porism-reports: ([\d ]+) -->")
+LESSON_ISSUE_MARKER = re.compile(r"<!-- porism-lesson-issue: (\d+) -->")
 # The order a round takes work in (the worker plan's cascade; later kinds come later).
-KIND_ORDER = ["review", "fix", "entry", "figures", "survey", "scout"]
+KIND_ORDER = ["review", "skill", "fix", "entry", "figures", "survey", "scout"]
 
 
 @dataclass
@@ -55,7 +56,8 @@ class Job:
     pr: str | None = None              # review jobs: the entry's pull request
     transcribed_by: str | None = None  # review jobs: who handed that pull request in
     reports: list[int] = field(default_factory=list)   # readers' report jobs: issues in the book repository
-    reviewers: list[str] | None = None  # review jobs: who may claim them (the catalog's reviewers.yml)
+    reviewers: list[str] | None = None  # review and skill jobs: who may claim them (the catalog's reviewers.yml)
+    lesson: int | None = None           # skill jobs: the catalog's skill-lesson issue
 
     @property
     def rule(self):
@@ -119,6 +121,16 @@ def list_jobs(repo: str, with_claims: bool = True) -> list[Job]:
         kind = next((l.split(":", 1)[1] for l in labels if l.startswith("job:")), job_id.split("/")[-1])
         pm = PRIORITY_MARKER.search(issue.get("body") or "")
         priority = int(pm.group(1)) if pm else 0
+        if kind == "skill":
+            lm = LESSON_ISSUE_MARKER.search(issue.get("body") or "")
+            job = Job(job_id=job_id, kind=kind, issue=issue["number"], book_id="", title=issue["title"],
+                      language="", rights_basis=None, scan=None, priority=priority,
+                      lesson=int(lm.group(1)) if lm else None, reviewers=reviewers)
+            if with_claims:
+                job.claim, _ = replay([c for c in gh.issue_comments(repo, job.issue) if not c["is_bot"]],
+                                      can_claim=job.rule)
+            jobs.append(job)
+            continue
         if kind == "scout":
             sm = SCOUT_MARKER.search(issue.get("body") or "")
             job = Job(job_id=job_id, kind=kind, issue=issue["number"], book_id="", title=issue["title"],
@@ -163,7 +175,7 @@ def claim(repo: str, job: Job, wait_s: int = 300, poll_s: int = 15) -> ClaimStat
     """Comment /claim and wait for the catalog's bot to name this worker as the holder."""
     me = gh.login()
     if job.rule and not job.rule(me):
-        raise ClaimLost(f"{job.job_id}: review jobs are for the catalog's reviewers (reviewers.yml), and {me} is not one")
+        raise ClaimLost(f"{job.job_id}: {job.kind} jobs are for the catalog's reviewers (reviewers.yml), and {me} is not one")
     comments = gh.issue_comments(repo, job.issue)
     state, _ = replay([c for c in comments if not c["is_bot"]], can_claim=job.rule)
     if state.status == "claimed" and state.by == me:

@@ -35,6 +35,8 @@ def public_domain_cutoff(today: dt.date | None = None) -> int:
 
 
 SKILL_REPO = "https://github.com/porism-library/pdf-to-pretext"
+# The branch the pin is on, which skill jobs open their pull requests against.
+SKILL_BRANCH = "ocr-for-scans"
 SKILL_COMMIT = "21ef988"
 
 # Tesseract's language names for the catalog's language codes.

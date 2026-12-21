@@ -125,6 +125,15 @@ def test_redraw_one_reviews_blind_and_redraws_once_after_a_must_fix(tmp_path, mo
     assert calls == [("draw", False), ("review", False), ("draw", True), ("review", False)]
     assert r["passed"] and r["changed"] and r["diagram"] == DIAGRAM and len(r["runs"]) == 4
     assert (work / "transcription" / "figures" / "ch1-figure-1" / "notes.md").exists()   # put back after review
+    # What the first review sent back is kept for figures.yml (the catalog's Skill lessons).
+    assert r["caught"] == [{"round": 1, "kind": "missing", "where": "dot", "what": ""}]
+
+
+def test_caught_findings_keep_must_fix_only():
+    rev = {"findings": [{"kind": "style", "severity": "must-fix", "where": "OX", "scan_shows": "dashed",
+                         "redraw_shows": "solid"}, {"kind": "place", "severity": "minor"}]}
+    assert F.caught_findings(rev, 2) == [{"round": 2, "kind": "style", "where": "OX",
+                                          "what": "scan shows: dashed redraw shows: solid"}]
 
 
 def test_redraw_one_keeps_a_redraw_the_review_finds_faithful(tmp_path, monkeypatch):

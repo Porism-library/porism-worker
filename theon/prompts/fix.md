@@ -67,9 +67,27 @@ decisions:
     reviewers: [claude, codex]   # who reported it
     severity: meaning            # meaning | minor, as you judge it after looking
     verdict: fixed               # fixed | rejected | question
+    cause: glyph                 # what went wrong (fixed) or why it was no error (rejected): below
+    glyphs: ["<", "\\prec"]      # cause glyph only: [what the transcription had, what the page prints]
     note: "≺ was transcribed as <; the page shows ≺"   # for a question: what to decide
 summary: "<one or two sentences>"
 ```
+
+`cause` lets the project find mistakes that keep coming back and teach them to the skill, so
+pick the one that fits best. For a **fixed** decision, what the transcription got wrong:
+`glyph` (one symbol written as another: give `glyphs` as the two LaTeX or text forms, e.g.
+`["\\delta", "\\partial"]` or `["a", "\\alpha"]`), `ocr` (an OCR-damaged word kept), `dropped`
+(text, mathematics or a footnote left out), `added` (something the page does not print),
+`mended` (the original silently corrected: a misprint set right, old notation modernised),
+`paragraph` (a paragraph split or joined against the page), `display` (a display set inline,
+or inline mathematics set as a display), `punctuation` (including quotation marks and
+dashes), `markup` (the wrong PreTeXt element or macro), `structure` (divisions,
+theorem-like blocks, footnote placement), `numbering`, `reference` (a cross-reference
+missing, wrong, or not an `xref`), `convention` (a rule of `conventions.md` not followed).
+For a **rejected** decision, why it was not an error: `already-right` (the file already
+matches the page), `settled` (the conventions or standing rules decide it), `pretext-limit`
+(PreTeXt cannot express it), `misread` (the reviewer read the page wrongly). Leave `cause`
+out of a question, and out of any decision none of these fits.
 
 When one fix is made on several pages (the same heading style on three pages, say), list
 them all: `pdf_pages: [427, 449, 474]` alongside `pdf_page: 427`, or write one decision per

@@ -33,13 +33,14 @@ def clone_lock(d: Path):
             fcntl.flock(f, fcntl.LOCK_UN)
 
 
-def checkout(cfg: Config, repo: str) -> tuple[Path, str]:
+def checkout(cfg: Config, repo: str, base: str | None = None) -> tuple[Path, str]:
     """A clone of `repo` in the state folder, fetched up to date.  Returns (dir, default branch).
     The clone is shared by every job on this machine: change its working tree only inside
     `clone_lock`, or make a private clone from it (`private_clone`)."""
-    info = gh.api(f"repos/{repo}")
-    assert isinstance(info, dict)
-    base = info["default_branch"]
+    if base is None:
+        info = gh.api(f"repos/{repo}")
+        assert isinstance(info, dict)
+        base = info["default_branch"]
     d = cfg.state / "repos" / repo.replace("/", "--")
     with clone_lock(d):
         if not (d / ".git").exists():
@@ -73,10 +74,12 @@ def _identity(d: Path) -> list[str]:
             "-c", f"user.email={me['id']}+{me['login']}@users.noreply.github.com"]
 
 
-def open_pr(cfg: Config, repo: str, branch: str, files, title: str, body: str, message: str) -> str:
+def open_pr(cfg: Config, repo: str, branch: str, files, title: str, body: str, message: str,
+            base: str | None = None) -> str:
     """`files`: {path: text or bytes}, or a function given the clone (at the base branch's
-    head) that returns them, for changes that must be made against the latest base."""
-    d, base = checkout(cfg, repo)
+    head) that returns them, for changes that must be made against the latest base.
+    `base`: the branch to open the pull request against (default: the repository's default)."""
+    d, base = checkout(cfg, repo, base)
     with clone_lock(d):
         return _open_pr(cfg, repo, d, base, branch, files, title, body, message)
 
