@@ -150,3 +150,84 @@ def test_link_scan_replaces_stale_links(tmp_path):
     _link_scan(tmp_path / "scan", work)
     assert (work / "transcription" / "pages" / "page-1.png").read_bytes() == b"new"
     assert (work / "transcription" / "original.txt").read_text() == "new"
+
+
+def _cmd(model=None):
+    from pathlib import Path
+    return codex.command("p", Path("/w"), Path("/l"), model, "codex")
+
+
+def test_model_and_effort_hold_for_a_run_that_names_neither(monkeypatch):
+    monkeypatch.setenv("THEON_CODEX_MODEL", "gpt-6.1-sol")
+    monkeypatch.setenv("THEON_CODEX_EFFORT", "medium")
+    cmd = _cmd()                  # as the Codex reviewer beside Claude Code is run
+    assert cmd[cmd.index("-m") + 1] == "gpt-6.1-sol"
+    assert 'model_reasoning_effort="medium"' in cmd and "features.fast_mode=false" in cmd
+
+
+def test_without_a_choice_codex_defaults_stand(monkeypatch):
+    monkeypatch.delenv("THEON_CODEX_MODEL", raising=False)
+    monkeypatch.delenv("THEON_CODEX_EFFORT", raising=False)
+    cmd = _cmd()
+    assert "-m" not in cmd and not any("effort" in c or "fast_mode" in c for c in cmd[:-1])
+
+
+REROUTED = '''
+import json, sys, time
+if sys.argv[1] == "--version":
+    print("codex-cli 0.179.0"); sys.exit(0)
+print(json.dumps({"type": "item.completed", "item": {"id": "item_0", "type": "error",
+      "message": "model rerouted: gpt-6.1-sol -> gpt-6.3-astra (HighRiskCyberActivity)"}}), flush=True)
+time.sleep(60)
+'''
+
+
+def test_run_stops_when_another_model_answers(tmp_path):
+    import time
+
+    import pytest
+    start = time.monotonic()
+    with pytest.raises(codex.Rerouted, match="gpt-6.3-astra"):
+        codex.run("p", tmp_path, tmp_path / "log.jsonl", readable=[], writable=[], commands=[],
+                  model="gpt-6.1-sol", codex=fake_codex(tmp_path, REROUTED))
+    assert time.monotonic() - start < 30
+
+
+MODELS = '''
+import json, sys
+assert sys.argv[1:] == ["debug", "models"]
+print(json.dumps({"models": [{"slug": "gpt-6.1-sol", "supported_reasoning_levels": [
+    {"effort": "low"}, {"effort": "medium"}]}]}))
+'''
+
+
+def _main(monkeypatch, tmp_path, argv, **env):
+    """What the command would run with: (args.model, Codex's choice)."""
+    import pytest
+    from theon import cli
+    monkeypatch.setenv("THEON_CODEX", fake_codex(tmp_path, MODELS))
+    for k in ("THEON_AGENT", "THEON_CODEX_MODEL", "THEON_CODEX_EFFORT"):
+        monkeypatch.setenv(k, env.get(k, ""))       # restored after the test, whatever main sets
+    if not env.get("THEON_AGENT"):
+        monkeypatch.setenv("THEON_AGENT", "claude")
+    seen = []
+    monkeypatch.setattr(cli, "work", lambda cfg, args: seen.append((args.model, codex.choice())) or 0)
+    with pytest.raises(SystemExit) as e:
+        cli.main(["work", "--once", *argv])
+    return seen[0] if seen else e.value.code
+
+
+def test_flags_and_variables_set_every_codex_run(tmp_path, monkeypatch):
+    both = ("gpt-6.1-sol", "medium")
+    assert _main(monkeypatch, tmp_path, ["--agent", "codex", "--model", both[0], "--effort", both[1]]) == (both[0], both)
+    env = {"THEON_CODEX_MODEL": both[0], "THEON_CODEX_EFFORT": both[1]}
+    assert _main(monkeypatch, tmp_path, ["--agent", "codex"], **env) == (both[0], both)
+    # Claude Code's model stays its own; the Codex reviewer beside it keeps the choice.
+    assert _main(monkeypatch, tmp_path, ["--model", "opus"], **env) == ("opus", both)
+
+
+def test_unknown_model_or_effort_is_refused_before_a_job(tmp_path, monkeypatch):
+    assert "no reasoning effort 'huge'" in _main(
+        monkeypatch, tmp_path, ["--agent", "codex", "--model", "gpt-6.1-sol", "--effort", "huge"])
+    assert "does not list" in _main(monkeypatch, tmp_path, ["--agent", "codex", "--model", "gpt-9"])
+    assert "THEON_CODEX_EFFORT" in _main(monkeypatch, tmp_path, ["--effort", "medium"])

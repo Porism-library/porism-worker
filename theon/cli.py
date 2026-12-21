@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import platform
 import shutil
@@ -44,6 +45,31 @@ def _run(cmd: list[str]) -> tuple[bool, str]:
         return False, str(e)
     out = (r.stdout or r.stderr).strip().splitlines()
     return r.returncode == 0, out[0] if out else ""
+
+
+MODEL_HELP = ("the model for the agent (default: with Codex THEON_CODEX_MODEL, else the agent's own default; "
+              "with Codex choose a strong one: a light model misreads look-alike symbols)")
+EFFORT_HELP = "Codex's reasoning effort, e.g. medium (default: THEON_CODEX_EFFORT, else the model's own default)"
+
+
+def choose_model(cfg: Config, args) -> None:
+    """Make --model and --effort hold for every Codex run of this process, and refuse a
+    choice Codex does not know before any job is claimed."""
+    from theon import codex
+    if not hasattr(args, "model"):          # a command that runs no agent
+        return
+    if args.effort and cfg.agent != "codex":
+        sys.exit("--effort goes with --agent codex; for Codex reviews beside Claude Code set THEON_CODEX_EFFORT")
+    if cfg.agent == "codex":
+        if args.model:
+            os.environ["THEON_CODEX_MODEL"] = args.model
+        if args.effort:
+            os.environ["THEON_CODEX_EFFORT"] = args.effort
+        args.model = codex.choice()[0]
+    path = codex.find()
+    problem = codex.choice_problem(path) if path else None
+    if problem:
+        sys.exit(f"theon: {problem}")
 
 
 def doctor(cfg: Config, args) -> int:
@@ -94,6 +120,8 @@ def doctor(cfg: Config, args) -> int:
     if codex_path:
         good, detail = _run([codex_path, "login", "status"])
         line(good, "Codex login", detail or "run `codex login`")
+        problem = codex.choice_problem(codex_path)
+        line(not problem, "Codex model", problem or codex.describe())
     try:
         line(True, "GitHub login", gh.login())
         repo = gh.api(f"repos/{cfg.catalog}")
@@ -154,6 +182,10 @@ def work(cfg: Config, args) -> int:
     if native_windows():
         sys.exit(f"theon: {WINDOWS_NOTE}")
     cfg.ensure()
+    from theon import codex
+    if cfg.agent == "codex" or (cfg.finish and "codex" in cfg.reviewers and codex.find()):
+        print(f"Codex runs, reviews included, use {codex.describe()}"
+              + ("" if all(codex.choice()) else " (fix both with THEON_CODEX_MODEL and THEON_CODEX_EFFORT)"))
     return loop.run_loop(cfg, pacer=make_pacer(cfg, args), model=args.model, max_usd=args.max_usd,
                          book=args.book, once=args.once, dry_run=args.dry_run, job_id=args.job,
                          kinds=kinds_arg(args))
@@ -334,8 +366,8 @@ def main(argv: list[str] | None = None) -> None:
     w.add_argument("--book", help="only jobs of this book")
     w.add_argument("--kinds", help="only these job kinds, comma-separated (default: every kind this version does)")
     w.add_argument("--skip-kinds", help="never these job kinds, comma-separated, e.g. scout")
-    w.add_argument("--model", help="the model for the agent (default: the agent's own default; with "
-                                   "Codex choose a strong one: a light model misreads look-alike symbols)")
+    w.add_argument("--model", help=MODEL_HELP)
+    w.add_argument("--effort", help=EFFORT_HELP)
     w.add_argument("--max-usd", type=float, help="stop the agent past this cost (Claude Code with an API key)")
     w.set_defaults(fn=work)
     d = sub.choices["doctor"]
@@ -364,7 +396,8 @@ def main(argv: list[str] | None = None) -> None:
     r.add_argument("--tag", help="a label for this run's folder and results")
     r.add_argument("--conventions-from", metavar="REF",
                    help="give the reviewer transcription/conventions.md as it is at REF (e.g. origin/main)")
-    r.add_argument("--model")
+    r.add_argument("--model", help=MODEL_HELP)
+    r.add_argument("--effort", help=EFFORT_HELP)
     r.add_argument("--max-usd", type=float)
     r.add_argument("--agent", choices=("claude", "codex"))
     r.set_defaults(fn=review)
@@ -374,7 +407,8 @@ def main(argv: list[str] | None = None) -> None:
     f.add_argument("pr", type=int, help="the pull request's number in the book repository")
     f.add_argument("--reviewers", help="comma-separated, default THEON_REVIEWERS or claude,codex")
     f.add_argument("--no-merge", action="store_true", help="push the fixes and report, but do not merge")
-    f.add_argument("--model")
+    f.add_argument("--model", help=MODEL_HELP)
+    f.add_argument("--effort", help=EFFORT_HELP)
     f.add_argument("--max-usd", type=float)
     f.add_argument("--agent", choices=("claude", "codex"), help="the agent that fixes")
     f.set_defaults(fn=finish_cmd)
@@ -382,7 +416,8 @@ def main(argv: list[str] | None = None) -> None:
     fs.add_argument("book", help="the book's catalog id")
     fs.add_argument("pr", type=int, help="the survey pull request's number in the catalog")
     fs.add_argument("--no-merge", action="store_true")
-    fs.add_argument("--model")
+    fs.add_argument("--model", help=MODEL_HELP)
+    fs.add_argument("--effort", help=EFFORT_HELP)
     fs.add_argument("--max-usd", type=float)
     fs.add_argument("--agent", choices=("claude", "codex"))
     fs.set_defaults(fn=finish_survey_cmd)
@@ -390,7 +425,8 @@ def main(argv: list[str] | None = None) -> None:
     rs.add_argument("book", help="the book's catalog id")
     rs.add_argument("--ref", default="main", help="the catalog revision holding the survey (e.g. a survey PR's branch)")
     rs.add_argument("--tag")
-    rs.add_argument("--model")
+    rs.add_argument("--model", help=MODEL_HELP)
+    rs.add_argument("--effort", help=EFFORT_HELP)
     rs.add_argument("--max-usd", type=float)
     rs.add_argument("--agent", choices=("claude", "codex"))
     rs.set_defaults(fn=review_survey)
@@ -402,7 +438,8 @@ def main(argv: list[str] | None = None) -> None:
     fg.add_argument("--dry-run", action="store_true", help="no pull request; the work stays in the job's folder")
     fg.add_argument("--start-from", metavar="DIAGRAM_XML",
                     help="with --only and one crop: start from this diagram (e.g. a hand-corrected earlier try), review first")
-    fg.add_argument("--model")
+    fg.add_argument("--model", help=MODEL_HELP)
+    fg.add_argument("--effort", help=EFFORT_HELP)
     fg.add_argument("--max-usd", type=float, help="per agent run")
     fg.add_argument("--agent", choices=("claude", "codex"))
     fg.set_defaults(fn=figures_cmd)
@@ -437,4 +474,5 @@ def main(argv: list[str] | None = None) -> None:
         cfg.agent = args.agent
     if cfg.agent not in ("claude", "codex"):
         sys.exit(f"THEON_AGENT is {cfg.agent!r}: say claude or codex")
+    choose_model(cfg, args)
     sys.exit(args.fn(cfg, args))

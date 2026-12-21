@@ -223,8 +223,24 @@ The worker runs Claude Code unless told otherwise: `theon work --agent codex` (o
 `theon doctor --agent codex`. Without a `codex` on PATH the worker uses the copy inside the
 Codex or ChatGPT app on macOS, if there is one; `THEON_CODEX` names another. Choose a strong model with `--model`: in the trials on Hardy's
 chapter II a light model misread look-alike relation signs (≻ as >, ≼ as ≺) that a strong
-one read correctly. The volunteer's own Codex settings are ignored, so the default is
-Codex's own default model.
+one read correctly. The volunteer's own Codex settings are ignored, so without a
+choice Codex's own default model runs, which can be its most expensive one (in Codex 0.179 it
+is GPT-6.3 Astra).
+
+**Fixing the model and effort.** Set both to hold every Codex run to one model and one
+reasoning effort, for every job kind, retry and review:
+
+```sh
+export THEON_CODEX_MODEL=gpt-6.1-sol THEON_CODEX_EFFORT=medium
+theon doctor --agent codex      # shows the choice, and whether Codex knows it
+```
+
+`--model` and `--effort` do the same for one command with `--agent codex`. The variables also
+cover the Codex reviewer that checks Claude Code's entries, which `--model` does not. The
+worker never falls back to another model: an unknown model or effort is refused before a job
+is claimed, Codex's fast mode is off, and a run stops if OpenAI's server answers with a
+different model. This matters on plans that show no usage meter and charge credits only for
+heavier models. Reviews by Claude Code are separate; `THEON_REVIEWERS=codex` leaves them out.
 
 What differs with Codex:
 
