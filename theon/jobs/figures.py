@@ -11,7 +11,7 @@ crop not yet redrawn, the job
      over the crop;
   2. has a fresh agent, which has not seen the drawer's notes, review the redraw against
      the crop and list its differences (`review.yml`); a redraw passes with no `must-fix`
-     finding.  A failed review goes back to the drawer once, then to a second fresh review;
+     finding.  A failed review goes back to the drawer, then to a fresh review, up to two rounds;
   3. puts each redraw that passed into its entry: the `<image>` keeps its width and its
      description, loses its `source`, and gains the `<prefigure>` diagram.  The crop stays
      in assets/ beside it, so a reader or a later job can still compare.
@@ -44,6 +44,11 @@ from theon.jobs.entry import Outcome, _git, book_repo, run_validation
 FIGTOOL = Path(__file__).resolve().parent.parent / "tools" / "figtool.py"
 SKILL_DIR = Path(__file__).resolve().parent.parent / "skills" / "figure-redraw"
 BRANCH = "figures/redraw"
+# Rounds of review findings sent back to the drawer before a job gives up on a figure.  One
+# was too few for dense figures: Emch 1912 Fig. 3 (Annals 14) went from 4 must-fix findings
+# to 2 in its one round, and a round (about $1 to draw, $1.50 to review) costs far less than
+# a new job's first drawing (about $3.80).
+CORRECTIONS = 2
 STATE_FILE = "figures.yml"
 MAX_JOBS_PER_FIGURE = 2      # after this many figures jobs without a redraw that passed, the crop stays
 NOT_REDRAWABLE = "NOT REDRAWABLE:"
@@ -263,7 +268,8 @@ def prompt(name: str, figdir: str, figid: str) -> str:
 
 def redraw_one(cfg: Config, work: Path, f: Figure, *, py: str, prefig: str, model=None, max_usd=None,
                log=print, pacer=None, reports: str = "") -> dict:
-    """Draw, build, review (and once more if the review finds a must-fix).  Returns the
+    """Draw, build, review; while the review finds a must-fix, back to the drawer and review
+    again, up to CORRECTIONS times.  Returns the
     figure's result: {"passed", "changed", "diagram", "runs", "review", "match", "note", ...}.
 
     A figure already redrawn (f.diagram set, for a reader's report) starts from its diagram:
@@ -342,15 +348,17 @@ def redraw_one(cfg: Config, work: Path, f: Figure, *, py: str, prefig: str, mode
             return {"passed": False, "changed": False, "runs": runs, "note": said[:1500],
                     "not_redrawable": said.startswith(NOT_REDRAWABLE)}
     rev = review(1)
-    if rev["ok"] and rev["must_fix"]:
-        log(f"  review 1: {rev['must_fix']} must-fix finding(s); back to the drawer")
-        ok, said = draw(3, "\n\n## A reviewer compared the diagram in diagram.xml with the scan\n\n"
-                           "It found these differences. Check each on the crop with `./fig zoom`; correct "
-                           "the ones the crop confirms, keep the rest of the diagram, then build again.\n\n"
-                           + findings_md(rev["findings"]) + report_note)
+    for n in range(1, CORRECTIONS + 1):
+        if not (rev["ok"] and rev["must_fix"]):
+            break
+        log(f"  review {n}: {rev['must_fix']} must-fix finding(s); back to the drawer")
+        ok, said = draw(2 + n, "\n\n## A reviewer compared the diagram in diagram.xml with the scan\n\n"
+                               "It found these differences. Check each on the crop with `./fig zoom`; correct "
+                               "the ones the crop confirms, keep the rest of the diagram, then build again.\n\n"
+                               + findings_md(rev["findings"]) + report_note)
         if not ok:
             return {"passed": False, "changed": False, "runs": runs, "review": rev, "note": said[:1500]}
-        rev = review(2)
+        rev = review(n + 1)
     match = json.loads((d / "match.json").read_text()) if (d / "match.json").exists() else {}
     passed = bool(rev["ok"] and rev["must_fix"] == 0)
     note = rev.get("summary") or rev.get("why") or ""
