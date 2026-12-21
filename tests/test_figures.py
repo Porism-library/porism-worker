@@ -181,3 +181,27 @@ def test_render_svg_draws_dashes(tmp_path):
                    'stroke-dasharray="20 20"/></svg>')
     row = figtool.render_svg(str(svg), 200, 50)[25] < figtool.INK
     assert row[5:15].all() and not row[25:35].any()
+
+
+def test_redraw_one_corrects_twice_then_gives_up(tmp_path, monkeypatch):
+    monkeypatch.setenv("THEON_STATE", str(tmp_path / "state"))
+    work = tmp_path / "job" / "book"
+    f = F.find_figures(book(work))[0]
+    calls = []
+    must = "findings:\n  - {kind: missing, severity: must-fix, where: dot}\n"
+
+    def fake_run(prompt, workdir, log, **kw):
+        d = workdir / "transcription" / "figures" / "ch1-figure-1"
+        if "review.yml" in kw["writable"][0]:
+            calls.append("review")
+            (d / "review.yml").write_text(must)
+        else:
+            calls.append("draw")
+            (d / "diagram.xml").write_text(DIAGRAM)
+        return result()
+
+    monkeypatch.setattr(agent, "run", fake_run)
+    monkeypatch.setattr(F, "fig", lambda work, *a: type("R", (), {"returncode": 0, "stdout": "built", "stderr": ""})())
+    r = F.redraw_one(Config(), work, f, py="python3", prefig="prefig", log=lambda *a: None)
+    assert calls == ["draw", "review"] * (F.CORRECTIONS + 1)
+    assert not r["passed"] and r["review"]["must_fix"] == 1

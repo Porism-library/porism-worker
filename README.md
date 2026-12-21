@@ -77,8 +77,8 @@ that entry (`<book>/<entry>/figures-<n>`). For each crop the worker
    name the curves of a one-colour drawing), `zoom`, and `build` (builds the diagram, lays it
    over the crop and writes `compare.png`: crop, redraw, overlay in red and blue);
 2. has a fresh agent, which never sees the drawer's notes, compare redraw and crop part by part
-   and list the differences (`review.yml`); a must-fix finding sends it back to the drawer once,
-   then to a second fresh review;
+   and list the differences (`review.yml`); a must-fix finding sends it back to the drawer and
+   then to a fresh review, up to two rounds;
 3. puts each redraw that passed into its entry (the `<image>` keeps its width and description;
    the crop stays in `assets/`), validates the whole book, and records every figure in the
    book's `figures.yml` (redrawn, or still the crop and how many jobs have tried; after two, or
