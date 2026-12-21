@@ -205,3 +205,22 @@ def test_redraw_one_corrects_twice_then_gives_up(tmp_path, monkeypatch):
     r = F.redraw_one(Config(), work, f, py="python3", prefig="prefig", log=lambda *a: None)
     assert calls == ["draw", "review"] * (F.CORRECTIONS + 1)
     assert not r["passed"] and r["review"]["must_fix"] == 1
+
+
+def test_redraw_one_starts_a_crop_from_a_draft_and_reviews_first(tmp_path, monkeypatch):
+    monkeypatch.setenv("THEON_STATE", str(tmp_path / "state"))
+    work = tmp_path / "job" / "book"
+    f = F.find_figures(book(work))[0]
+    f.draft = DIAGRAM
+    roles = []
+
+    def fake_run(prompt, workdir, log, **kw):
+        roles.append(kw["writable"][0].rsplit("/", 1)[-1])
+        (workdir / "transcription" / "figures" / "ch1-figure-1" / "review.yml").write_text("findings: []\n")
+        return result()
+
+    monkeypatch.setattr(agent, "run", fake_run)
+    monkeypatch.setattr(F, "fig", lambda work, *a: type("R", (), {"returncode": 0, "stdout": "built", "stderr": ""})())
+    r = F.redraw_one(Config(), work, f, py="python3", prefig="prefig", log=lambda *a: None)
+    assert roles == ["review.yml"]                    # straight to review: no drawing
+    assert r["passed"] and r["changed"] and r["diagram"] == DIAGRAM   # a crop, so passing changes the book
