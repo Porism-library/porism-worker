@@ -307,6 +307,42 @@ def _link_scan(scan_project: Path, work: Path) -> None:
         link(p, dst / "pages" / p.name)
 
 
+def _base_of(work: Path) -> str | None:
+    f = work / ".theon-base"
+    return f.read_text().strip() if f.exists() else None
+
+
+def _extract(clone: Path, rev: str, dest: Path) -> None:
+    archive = subprocess.run(["git", "-C", str(clone), "archive", rev], capture_output=True, check=True)
+    subprocess.run(["tar", "-x", "-C", str(dest)], input=archive.stdout, check=True)
+
+
+def _refresh(clone: Path, rev: str, work: Path, eid: str) -> None:
+    """Replace the book's files in work with those at rev, keeping this entry's own work: its
+    entry file, its transcription folder, its assets, and the macros it added to main.ptx."""
+    fresh = work.parent / "book-fresh"
+    if fresh.exists():
+        shutil.rmtree(fresh)
+    fresh.mkdir(parents=True)
+    _extract(clone, rev, fresh)
+    keep = [Path("source/entries") / f"{eid}.ptx", Path("transcription/entries") / eid]
+    keep += [p.relative_to(work) for p in (work / "assets").glob(f"{eid}-*")] if (work / "assets").exists() else []
+    for rel in keep:
+        src = work / rel
+        if not src.exists():
+            continue
+        dst = fresh / rel
+        if dst.is_dir():
+            shutil.rmtree(dst)
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(src), str(dst))
+    old_main = (work / "source" / "main.ptx").read_text()
+    new_main = fresh / "source" / "main.ptx"
+    new_main.write_text(add_macros(new_main.read_text(), macro_lines(old_main)))
+    shutil.rmtree(work)
+    fresh.rename(work)
+
+
 def _set_aside(jobroot: Path, work: Path, eid: str, base_main: str, base_entry: str,
                runs_file: Path) -> Path:
     """Move an earlier run's entry files, figures and run records to jobroot/earlier-<time>/,
@@ -421,10 +457,17 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
 
     # The working copy: the book at the base revision, plus the scan's files beside it.
     work = cfg.work / job.slug / "book"
+    base_sha = subprocess.run(["git", "-C", str(clone), "rev-parse", rev], capture_output=True, text=True,
+                              check=True).stdout.strip()
     if not (work / "source" / "main.ptx").exists():
         work.mkdir(parents=True, exist_ok=True)
-        archive = subprocess.run(["git", "-C", str(clone), "archive", rev], capture_output=True, check=True)
-        subprocess.run(["tar", "-x", "-C", str(work)], input=archive.stdout, check=True)
+        _extract(clone, rev, work)
+    elif _base_of(work) != base_sha:
+        # An earlier attempt's copy of the book: bring everything but this entry's own work up
+        # to the book's main as it is now (a fix on main since then would otherwise be missed).
+        log(f"working copy from {(_base_of(work) or 'an unknown revision')[:7]}; refreshing to {base_sha[:7]}")
+        _refresh(clone, rev, work, eid)
+    (work / ".theon-base").write_text(base_sha + "\n")
     _link_scan(scan_project, work)
     jobdir = work / "transcription" / "entries" / eid
     py = skill.python(cfg)

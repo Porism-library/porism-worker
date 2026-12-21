@@ -121,3 +121,31 @@ def test_a_reserved_entry_id_gets_another_root_xml_id():
     kept = good.replace('xml:id="book-index"', 'xml:id="index"')
     rep = check_entry("index", "chapter", kept, MAIN, new_main, None, range(15, 17))
     assert "reserved by PreTeXt" in " ".join(rep.errors)
+
+
+def test_a_retried_job_refreshes_its_copy_of_the_book(tmp_path):
+    import subprocess
+    from theon.jobs.entry import _refresh, _extract, _base_of
+    repo = tmp_path / "repo"
+    (repo / "source" / "entries").mkdir(parents=True)
+    main = MAIN
+    (repo / "source" / "main.ptx").write_text(main)
+    (repo / "source" / "entries" / "ch1.ptx").write_text("placeholder")
+    (repo / "source" / "entries" / "ch7.ptx").write_text("<title>I\u2014V</title>")
+    git = lambda *a: subprocess.run(["git", "-C", str(repo), *a], check=True, capture_output=True)
+    git("init", "-q"); git("add", "."); git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "a")
+    work = tmp_path / "job" / "book"
+    work.mkdir(parents=True)
+    _extract(repo, "HEAD", work)
+    assert _base_of(work) is None
+    (work / "source" / "entries" / "ch1.ptx").write_text("my work")
+    (work / "source" / "main.ptx").write_text(add_macros(main, ["\\newcommand{\\b}{b}"]))
+    (work / "transcription" / "entries" / "ch1").mkdir(parents=True)
+    (work / "transcription" / "entries" / "ch1" / "notes.md").write_text("notes")
+    (repo / "source" / "entries" / "ch7.ptx").write_text("<title>I<ndash/>V</title>")
+    git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "fix")
+    _refresh(repo, "HEAD", work, "ch1")
+    assert (work / "source" / "entries" / "ch7.ptx").read_text() == "<title>I<ndash/>V</title>"
+    assert (work / "source" / "entries" / "ch1.ptx").read_text() == "my work"
+    assert (work / "transcription" / "entries" / "ch1" / "notes.md").read_text() == "notes"
+    assert "\\newcommand{\\b}{b}" in macro_lines((work / "source" / "main.ptx").read_text())
