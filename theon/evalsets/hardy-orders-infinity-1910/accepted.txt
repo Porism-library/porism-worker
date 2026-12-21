@@ -4,3 +4,7 @@
 appendix-2 | 48 | \preccurlyeq | \succcurlyeq | 2 | the scan prints the transcription's signs (u_n ≽ n^{-1}; f ≽ (x lx … l_k x)^{-1}); the key differs. Checked 2026-12-20.
 ch6 | 38 | \asymp | \asympbar | 1 | the scan prints the barred sign in "f' ≍ φ'" (§ 3); the key has the plain one. Checked 2026-12-20.
 ch7 | 42 | \alpha | a | 1 | the book's reference place for a against α (conventions.md): f(x+a), ruled by the reviewer.
+ch3 | 21 | \alpha | a | 1 | f = φ^a f₁: a small superscript that neither scan settles (Internet Archive, HathiTrust mdp.39015015695110); read as a, the value named in the sentence before. Reviewer's decision 2026-12-20.
+ch5 | 32 | a | \alpha | 1 | Σ(x/n^α)^n: both scans print α, and the mathematics needs it; the key differs. Compared 2026-12-20.
+ch5 | 34 | \alpha | a | 1 | e^{a(l_{n-1}x)^α}: both scans print a. Compared 2026-12-20.
+appendix-2 | 57 | \alpha | a | 2 | x + x^a + x^{a²} + …: read as a, as in "(a > 1)" on the same line; superscripts not decisive on either scan. Reviewer's decision 2026-12-20.
