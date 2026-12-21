@@ -251,8 +251,8 @@ inside a container (as Tau Ceti's `--bubble` does) is planned next.
 
 ## License
 
-To be settled (Apache-2.0 is proposed); pdf-to-pretext is GPL and is run as a separate
-program, never vendored.
+Apache License 2.0 (see `LICENSE`). pdf-to-pretext is GPL and is run as a separate program,
+never vendored.
 
 ## Close-ups (a trial)
 

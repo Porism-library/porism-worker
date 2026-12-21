@@ -3,6 +3,8 @@ name = "porism-worker"
 version = "0.1.0"
 description = "Volunteer worker for Porism: converts public-domain mathematics scans to PreTeXt with pdf-to-pretext and Claude Code."
 readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 dependencies = [
   "ruamel.yaml>=0.18",
