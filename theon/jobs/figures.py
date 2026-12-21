@@ -6,8 +6,8 @@ A transcribed entry holds each figure as a crop of the scan: `assets/<entry>-fig
 crop not yet redrawn, the job
 
   1. has an agent draw it as a PreFigure diagram in the crop's own coordinates (one unit is
-     a crop pixel at 300 dpi), with the figure-redraw skill (theon/skills/figure-redraw)
-     and the `./fig` command (theon/tools/figtool.py), which builds the diagram and lays it
+     a crop pixel at 300 dpi), with the prefigure-redraw skill (skills/prefigure-redraw)
+     and its `./fig` command (skills/prefigure-redraw/scripts/fig.py), which builds the diagram and lays it
      over the crop;
   2. has a fresh agent, which has not seen the drawer's notes, review the redraw against
      the crop and list its differences (`review.yml`); a redraw passes with no `must-fix`
@@ -21,7 +21,7 @@ crop, with how many jobs have tried); the catalog reads it to decide whether the
 needs a figures job.  Figures never hold back an entry or a listing, and the scan itself is
 not needed: the crops are in the book.
 
-Only this job loads the figure-redraw skill, so entry and review jobs pay nothing for it.
+Only this job loads the prefigure-redraw skill, so entry and review jobs pay nothing for it.
 """
 from __future__ import annotations
 
@@ -41,8 +41,19 @@ from theon.catalog import Job, load_yaml
 from theon.config import Config
 from theon.jobs.entry import Outcome, _git, book_repo, run_validation
 
-FIGTOOL = Path(__file__).resolve().parent.parent / "tools" / "figtool.py"
-SKILL_DIR = Path(__file__).resolve().parent.parent / "skills" / "figure-redraw"
+def _skill_dir() -> Path:
+    """The prefigure-redraw skill: skills/prefigure-redraw at the top of the repository, which
+    the wheel carries as theon/skills/prefigure-redraw.  The same folder is the skill people
+    install on its own, so the worker and they read one copy."""
+    theon = Path(__file__).resolve().parent.parent
+    for d in (theon / "skills" / "prefigure-redraw", theon.parent / "skills" / "prefigure-redraw"):
+        if (d / "SKILL.md").exists():
+            return d
+    return theon.parent / "skills" / "prefigure-redraw"
+
+
+SKILL_DIR = _skill_dir()
+FIGTOOL = SKILL_DIR / "scripts" / "fig.py"
 BRANCH = "figures/redraw"
 # Rounds of review findings sent back to the drawer before a job gives up on a figure.  One
 # was too few for dense figures: Emch 1912 Fig. 3 (Annals 14) went from 4 must-fix findings
@@ -246,7 +257,7 @@ def prefig_program(py: str) -> str:
 def install_fig(work: Path, py: str, settings: dict) -> str:
     (work / ".fig.json").write_text(json.dumps(settings, indent=2) + "\n")
     script = work / "fig"
-    script.write_text("#!/bin/sh\n# The agent's command for one figure; see theon/tools/figtool.py.\n"
+    script.write_text("#!/bin/sh\n# The agent's command for one figure; see skills/prefigure-redraw/scripts/fig.py.\n"
                       f'exec "{py}" "{FIGTOOL}" .fig.json "$@"\n')
     script.chmod(0o755)
     return "./fig"

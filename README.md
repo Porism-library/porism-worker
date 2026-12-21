@@ -71,7 +71,8 @@ behind every transcription job of equal rank; a reader's report about a figure q
 that entry (`<book>/<entry>/figures-<n>`). For each crop the worker
 
 1. has an agent redraw it as a PreFigure diagram in the crop's own coordinates (one unit = a
-   crop pixel at 300 dpi, y up), with the **figure-redraw skill** (`theon/skills/figure-redraw`;
+   crop pixel at 300 dpi, y up), with the **prefigure-redraw skill** ([`skills/prefigure-redraw`](skills/prefigure-redraw), which
+   anyone can also install on its own for any scanned figure;
    only figures jobs load it, so entry and review runs pay nothing for it) and the `./fig`
    command: `grid` (the crop with a grid), `sample` (the dark runs down each column, which
    name the curves of a one-colour drawing), `zoom`, and `build` (builds the diagram, lays it
