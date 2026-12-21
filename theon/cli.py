@@ -25,6 +25,18 @@ from theon import __version__, catalog, gh
 from theon.config import TESSERACT_LANG, Config
 
 
+# Claude Code's sandbox runs on macOS, Linux and WSL2, not on native Windows, and the worker
+# never runs an agent unsandboxed (agent.py sets failIfUnavailable).  Windows users run the
+# worker inside WSL2, where it is an ordinary Linux machine.  Not yet tested there.
+WINDOWS_NOTE = ("the worker does not run on native Windows: Claude Code's sandbox needs macOS, Linux "
+                "or WSL2. Install WSL2 with Ubuntu (`wsl --install` in PowerShell) and run the worker "
+                "inside it, following the Linux steps. Windows support is new and untested.")
+
+
+def native_windows() -> bool:
+    return platform.system() == "Windows"
+
+
 def _run(cmd: list[str]) -> tuple[bool, str]:
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
@@ -43,6 +55,8 @@ def doctor(cfg: Config, args) -> int:
         print(f"  {mark:8} {what}{': ' + detail if detail else ''}")
     print(f"theon {__version__}; state in {cfg.state}; catalog {cfg.catalog}")
     print(f"agent: {cfg.agent} (choose with --agent or THEON_AGENT)")
+    if native_windows():
+        line(False, "Windows", WINDOWS_NOTE)
     from theon import codex
     codex_path = codex.find() if cfg.agent == "codex" else None
     for prog, need in (("git", True), ("gh", True), (cfg.agent, True), ("tesseract", True), ("jing", False),
@@ -133,6 +147,8 @@ def work(cfg: Config, args) -> int:
     from theon import loop
     if not (args.once or args.loop):
         sys.exit("say --once for one job, or --loop to keep going until stopped")
+    if native_windows():
+        sys.exit(f"theon: {WINDOWS_NOTE}")
     cfg.ensure()
     return loop.run_loop(cfg, pacer=make_pacer(cfg, args), model=args.model, max_usd=args.max_usd,
                          book=args.book, once=args.once, dry_run=args.dry_run, job_id=args.job,
