@@ -6,8 +6,8 @@ A transcribed entry holds each figure as a crop of the scan: `assets/<entry>-fig
 crop not yet redrawn, the job
 
   1. has an agent draw it as a PreFigure diagram in the crop's own coordinates (one unit is
-     a crop pixel at 300 dpi), with the prefigure-redraw skill (skills/prefigure-redraw)
-     and its `./fig` command (skills/prefigure-redraw/scripts/fig.py), which builds the diagram and lays it
+     a crop pixel at 300 dpi), with the prefigure-redraw skill (github.com/porism-library/prefigure-redraw,
+     pinned in theon/config.py) and its `./fig` command (scripts/fig.py there), which builds the diagram and lays it
      over the crop;
   2. has a fresh agent, which has not seen the drawer's notes, review the redraw against
      the crop and list its differences (`review.yml`); a redraw passes with no `must-fix`
@@ -41,19 +41,6 @@ from theon.catalog import Job, load_yaml
 from theon.config import Config
 from theon.jobs.entry import Outcome, _git, book_repo, run_validation
 
-def _skill_dir() -> Path:
-    """The prefigure-redraw skill: skills/prefigure-redraw at the top of the repository, which
-    the wheel carries as theon/skills/prefigure-redraw.  The same folder is the skill people
-    install on its own, so the worker and they read one copy."""
-    theon = Path(__file__).resolve().parent.parent
-    for d in (theon / "skills" / "prefigure-redraw", theon.parent / "skills" / "prefigure-redraw"):
-        if (d / "SKILL.md").exists():
-            return d
-    return theon.parent / "skills" / "prefigure-redraw"
-
-
-SKILL_DIR = _skill_dir()
-FIGTOOL = SKILL_DIR / "scripts" / "fig.py"
 BRANCH = "figures/redraw"
 # Rounds of review findings sent back to the drawer before a job gives up on a figure.  One
 # was too few for dense figures: Emch 1912 Fig. 3 (Annals 14) went from 4 must-fix findings
@@ -254,11 +241,12 @@ def prefig_program(py: str) -> str:
     return str(prefig)
 
 
-def install_fig(work: Path, py: str, settings: dict) -> str:
+def install_fig(work: Path, py: str, settings: dict, skill_dir: Path) -> str:
+    """Write ./fig, the skill's scripts/fig.py with this figure's settings, into work."""
     (work / ".fig.json").write_text(json.dumps(settings, indent=2) + "\n")
     script = work / "fig"
-    script.write_text("#!/bin/sh\n# The agent's command for one figure; see skills/prefigure-redraw/scripts/fig.py.\n"
-                      f'exec "{py}" "{FIGTOOL}" .fig.json "$@"\n')
+    script.write_text("#!/bin/sh\n# The agent's command for one figure; see prefigure-redraw's scripts/fig.py.\n"
+                      f'exec "{py}" "{skill_dir / "scripts" / "fig.py"}" .fig.json "$@"\n')
     script.chmod(0o755)
     return "./fig"
 
@@ -271,9 +259,9 @@ def _now() -> str:
     return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def prompt(name: str, figdir: str, figid: str) -> str:
+def prompt(name: str, figdir: str, figid: str, skill_dir: Path | None = None) -> str:
     return (resources.files("theon").joinpath(f"prompts/{name}").read_text()
-            .replace("FIGDIR", figdir).replace("FIGID", figid).replace("SKILLDIR", str(SKILL_DIR)))
+            .replace("FIGDIR", figdir).replace("FIGID", figid).replace("SKILLDIR", str(skill_dir or "")))
 
 
 # ---------------------------------------------------------------- one figure
@@ -295,7 +283,7 @@ def redraw_one(cfg: Config, work: Path, f: Figure, *, py: str, prefig: str, mode
     aside = work.parent / "aside" / f.source
     aside.mkdir(parents=True, exist_ok=True)
     install_fig(work, py, {"dir": rel, "crop": f"assets/{f.source}.pdf", "label": label_for(f.source),
-                           "prefig": prefig})
+                           "prefig": prefig}, cfg.redraw_skill)
     (d / "job.yml").write_text(json.dumps({
         "figure": f.source, "entry": f.entry, "figure_xml_id": f.figure_id, "original_label": f.original,
         "printed_page": f.printed_page, "pdf_page": f.pdf_page, "crop": f"assets/{f.source}.pdf",
@@ -317,8 +305,8 @@ def redraw_one(cfg: Config, work: Path, f: Figure, *, py: str, prefig: str, mode
 
     def draw(attempt: int, extra: str = "") -> tuple[bool, str]:
         logfile = cfg.logs / f"{_now().replace(':', '')}-{f.source}-figure-{attempt}.jsonl"
-        res = agent.run(prompt("figure.md", rel, f.source) + extra, work, logfile,
-                        readable=[SKILL_DIR], writable=[f"{rel}/diagram.xml", f"{rel}/notes.md"],
+        res = agent.run(prompt("figure.md", rel, f.source, cfg.redraw_skill) + extra, work, logfile,
+                        readable=[cfg.redraw_skill], writable=[f"{rel}/diagram.xml", f"{rel}/notes.md"],
                         commands=["./fig"], model=model, max_usd=max_usd, backend=cfg.agent)
         record(res, f"draw {attempt}")
         notes = (d / "notes.md").read_text() if (d / "notes.md").exists() else ""
@@ -431,6 +419,7 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         return Outcome(False, f"{job.book_id}{' ' + job.entry_id if job.entry_id else ''} has no figure left to redraw")
 
     skill.ensure(cfg, update_pretext=False)
+    skill.ensure_redraw(cfg)
     py = skill.python(cfg)
     prefig = prefig_program(py)
     results: dict[str, dict] = {}
