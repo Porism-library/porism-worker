@@ -31,7 +31,9 @@ Go through the scan's figure part by part, then the redraw part by part:
 - **Topology**: the same things cross, touch, meet at a point or stay apart; a point that
   lies on a curve in the scan lies on it in the redraw; the order of curves in each
   column is the same.
-- **Style**: dashed or dotted lines stay so; a visibly heavier stroke stays heavier.
+- **Style**: dashed or dotted lines stay so; a visibly heavier stroke stays heavier.  If
+  `./fig build` warns that this machine cannot draw dashes or arrowheads, judge those from
+  `diagram.xml` (`dash`, `arrows`), not from the picture.
 - **Labels**: the same characters (letters, Greek, upright or italic, subscripts, primes,
   bars), on the same side of the same point or line. Check each against the text around
   the figure.

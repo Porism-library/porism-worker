@@ -68,7 +68,9 @@ original's does.
 
 All of these take `at="name"` (a name for the annotations), `thickness` (a line's width in
 units, as measured: compare the runs' lengths) and `dash="6 4"` (dash, gap) for broken
-lines.  **Give `stroke="black"` to every `spline`, `polygon`, `path`, `circle`, `arc`,
+lines.  Draw every broken line with `dash` (a dash-dot is `dash="28 6 2 6"`) and every
+arrowhead with `arrows`, never as rows of short segments laid out by hand: those are
+unreadable in the source and say nothing to a screen reader.  `./fig build` draws both.  **Give `stroke="black"` to every `spline`, `polygon`, `path`, `circle`, `arc`,
 `rectangle` and `graph`: without it they are drawn invisible.**  `line` is black by
 default; a `point` is filled red unless you say `fill="black"` (or `"white"`).
 
