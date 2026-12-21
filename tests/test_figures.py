@@ -8,12 +8,6 @@ from theon.agent import AgentResult
 from theon.config import Config
 from theon.jobs import figures as F
 
-import importlib.util
-
-_spec = importlib.util.spec_from_file_location("fig", F.FIGTOOL)
-figtool = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(figtool)
-
 ENTRY = """<?xml version="1.0" encoding="UTF-8"?>
 <chapter xml:id="ch1">
     <title>Introduction</title>
@@ -153,39 +147,10 @@ def test_redraw_one_keeps_a_redraw_the_review_finds_faithful(tmp_path, monkeypat
     assert job["readers_reports"] == "It is wrong."
 
 
-def test_figtool_runs_and_match():
-    np = pytest.importorskip("numpy")
-    line = np.array([0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1, 1], dtype=bool)
-    assert figtool.runs(line) == [(1.5, 2), (5.0, 1), (11.5, 4)]
-    a = np.zeros((20, 20), dtype=bool)
-    b = np.zeros((20, 20), dtype=bool)
-    a[10, 2:18] = True
-    b[12, 2:18] = True                 # two pixels off
-    assert figtool.match(a, b, 3) == {"scan_ink_matched": 1.0, "redraw_ink_matched": 1.0}
-    assert figtool.match(a, b, 1)["scan_ink_matched"] == 0.0
-    frame = np.zeros((40, 40), dtype=bool)
-    frame[:, 39] = True                # the edge of the cut
-    frame[20, 5:30] = True
-    assert figtool.frame_lines(frame)[:, 39].all() and not figtool.frame_lines(frame)[20, 10]
 
 
-def test_wrapped_diagram_is_what_pretext_reads():
-    w = figtool.wrapped('<?xml version="1.0"?>\n' + DIAGRAM, "x-diagram")
-    assert w.startswith('<prefigure xmlns="https://prefigure.org" label="x-diagram">\n<diagram')
 
 
-def test_render_svg_draws_dashes(tmp_path):
-    """MuPDF drew every dashed line solid, and the reviewers flagged it as the diagram's fault."""
-    pytest.importorskip("numpy")
-    pytest.importorskip("PIL")
-    if figtool.svg_renderer() == "mupdf":
-        pytest.skip("no rsvg-convert or resvg-py here")
-    svg = tmp_path / "d.svg"
-    svg.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="50">'
-                   '<line x1="0" y1="25" x2="200" y2="25" stroke="black" stroke-width="3" '
-                   'stroke-dasharray="20 20"/></svg>')
-    row = figtool.render_svg(str(svg), 200, 50)[25] < figtool.INK
-    assert row[5:15].all() and not row[25:35].any()
 
 
 def test_redraw_one_corrects_twice_then_gives_up(tmp_path, monkeypatch):
@@ -230,17 +195,3 @@ def test_redraw_one_starts_a_crop_from_a_draft_and_reviews_first(tmp_path, monke
     assert roles == ["review.yml"]                    # straight to review: no drawing
     assert r["passed"] and r["changed"] and r["diagram"] == DIAGRAM   # a crop, so passing changes the book
 
-
-def test_fig_works_on_an_image_outside_the_worker(tmp_path):
-    """The skill stands alone: `fig.py init` on a PNG sets up a folder whose ./fig measures it."""
-    pytest.importorskip("numpy")
-    from PIL import Image, ImageDraw
-    img = Image.new("RGB", (120, 80), "white")
-    ImageDraw.Draw(img).line((10, 40, 110, 40), fill=(180, 180, 180), width=2)   # a pale grey line
-    img.save(tmp_path / "fig.png")
-    figtool.main(["init", str(tmp_path / "fig.png"), str(tmp_path / "work")])
-    s = figtool.load(str(tmp_path / "work" / ".fig.json"))
-    assert figtool.size_units(s) == (120, 80)
-    ink = figtool.scan_ink(s, figtool.render_source(s, figtool.SHOW))
-    assert ink[:, 100].any()                       # grey 180 counts as ink
-    assert (tmp_path / "work" / "fig").stat().st_mode & 0o111

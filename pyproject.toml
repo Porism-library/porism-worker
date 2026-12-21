@@ -22,8 +22,3 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["theon"]
-
-# The prefigure-redraw skill lives at the top of the repository, so people can install it on its
-# own; the worker reads the copy the wheel carries.
-[tool.hatch.build.targets.wheel.force-include]
-"skills/prefigure-redraw" = "theon/skills/prefigure-redraw"

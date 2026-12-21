@@ -5,6 +5,7 @@ Everything is read from the environment so that one command line needs no config
   THEON_CATALOG      the catalog repository (default porism-library/porism-catalog)
   THEON_STATE        local state: scan cache, job folders, logs (default ~/.local/state/theon)
   THEON_SKILL        a pdf-to-pretext checkout to use instead of the pinned one
+  THEON_REDRAW_SKILL a prefigure-redraw checkout to use instead of the pinned one (figures jobs)
   THEON_AGENT        the agent that does the work: claude (Claude Code, the default) or codex
   THEON_CLOSEUPS     1 to give entry jobs every page at double size before the agent starts,
                      so that it reads mathematics without zooming (a trial: compare a run
@@ -36,6 +37,10 @@ def public_domain_cutoff(today: dt.date | None = None) -> int:
 
 SKILL_REPO = "https://github.com/porism-library/pdf-to-pretext"
 SKILL_COMMIT = "21ef988"
+# The figure-redraw skill (figures jobs only), pinned to a full commit so that it can be
+# fetched by itself.  THEON_REDRAW_SKILL points at a checkout instead.
+REDRAW_REPO = "https://github.com/porism-library/prefigure-redraw"
+REDRAW_COMMIT = "4e509411d4ef9732e76d1357f87bdc13b3454362"
 
 # Tesseract's language names for the catalog's language codes.
 TESSERACT_LANG = {"en": "eng", "de": "deu", "fr": "fra", "la": "lat", "it": "ita",
@@ -50,6 +55,7 @@ class Config:
     state: Path = field(default_factory=lambda: Path(os.environ.get(
         "THEON_STATE", Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "theon")))
     skill_override: str | None = field(default_factory=lambda: os.environ.get("THEON_SKILL"))
+    redraw_override: str | None = field(default_factory=lambda: os.environ.get("THEON_REDRAW_SKILL"))
     agent: str = field(default_factory=lambda: os.environ.get("THEON_AGENT", "claude"))
     closeups: bool = field(default_factory=lambda: os.environ.get("THEON_CLOSEUPS", "0") == "1")
     finish: bool = field(default_factory=lambda: os.environ.get("THEON_FINISH", "1") != "0")
@@ -78,6 +84,13 @@ class Config:
     def skill(self) -> Path:
         """The skill's own directory (the one holding SKILL.md)."""
         return self.skill_dir / "skill" / "pdf-to-pretext"
+
+    @property
+    def redraw_skill(self) -> Path:
+        """The prefigure-redraw skill's directory (the one holding SKILL.md)."""
+        if self.redraw_override:
+            return Path(self.redraw_override).expanduser().resolve()
+        return self.state / "prefigure-redraw" / REDRAW_COMMIT[:12]
 
     def ensure(self) -> None:
         for d in (self.scans, self.work, self.logs):

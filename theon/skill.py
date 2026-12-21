@@ -5,7 +5,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from theon.config import SKILL_COMMIT, SKILL_REPO, Config
+from theon.config import REDRAW_COMMIT, REDRAW_REPO, SKILL_COMMIT, SKILL_REPO, Config
 
 
 def ensure(cfg: Config, update_pretext: bool = True) -> Path:
@@ -19,6 +19,24 @@ def ensure(cfg: Config, update_pretext: bool = True) -> Path:
     if update_pretext:
         subprocess.run(["bash", str(cfg.skill / "scripts/setup.sh")], check=False)
     return cfg.skill
+
+
+def ensure_redraw(cfg: Config) -> Path:
+    """Check out the pinned prefigure-redraw skill (once), for figures jobs.  Returns its directory."""
+    d = cfg.redraw_skill
+    if not cfg.redraw_override and not (d / "SKILL.md").exists():
+        tmp = d.with_name(d.name + ".partial")
+        if tmp.exists():
+            import shutil
+            shutil.rmtree(tmp)
+        tmp.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["git", "init", "-q", str(tmp)], check=True)
+        subprocess.run(["git", "-C", str(tmp), "fetch", "-q", "--depth", "1", REDRAW_REPO, REDRAW_COMMIT], check=True)
+        subprocess.run(["git", "-C", str(tmp), "checkout", "-q", "FETCH_HEAD"], check=True)
+        tmp.rename(d)
+    if not (d / "SKILL.md").exists():
+        raise FileNotFoundError(f"no prefigure-redraw skill at {d} (THEON_REDRAW_SKILL?)")
+    return d
 
 
 def commit(cfg: Config) -> str:
