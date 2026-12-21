@@ -77,6 +77,27 @@ def record_id(authors: list[str], title: str, year: int, taken: set[str]) -> str
     return rid
 
 
+def periodical_of(item: dict) -> dict | None:
+    """A journal volume's periodical (title, series, volume, issue), as the catalog requires."""
+    p = item.get("periodical") or {}
+    if not isinstance(p, dict):
+        return None
+    out = {k: str(p[k]).strip() for k in ("title", "series", "volume", "issue") if p.get(k) not in (None, "")}
+    return out if out.get("title") and out.get("volume") else None
+
+
+def journal_id(periodical: dict, year: int, taken: set[str]) -> str:
+    """mathematische-annalen-1910-v69, annalen-der-physik-1905-v17-5: the catalog's journal-volume ids."""
+    words = ascii_words(periodical["title"]) or ["journal"]
+    vol = "-".join(ascii_words(periodical["volume"])) or "x"
+    issue = "-".join(ascii_words(periodical.get("issue", "")))
+    base = "-".join([*words, str(year), f"v{vol}", *([issue] if issue else [])])
+    rid, n = base, 2
+    while rid in taken:
+        rid, n = f"{base}-{n}", n + 1
+    return rid
+
+
 def judge(item: dict, summary: dict, known_scans: set[str], taken_ids: set[str], msc: set[str],
           sha256: str, pages: int, made_by: str) -> Decision:
     """The worker's own rules, applied to what the agent read."""
@@ -108,6 +129,9 @@ def judge(item: dict, summary: dict, known_scans: set[str], taken_ids: set[str],
         problems.append("no title")
     if typ == "book" and not authors:
         problems.append("a book with no author read from the title page")
+    periodical = periodical_of(item) if typ == "journal-volume" else None
+    if typ == "journal-volume" and not periodical:
+        problems.append("a journal volume with no periodical title and volume read from the title page")
     if not isinstance(item.get("title_page"), int):
         problems.append("the title page was not identified")
     lang = str(item.get("language") or "")
@@ -121,7 +145,7 @@ def judge(item: dict, summary: dict, known_scans: set[str], taken_ids: set[str],
     if ia_year and int(ia_year.group()) != year:
         warnings.append(f"Internet Archive dates it {ia_year.group()}; the scan says {year}")
     subjects = [s for s in (item.get("subjects") or []) if str(s) in msc][:3]
-    rid = record_id(authors, title, year, taken_ids)
+    rid = (journal_id(periodical, year, taken_ids) if periodical else record_id(authors, title, year, taken_ids))
     taken_ids.add(rid)
 
     rec: dict = {"id": rid, "type": typ, "title": title}
@@ -131,7 +155,9 @@ def judge(item: dict, summary: dict, known_scans: set[str], taken_ids: set[str],
         rec["edition"] = str(item["edition"])
     if authors:
         rec["authors"] = authors
-    if item.get("series"):
+    if periodical:
+        rec["periodical"] = periodical
+    elif item.get("series"):
         rec["series"] = str(item["series"])
     rec["published"] = {k: (pub[k] if k == "year" else str(pub[k])) for k in ("year", "place", "publisher") if pub.get(k)}
     rec["language"] = lang

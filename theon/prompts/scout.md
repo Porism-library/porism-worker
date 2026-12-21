@@ -51,7 +51,12 @@ items:
     subtitle: "..."          # optional
     authors: ["G. H. Hardy"] # as the title page names them, in natural order
     edition: "Second edition"   # only if the title page names one
-    series: "..."            # optional, as printed
+    series: "..."            # optional, as printed (books only)
+    periodical:              # journal volumes only, and then required
+      title: "Mathematische Annalen"   # the journal's name, without volume or year
+      series: "2"            # optional: the series ("Second Series", "Vierte Folge") as a number
+      volume: "69"           # the volume (Band, Tome) as printed, in arabic numerals
+      issue: "3"             # only when the scan is one issue (Heft, No.) rather than the whole volume
     published: {year: 1910, place: "Cambridge", publisher: "Cambridge University Press"}
     language: en             # ISO 639-1 code of the main language
     subjects: ["26"]         # one to three top-level MSC2020 codes, from msc.txt
