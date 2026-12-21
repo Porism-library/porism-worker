@@ -2,9 +2,10 @@ import json
 import os
 import stat
 import textwrap
+import time
 
 from theon import agent, codex
-from theon.pacer import Pacer, flat
+from theon.pacer import Pacer, Reading, flat
 
 
 def test_outside_writes_allows_the_job_files_and_by_products():
@@ -231,3 +232,44 @@ def test_unknown_model_or_effort_is_refused_before_a_job(tmp_path, monkeypatch):
         monkeypatch, tmp_path, ["--agent", "codex", "--model", "gpt-6.1-sol", "--effort", "huge"])
     assert "does not list" in _main(monkeypatch, tmp_path, ["--agent", "codex", "--model", "gpt-9"])
     assert "THEON_CODEX_EFFORT" in _main(monkeypatch, tmp_path, ["--effort", "medium"])
+
+
+def test_weekly_window_alone_pauses_codex(tmp_path, monkeypatch):
+    server = APP_SERVER.replace('"usedPercent": 21, "windowDurationMins": 300', '"usedPercent": 60, "windowDurationMins": 10080')
+    server = server.replace('"secondary": {"usedPercent": 9, "windowDurationMins": 10080, "resetsAt": 4102444800}',
+                            '"secondary": None')
+    monkeypatch.setenv("THEON_CODEX", fake_codex(tmp_path, server))
+    # Claude's readings of the same windows neither stop Codex nor let it through.
+    now = time.time()
+    Pacer(tmp_path, flat(50)).record([Reading("five_hour", 1, now + 3600, now), Reading("seven_day", 1, now + 3600, now)])
+    v = Pacer(tmp_path, flat(50), agent="codex").check()
+    assert not v.ok and "seven_day: 60% used" in v.reason and "five_hour" not in v.reason
+
+
+def test_other_window_lengths_and_missing_resets_count():
+    got = codex.windows_from_rate_limits({"rateLimits": {
+        "primary": {"usedPercent": 70, "windowDurationMins": 43200, "resetsAt": 1900000000},
+        "secondary": {"usedPercent": 0, "windowDurationMins": 10080, "resetsAt": None}}})
+    assert [w for w, _, _ in got] == ["30_day", "seven_day"] and got[1][2] > time.time()
+
+
+def test_old_codex_reading_counts_as_full_when_a_new_one_fails(tmp_path, monkeypatch):
+    monkeypatch.setenv("THEON_CODEX", "/nonexistent/codex")
+    p = Pacer(tmp_path, flat(50), agent="codex")
+    now = time.time()
+    p.record([Reading("seven_day", 10, now + 86400, now - 3600)])
+    assert not p.check().ok
+
+
+def test_second_reviewer_is_held_to_the_limit(tmp_path):
+    from theon.config import Config
+    from theon.jobs.finish import no_room
+    now = time.time()
+    Pacer(tmp_path, flat(50), agent="codex").record([Reading("seven_day", 60, now + 86400, now)])
+    cfg = Config(state=tmp_path, agent="claude", pace=(flat(50), 5.0))
+    assert "60% used" in no_room(cfg, "codex")
+    assert no_room(cfg, "claude") is None                 # the loop has checked it
+    cfg.pace = (flat(80), 5.0)
+    assert no_room(cfg, "codex") is None
+    cfg.pace = None                                       # `theon finish` by hand
+    assert no_room(cfg, "codex") is None

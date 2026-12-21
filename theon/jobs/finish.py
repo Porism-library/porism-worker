@@ -160,6 +160,17 @@ def supersede(repo: str, clone: Path, base: str, eid: str, pr: int, info: dict, 
     return int(new["number"]), remote
 
 
+def no_room(cfg: Config, who: str) -> str | None:
+    """Why a reviewer other than the worker's own agent may not start, or None.  The loop
+    checked the worker's own plan before the job; the other agent's plan is checked here."""
+    if cfg.pace is None or who == cfg.agent:
+        return None
+    from theon.pacer import Pacer
+    curve, margin = cfg.pace
+    verdict = Pacer(cfg.state, curve, margin=margin, agent=who).check()
+    return None if verdict.ok else verdict.reason
+
+
 def run(cfg: Config, book_id: str, eid: str, pr: int, *, reviewers=("claude", "codex"), merge: bool = True,
         model: str | None = None, max_usd: float | None = None, log=print) -> dict:
     from theon import codex, submit
@@ -184,6 +195,10 @@ def run(cfg: Config, book_id: str, eid: str, pr: int, *, reviewers=("claude", "c
     for who in reviewers:
         if who == "codex" and codex.find() is None:
             log("codex is not installed here: one reviewer only")
+            continue
+        full = no_room(cfg, who)
+        if full:
+            log(f"no {who} review: its plan is at your limit ({full})")
             continue
         r = review_job.run(dataclasses.replace(cfg, agent=who), job, f"origin/pr/{pr}", tag=f"finish-pr{pr}",
                            conventions_ref="origin/main", model=model if who == cfg.agent else None,
