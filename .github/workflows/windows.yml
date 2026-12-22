@@ -1,0 +1,73 @@
+name: Windows
+# The Contribute page's Windows steps on a real Windows machine: a fresh WSL2 Ubuntu, the
+# tools, the worker, Claude Code's sandbox and one scan's OCR.  No login, no tokens.
+on: push
+jobs:
+  wsl2:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        distro: [Ubuntu, Ubuntu-24.04]
+    steps:
+      - run: git config --global core.autocrlf input
+      - uses: actions/checkout@v4
+      - name: Claude Code on the Windows side too, as many volunteers have it
+        run: npm i -g @anthropic-ai/claude-code
+      - name: Install Ubuntu in WSL2
+        shell: pwsh
+        env: { WSL_UTF8: "1" }
+        run: |
+          wsl --version
+          wsl --status
+          wsl --list --online
+          wsl --set-default-version 2
+          wsl --install -d ${{ matrix.distro }} --no-launch
+          wsl -d ${{ matrix.distro }} -u root -- bash -c "useradd -m -s /bin/bash -G sudo volunteer; echo 'volunteer ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/volunteer"
+          wsl -l -v
+      - name: The Contribute page's steps
+        shell: pwsh
+        env: { WSL_UTF8: "1" }
+        run: |
+          $src = (wsl -d ${{ matrix.distro }} -u volunteer -- wslpath -a ($PWD.Path -replace '\\','/'))
+          wsl -d ${{ matrix.distro }} -u volunteer --cd ~ -- bash "$src/tests/smoke/wsl.sh" "$src"
+          exit $LASTEXITCODE
+  native:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: npm i -g @anthropic-ai/claude-code @openai/codex
+      - name: Unit tests
+        if: always()
+        run: uv run --extra test pytest -q --tb=line
+      - name: Unit tests, with fcntl and UTF-8 out of the way
+        if: always()
+        env: { PYTHONUTF8: "1" }
+        run: |
+          mkdir stub; "LOCK_EX = LOCK_UN = 0`ndef flock(*a): pass" | Out-File -Encoding ascii stub/fcntl.py
+          $env:PYTHONPATH = "$PWD\stub"
+          uv run --extra test pytest -q --tb=line
+      - name: theon doctor
+        if: always()
+        run: uv run theon doctor
+      - name: Claude Code with the worker's settings
+        if: always()
+        env: { PYTHONUTF8: "1", THEON_CLAUDE: claude.cmd }
+        run: uv run python tests/smoke/agent_sandbox.py
+      - name: Codex's own Windows sandbox
+        if: always()
+        run: |
+          codex --version
+          codex sandbox --help
+          codex sandbox -- cmd /c "echo inside > in.txt && echo WROTE-INSIDE & echo x > %USERPROFILE%\escape.txt && echo WROTE-OUTSIDE"
+      - name: The skill's scripts under Git Bash
+        if: always()
+        shell: bash
+        run: |
+          choco install -y tesseract xsltproc >/dev/null 2>&1
+          uv run python -c "from theon import skill; from theon.config import Config; c=Config(); c.ensure(); skill.ensure(c, False); print(c.skill)" | tail -1 > skill.txt
+          bash "$(cygpath -u "$(cat skill.txt)")/scripts/setup.sh"
