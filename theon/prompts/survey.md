@@ -47,6 +47,7 @@ You have no network access and need none.
    and the index count as entries of kind `front-matter` or `appendix` when they are
    printed as separate parts), open the page image where you believe it starts and
    confirm the heading is there. Record its printed page range and its PDF page range.
+   Leave `pages` out when its pages carry and imply no numbers; never write a word there.
    An entry ends on the page before the next one starts, unless the scan shows otherwise
    (a blank page, a plate).
 4. Write a short notation sheet: the conventions a transcriber of any chapter must keep
