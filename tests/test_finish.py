@@ -115,3 +115,19 @@ def test_quote_latex():
     assert d["a"] == '\\theta and \\leqq, \\, \\{x\\} \\ " \n \u00e9 \\xi'
     assert d["b"] == "keep \\alpha" and d["c"] == "plain \\beta"
     assert quote_latex("x: 'it''s \\a'\n") == ("x: 'it''s \\a'\n", 0)
+
+
+def test_survey_waits_for_the_catalogs_checks(monkeypatch):
+    from theon.jobs import finish
+    monkeypatch.setattr(finish.time, "sleep", lambda s: None)
+    def run(name, conclusion):
+        return {"name": name, "status": "completed" if conclusion else "in_progress", "conclusion": conclusion}
+    def answers(*batches):
+        it = iter(batches)
+        monkeypatch.setattr(finish.gh, "api", lambda path, *a: {"check_runs": next(it)})
+    answers([], [run("validate", None)], [run("validate", "success")])
+    assert finish.failing_checks("o/r", "abc") is None
+    answers([run("validate", "success"), run("validate", "failure")])
+    assert "failed: validate" in finish.failing_checks("o/r", "abc")
+    answers([])
+    assert "not finished" in finish.failing_checks("o/r", "abc", wait=0)
