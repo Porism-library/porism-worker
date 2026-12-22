@@ -27,9 +27,9 @@ backlog). A round:
 
 ### Survey, review, transcribe, review: no person in between
 
-People approve two things: what gets scouted into the catalog (scout pull requests) and the
-final listing with its rights sign-off. Everything between is AI work, finished by the worker
-that did it:
+A person signs off each volume's rights once: by merging the scout pull request that proposes
+it, or, for a volume no scout proposed, at its first listing. Everything else is AI work,
+finished by the worker that did it:
 
 - **Survey.** After opening the survey's pull request, the worker has a fresh agent review
   it against the scan (`theon review-survey`). If the review reports anything that would cut
@@ -181,7 +181,8 @@ A scout job (`theon/jobs/scout.py`) proposes new volumes; it never adds them its
 6. Opens one pull request with a `scan-ready` record per proposed volume (rights basis
    `us-public-domain-by-age`, evidence citing the PDF pages, marked as needing a
    person's confirmation) and the backlog rows updated to proposed, rejected or
-   duplicate with the reason. Merging the pull request is the approval.
+   duplicate with the reason. Merging the pull request is the approval
+   and the volumes' rights sign-off.
 
 ## Install and run
 

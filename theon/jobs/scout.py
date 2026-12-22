@@ -361,8 +361,9 @@ def summary_md(job: Job, decisions: list[Decision], summaries: dict[str, dict]) 
              f"**{len(prop)} proposed**, {len(rej)} turned back.", ""]
     if prop:
         lines += ["Merging adds these records with status `scan-ready`, which queues a survey of each. "
-                  "Their rights are the scout's reading; please check each against its scan, and remove any "
-                  "record you do not want before merging.", "",
+                  "**Merging is also their rights sign-off**, and nobody is asked again before they are listed. "
+                  "The rights are the scout's reading, so check each title page and date against its scan, "
+                  "and remove any record you do not want before merging.", "",
                   "Each scan links to its title page in the archive's viewer.", "",
                   "| record | title | published | scan | why |", "| --- | --- | --- | --- | --- |"]
         for d in prop:
