@@ -1,0 +1,40 @@
+name: Windows
+# The Contribute page's Windows steps on a real Windows machine: a fresh WSL2 Ubuntu, the
+# tools, the worker, Claude Code's sandbox and one scan's OCR.  No login, no tokens.
+on:
+  workflow_dispatch:
+  push:
+    paths: [.github/workflows/windows.yml, "tests/smoke/**", theon/agent.py, theon/cli.py, theon/skill.py, "theon/tools/**", pyproject.toml]
+permissions:
+  contents: read
+jobs:
+  wsl2:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        distro: [Ubuntu, Ubuntu-24.04]
+    steps:
+      - run: git config --global core.autocrlf input
+      - uses: actions/checkout@v4
+      - name: Claude Code on the Windows side too, as many volunteers have it
+        run: npm i -g @anthropic-ai/claude-code
+      - name: Install Ubuntu in WSL2
+        shell: pwsh
+        env: { WSL_UTF8: "1" }
+        run: |
+          wsl --version
+          wsl --status
+          wsl --list --online
+          wsl --set-default-version 2
+          wsl --install -d ${{ matrix.distro }} --no-launch
+          wsl -d ${{ matrix.distro }} -u root -- bash -c "useradd -m -s /bin/bash -G sudo volunteer; echo 'volunteer ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/volunteer"
+          wsl -l -v
+      - name: The Contribute page's steps
+        shell: pwsh
+        env: { WSL_UTF8: "1" }
+        run: |
+          $src = (wsl -d ${{ matrix.distro }} -u volunteer -- wslpath -a ($PWD.Path -replace '\\','/'))
+          wsl -d ${{ matrix.distro }} -u volunteer --cd ~ -- bash "$src/tests/smoke/wsl.sh" "$src"
+          exit $LASTEXITCODE

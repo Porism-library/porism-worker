@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -17,6 +18,7 @@ def ensure(cfg: Config, update_pretext: bool = True) -> Path:
         subprocess.run(["git", "-C", str(d), "fetch", "-q", "--depth", "50", SKILL_REPO, SKILL_BRANCH], check=True)
         subprocess.run(["git", "-C", str(d), "checkout", "-q", SKILL_COMMIT], check=True)
     if update_pretext:
+        drop_broken_venv()
         subprocess.run(["bash", str(cfg.skill / "scripts/setup.sh")], check=False)
     return cfg.skill
 
@@ -27,7 +29,6 @@ def ensure_redraw(cfg: Config) -> Path:
     if not cfg.redraw_override and not (d / "SKILL.md").exists():
         tmp = d.with_name(d.name + ".partial")
         if tmp.exists():
-            import shutil
             shutil.rmtree(tmp)
         tmp.parent.mkdir(parents=True, exist_ok=True)
         subprocess.run(["git", "init", "-q", str(tmp)], check=True)
@@ -50,6 +51,25 @@ def python(cfg: Config) -> str:
     res = subprocess.run(["bash", "-c", f'. "{cfg.skill}/scripts/pretext-location.sh"; echo "$PRETEXT_PYTHON"'],
                          capture_output=True, text=True, check=True)
     return res.stdout.strip().splitlines()[-1]
+
+
+def drop_broken_venv() -> None:
+    """Remove the environment setup.sh leaves when Ubuntu has no python3-venv: it has no pip,
+    and setup.sh would keep trying to fill it even after python3-venv is installed."""
+    data = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
+    venv = data / "pdf-to-pretext" / "venv"
+    py = venv / "bin" / "python3"
+    if py.exists() and subprocess.run([str(py), "-m", "pip", "--version"], capture_output=True).returncode != 0:
+        shutil.rmtree(venv)
+
+
+def python_ready(cfg: Config) -> bool:
+    """Whether setup.sh built the Python environment: it goes on to its report, and so to
+    status 1 for a missing xelatex, too often for its exit status to say."""
+    try:
+        return subprocess.run([python(cfg), "-c", "import pymupdf, lxml"], capture_output=True).returncode == 0
+    except (OSError, subprocess.CalledProcessError, IndexError):
+        return False
 
 
 def script(cfg: Config, name: str) -> str:
