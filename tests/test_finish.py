@@ -131,3 +131,29 @@ def test_survey_waits_for_the_catalogs_checks(monkeypatch):
     assert "failed: validate" in finish.failing_checks("o/r", "abc")
     answers([])
     assert "not finished" in finish.failing_checks("o/r", "abc", wait=0)
+
+
+def test_survey_merge_is_tried_again(monkeypatch):
+    from theon.jobs import finish
+    monkeypatch.setattr(finish.time, "sleep", lambda s: None)
+    monkeypatch.setattr(finish, "failing_checks", lambda repo, sha: None)
+    heads, tried = iter(["old", "new"]), []
+
+    def api(path, method="GET", body=None):
+        if method == "GET":
+            return {"state": "open", "merged": False, "head": {"sha": next(heads)}}
+        tried.append(body["sha"])
+        if body["sha"] == "old":
+            raise finish.gh.GitHubError("Head branch was modified")
+    monkeypatch.setattr(finish.gh, "api", api)
+    assert finish.merge_when_green("o/r", 1) is None
+    assert tried == ["old", "new"]          # each try merges the head it just read
+
+    def refuses(path, method="GET", body=None):
+        if method == "GET":
+            return {"state": "open", "merged": False, "head": {"sha": "x"}}
+        raise finish.gh.GitHubError("not mergeable")
+    monkeypatch.setattr(finish.gh, "api", refuses)
+    assert finish.merge_when_green("o/r", 1) == "not mergeable"
+    monkeypatch.setattr(finish, "failing_checks", lambda repo, sha: "its checks failed: validate")
+    assert finish.merge_when_green("o/r", 1) == "its checks failed: validate"
