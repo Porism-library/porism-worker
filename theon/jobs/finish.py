@@ -15,6 +15,7 @@ import dataclasses
 import datetime as dt
 import json
 import shutil
+import time
 import subprocess
 from importlib import resources
 from pathlib import Path
@@ -386,6 +387,23 @@ def missing_steps(missing: list[str]) -> str:
             "Record them in `survey-resolution.yml` as decisions with verdict `fixed`.\n")
 
 
+def failing_checks(repo: str, sha: str, *, wait: float = 300, every: float = 10) -> str | None:
+    """Wait for the checks on a commit; why it must not be merged, or None when they passed."""
+    end = time.monotonic() + wait
+    while True:
+        got = gh.api(f"repos/{repo}/commits/{sha}/check-runs?per_page=100")
+        runs = got.get("check_runs") or [] if isinstance(got, dict) else []
+        bad = sorted({r["name"] for r in runs if r.get("status") == "completed"
+                      and r.get("conclusion") not in ("success", "neutral", "skipped")})
+        if bad:
+            return f"its checks failed: {', '.join(bad)}"
+        if runs and all(r.get("status") == "completed" for r in runs):
+            return None
+        if time.monotonic() >= end:
+            return "its checks have not finished"
+        time.sleep(every)
+
+
 def run_survey(cfg: Config, job: Job, pr: int, *, merge: bool = True, model: str | None = None,
                max_usd: float | None = None, log=print) -> dict:
     """Finish a survey's pull request on the catalog: a fresh reviewer checks it against the
@@ -465,9 +483,15 @@ def run_survey(cfg: Config, job: Job, pr: int, *, merge: bool = True, model: str
     merged = False
     if merge:
         try:
-            gh.api(f"repos/{repo}/pulls/{pr}/merge", "PUT", {"merge_method": "merge"})
-            merged = True
-            log(f"merged {repo}#{pr}")
+            # A record that fails the catalog's validation stops every sync and deploy once merged.
+            sha = gh.api(f"repos/{repo}/pulls/{pr}")["head"]["sha"]  # type: ignore[index]
+            why = failing_checks(repo, sha)
+            if why:
+                log(f"not merged: {repo}#{pr}: {why}")
+            else:
+                gh.api(f"repos/{repo}/pulls/{pr}/merge", "PUT", {"merge_method": "merge", "sha": sha})
+                merged = True
+                log(f"merged {repo}#{pr}")
         except gh.GitHubError as e:
             log(f"could not merge {repo}#{pr}: {e}")
     return {"ok": True, "merged": merged, "findings": len(findings), "serious": len(serious),
