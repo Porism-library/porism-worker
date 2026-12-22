@@ -191,7 +191,8 @@ Needs `git`, `gh` (logged in), Claude Code or Codex (logged in), Tesseract, and
 other languages, and `theon doctor` lists what is missing).
 
 On Ubuntu or Debian: `sudo apt install git gh tesseract-ocr tesseract-ocr-all bubblewrap socat jing
-nodejs npm librsvg2-bin python3-venv` (`bubblewrap` and `socat` are for Claude Code's sandbox). On
+nodejs npm librsvg2-bin python3-venv python3-dev libcairo2-dev pkg-config` (`bubblewrap` and `socat`
+are for Claude Code's sandbox, the last four for `theon setup`). On
 Ubuntu 24.04 and later (not in WSL2), AppArmor may stop bubblewrap until unprivileged user namespaces
 are allowed.
 

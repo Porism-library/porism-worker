@@ -174,7 +174,8 @@ def setup(cfg: Config, args) -> int:
     skill.ensure_redraw(cfg)
     if not skill.python_ready(cfg):
         print("\ntheon: setup FAILED: the skill's Python environment is not there (the reason is above)."
-              + (" On Debian and Ubuntu: `sudo apt install python3-venv`, then `theon setup` again."
+              + (" On Debian and Ubuntu: `sudo apt install python3-venv python3-dev libcairo2-dev "
+                 "pkg-config`, then `theon setup` again."
                  if platform.system() == "Linux" else ""))
         return 1
     print("\ntheon: setup is done. The worker does not need xelatex, whatever the report above says.")

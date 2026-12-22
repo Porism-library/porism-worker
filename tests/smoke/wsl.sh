@@ -23,7 +23,7 @@ step "theon doctor (logins are missing here)" bash -c 'theon doctor; true'
 step "doctor tells the Windows claude apart" bash -c 'mv ~/.local/bin/claude /tmp/; theon doctor | grep "Windows copy"; s=$?; mv /tmp/claude ~/.local/bin/; exit $s'
 step "Claude Code's sandbox" uv run -q python tests/smoke/agent_sandbox.py
 step "theon setup says so when python3-venv is missing" bash -c '! theon setup > /tmp/setup.log 2>&1 && grep "setup FAILED" /tmp/setup.log'
-sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3-venv > /dev/null 2>&1
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3-venv python3-dev libcairo2-dev pkg-config > /dev/null 2>&1
 step "theon setup" theon setup
 step "scan to page images and OCR" uv run -q python tests/smoke/layout.py
 echo; echo "FAILED: ${#fails[@]}"; printf '  %s\n' "${fails[@]}"
