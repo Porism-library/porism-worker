@@ -180,3 +180,17 @@ def test_html_chunking():
     long = [{"id": f"ch{i}", "kind": "chapter", "title": "x", "pdf_pages": f"{i*40}-{i*40+39}"} for i in range(1, 4)]
     from theon.checks import suggest_chunking
     assert suggest_chunking(long) == 2
+
+
+def with_parts(*kinds):
+    s = survey()
+    s["contents"] = [{"id": f"e{i}", "kind": k, "title": "T", "pages": f"{i}-{i}", "pdf_pages": f"{i + 4}-{i + 4}"}
+                     for i, k in enumerate(kinds, 1)]
+    return check_survey(s, 12).errors
+
+
+def test_parts_hold_chapters():
+    assert with_parts("front-matter", "part", "chapter", "chapter", "part", "chapter", "appendix") == []
+    assert any("e1 has no chapter before the next part" in e for e in with_parts("part", "part", "chapter"))
+    assert any("e3 has no chapter after it" in e for e in with_parts("part", "chapter", "part", "appendix"))
+    assert any("before the first part" in e for e in with_parts("chapter", "part", "chapter"))
