@@ -17,7 +17,11 @@ write will be used to cut the scan into jobs, so check each one on the page imag
 - `transcription/library.txt` (sometimes): the library's own OCR, a second reading.
 - `transcription/catalog-record.yml`: what the catalog already knows about this volume,
   including any entries already listed. Reuse an existing entry's `id` when your entry
-  is the same one.
+  is the same one. A scan's `note` may hold a maintainer's decisions for the book (that it
+  keeps its printed numbers, say) and warnings about its symbols: check the warnings on the
+  pages, and write each decision under `conventions` in `survey.yml` (a short name under
+  `glyphs`, such as "printed numbers"; the decision under `rule`; `settled: true`; no `crops`),
+  since the book's `conventions.md` is made from that list.
 - `transcription/job.yml`: the job, with the number of PDF pages.
 
 To look closer at part of a page, run `./scan zoom N LEFT TOP WIDTH HEIGHT NAME` (the box

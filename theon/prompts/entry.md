@@ -142,6 +142,10 @@ READING
      numeral as its `title`; the build shows it as the number. In a book, PreTeXt's
      chapter-prefixed numbering is used (chapter 3's theorems are 3.1, 3.2, ...), whatever
      the original printed: keep `number="yes"` and the printed label in the `Original` comment.
+     The exception is a book whose `transcription/conventions.md` says it keeps its printed
+     numbers (*Principia Mathematica*'s ∗120·4501): write each printed number by hand, exactly
+     as the page has it and where the page has it, let PreTeXt number none of those items, give
+     each an `xml:id`, and refer to it by an `xref` with `text="custom"` and the printed number.
    - **Lists, signs and spellings that match the page** need no "As printed" comment unless
      they are clearly misprints.
 9. **Files.** You may write only `source/entries/ENTRY.ptx`, `source/main.ptx` (macros),
