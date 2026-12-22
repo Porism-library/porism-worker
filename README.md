@@ -202,7 +202,9 @@ PowerShell as administrator, restart, open Ubuntu, and follow the Linux steps th
 `Windows` workflow checks all of it except the logins on a real Windows machine: install, sandbox,
 `theon setup`, a scan's OCR and validation. The worker does not run on native Windows, because Claude
 Code's sandbox does not (Claude Code 2.1.355 answers "the Windows sandbox is not active on this
-session"), and it never runs an agent without one.
+session"), and it never runs an agent without one. Codex has a
+sandbox of its own on native Windows, but the worker's other parts still need Linux or macOS; in WSL2
+Codex uses its Linux sandbox, which the `Windows` workflow checks as well.
 
 ```sh
 uv tool install git+https://github.com/porism-library/porism-worker

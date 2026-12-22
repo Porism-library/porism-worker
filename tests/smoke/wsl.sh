@@ -22,6 +22,9 @@ step "theon doctor (logins are missing here)" bash -c 'theon doctor; true'
 # With the Linux claude hidden, doctor must not take the Windows one for it.
 step "doctor tells the Windows claude apart" bash -c 'mv ~/.local/bin/claude /tmp/; theon doctor | grep "Windows copy"; s=$?; mv /tmp/claude ~/.local/bin/; exit $s'
 step "Claude Code's sandbox" uv run -q python tests/smoke/agent_sandbox.py
+step "Codex" npm install -g --silent --prefix "$HOME/.local" @openai/codex
+echo "codex: $(command -v codex), $(codex --version)"
+step "Codex's sandbox" uv run -q python tests/smoke/codex_sandbox.py
 step "theon setup says so when python3-venv is missing" bash -c '! theon setup > /tmp/setup.log 2>&1 && grep "setup FAILED" /tmp/setup.log'
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3-venv python3-dev libcairo2-dev pkg-config > /dev/null 2>&1
 step "theon setup" theon setup
