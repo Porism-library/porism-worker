@@ -45,6 +45,16 @@ transcription, and decide:
   transcribed, so a finding asking for an `xref` there is `rejected` (add the comment if
   it is missing). Before writing a question about a faint mark, zoom it at the largest
   size `./scan zoom` allows.
+  A question of severity `meaning` is also shown to the reader, as a note on the page. Put
+  the comment `<!-- READING 1 -->` (then 2, 3, ...) in the entry's running text, inside a
+  `p`, directly after the word the note should follow and never inside mathematics, a title
+  or a footnote: for a doubt in a display, after the words just before the display. Give the
+  decision `reading: 1` and a `reader_note`. The worker turns the comment into the note and
+  links it to the question.
+
+A footnote whose `xml:id` contains `-reading-` is such a note from an earlier review, not the
+author's: leave it, unless you settle its question; then take it out and say so in the
+decision.
 
 Mind PreTeXt's placement rules when you fix: `paragraphs` cannot stand inside an
 `introduction` (a run-in head there opens its `p`), and `sc` is not allowed inside a
@@ -70,8 +80,19 @@ decisions:
     cause: glyph                 # what went wrong (fixed) or why it was no error (rejected): below
     glyphs: ["<", "\\prec"]      # cause glyph only: [what the transcription had, what the page prints]
     note: "≺ was transcribed as <; the page shows ≺"   # for a question: what to decide
+  - pdf_page: 31
+    where: "§ 5, display (4)"
+    reviewers: [claude]
+    severity: meaning
+    verdict: question
+    note: "the exponent is blotted: 2 or 3; the text keeps 2, which the next line needs"
+    reading: 1                   # the number in <!-- READING 1 -->
+    reader_note: 'In display (4) the exponent of $x$ is blotted in the scan. We read $x^2$, which the next line needs.'
 summary: "<one or two sentences>"
 ```
+
+A `reader_note` is one to three plain sentences for a mathematician reading the page: what
+is unclear, what we read, and why. Put mathematics between dollar signs; use no other markup.
 
 `cause` lets the project find mistakes that keep coming back and teach them to the skill, so
 pick the one that fits best. For a **fixed** decision, what the transcription got wrong:

@@ -15,7 +15,8 @@ inline Python, all of which the agent's permissions refuse.
     ./scan validate                           validation of the whole book (entry jobs)
 
 Settings come from scan.json beside the script's working directory: pdf, text, zoom_dir,
-optional assets stem and validate command.
+optional assets stem, validate command and full_dir (full-size photographs of some pages,
+NNN.jpg, which zoom then cuts from instead of the PDF).
 """
 import json
 import os
@@ -30,6 +31,27 @@ def zoom_dpi(width: float, height: float, dpi: int, max_side: int = MAX_SIDE, re
     """The dpi at which a box of the read_at-dpi page image comes out no longer than max_side."""
     longest = max(width, height, 1.0)
     return max(36, min(dpi, int(max_side * read_at / longest)))
+
+
+def full_zoom(pymupdf, pdf: str, photo: str, page: int, box: tuple[float, float, float, float], out: str,
+              read_at: int = READ_AT, max_side: int = MAX_SIDE) -> tuple[int, int] | None:
+    """Cut box (left, top, width, height in page-image pixels) from a page's photograph, at up
+    to three times its own size.  None when the photograph is not of the same shape as the PDF
+    page, so that the box would land elsewhere."""
+    rect = pymupdf.open(pdf)[page - 1].rect
+    img = pymupdf.open(photo)[0]
+    if abs((img.rect.width / img.rect.height) / (rect.width / rect.height) - 1) > 0.02:
+        return None
+    points = 72 / read_at
+    sx, sy = points * img.rect.width / rect.width, points * img.rect.height / rect.height
+    left, top, width, height = box
+    clip = pymupdf.Rect(left * sx, top * sy, (left + width) * sx, (top + height) * sy) & img.rect
+    native = pymupdf.Pixmap(photo).width / img.rect.width
+    k = min(3 * native, max_side / max(clip.width, clip.height, 1e-6))
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    pix = img.get_pixmap(matrix=pymupdf.Matrix(k, k), clip=clip)
+    pix.save(out)
+    return pix.width, pix.height
 
 
 SHEET_COLS, SHEET_ROWS = 5, 4
@@ -163,6 +185,12 @@ def main(argv: list[str]) -> None:
         name = os.path.basename(rest[5])
         name = name if name.endswith(".png") else name + ".png"
         out = os.path.join(cfg["zoom_dir"], name)
+        photo = os.path.join(cfg.get("full_dir") or "", f"{page:03d}.jpg")
+        if cfg.get("full_dir") and os.path.exists(photo):
+            size = full_zoom(pdftool.pymupdf, cfg["pdf"], photo, page, (left, top, width, height), out)
+            if size:
+                print(f"{out}: {size[0]} by {size[1]} px, from the full-size photograph")
+                return
         used = zoom_dpi(width, height, dpi)
         pdftool.zoom(cfg["pdf"], page, left, top, width, height, out, used, READ_AT)
         px = (round(width * used / READ_AT), round(height * used / READ_AT))

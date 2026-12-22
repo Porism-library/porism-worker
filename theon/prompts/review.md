@@ -31,6 +31,8 @@ only what you report, so a miss is worse than a doubtful report clearly marked a
   the reference page's glyphs at the same zoom before you write it, with confidence no
   higher than medium unless the two shapes are unmistakable.
 - Quotation marks must be `<q>`/`<sq>`, dashes `<mdash/>`/`<ndash/>`.
+- A footnote whose `xml:id` contains `-reading-` is the project's own note on an uncertain
+  reading, not the author's: do not report it as added text.
 - An apparent misprint kept "as printed" must really be on the page: report it if the
   page shows the correct word (an OCR error carried over).
 - The transcription must not be more correct than the page. Look for places where it has

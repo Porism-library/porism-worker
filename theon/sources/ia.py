@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import hashlib
+import http.client
 import json
+import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -68,3 +70,22 @@ def fetch(cfg: Config, scan: Scan) -> Path:
     part.rename(dest)
     return record(cfg, scan, dest, {"origin": "internet-archive", "url": url, "md5": f.get("md5"),
                                     "format": f.get("format")})
+
+
+def page_photo(ident: str, pdf_page: int, dest: Path, tries: int = 3) -> bool:
+    """The archive's full-size photograph of one page (about 400 dpi, where the PDF's picture is
+    often 150 to 200), as the viewer serves it.  Only right when the viewer and the PDF number
+    their pages alike (ScanLinks.deep).  False when it cannot be had: never fails a job."""
+    url = f"https://archive.org/download/{urllib.parse.quote(ident)}/page/n{pdf_page - 1}.jpg?scale=1"
+    for n in range(tries):
+        time.sleep(3 * n)       # the archive cuts transfers off now and then
+        try:
+            with _open(url) as r:
+                data = r.read()
+        except (OSError, http.client.HTTPException, ScanUnavailable):
+            continue
+        if data[:2] == b"\xff\xd8" and data.rstrip(b"\0")[-2:] == b"\xff\xd9":    # whole, not cut off
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(data)
+            return True
+    return False
