@@ -9,7 +9,7 @@ echo "system: $(. /etc/os-release; echo "$PRETTY_NAME"), kernel $(uname -r), use
 echo "userns restriction: $(sysctl -n kernel.apparmor_restrict_unprivileged_userns 2>&1)"
 echo "Windows programs seen from Linux: $(command -v claude gh git node codex | tr '\n' ' ')"
 sudo apt-get update -qq
-step "apt install (Contribute page)" sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git gh tesseract-ocr tesseract-ocr-all bubblewrap socat jing nodejs npm librsvg2-bin python3-venv > /tmp/apt.log 2>&1
+step "apt install (Contribute page)" sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git gh tesseract-ocr tesseract-ocr-all bubblewrap socat jing nodejs npm librsvg2-bin > /tmp/apt.log 2>&1
 tail -3 /tmp/apt.log
 step "uv" bash -c 'curl -LsSf https://astral.sh/uv/install.sh | sh'
 step "Claude Code" bash -c 'curl -fsSL https://claude.ai/install.sh | bash'
@@ -22,6 +22,8 @@ step "theon doctor (logins are missing here)" bash -c 'theon doctor; true'
 # With the Linux claude hidden, doctor must not take the Windows one for it.
 step "doctor tells the Windows claude apart" bash -c 'mv ~/.local/bin/claude /tmp/; theon doctor | grep "Windows copy"; s=$?; mv /tmp/claude ~/.local/bin/; exit $s'
 step "Claude Code's sandbox" uv run -q python tests/smoke/agent_sandbox.py
+step "theon setup says so when python3-venv is missing" bash -c '! theon setup > /tmp/setup.log 2>&1 && grep "setup FAILED" /tmp/setup.log'
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3-venv > /dev/null 2>&1
 step "theon setup" theon setup
 step "scan to page images and OCR" uv run -q python tests/smoke/layout.py
 echo; echo "FAILED: ${#fails[@]}"; printf '  %s\n' "${fails[@]}"
