@@ -57,6 +57,7 @@ def test_a_cut_off_photograph_is_fetched_again(monkeypatch, tmp_path):
     import io
     from theon.sources import ia
     answers = [b"\xff\xd8abc", b"\xff\xd8abc\xff\xd9"]
+    monkeypatch.setattr(ia.time, "sleep", lambda s: None)
     monkeypatch.setattr(ia, "_open", lambda url: io.BytesIO(answers.pop(0)))
     assert ia.page_photo("x", 9, tmp_path / "f" / "009.jpg")
     assert (tmp_path / "f" / "009.jpg").read_bytes().endswith(b"\xff\xd9") and not answers

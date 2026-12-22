@@ -44,8 +44,10 @@ finished by the worker that did it:
   An agent then settles every finding on the page image: fixed, rejected as a false alarm,
   or a question it cannot settle. The worker validates the book, pushes the fixes and a
   record of the decisions (`transcription/review/<entry>.yml`), comments what was decided,
-  opens an issue labelled `question` for what a person must decide (the transcription keeps
-  the most likely reading meanwhile), and merges (`theon finish BOOK ENTRY PR`).
+  looks once more at what is left on the Internet Archive's full-size photographs, opens an
+  issue labelled `question` for what a person must still decide (the transcription keeps the
+  most likely reading meanwhile, with a [?] note on the page where the doubt could change the
+  meaning), and merges (`theon finish BOOK ENTRY PR`).
 - Doing all of that on the spot, merge included, needs push access to the book repository,
   so only a maintainer's worker does it. `THEON_FINISH=0` stops after opening pull requests.
 - Each `/claim`, `/renew`, `/release` and `/submit` the worker comments makes you a participant in

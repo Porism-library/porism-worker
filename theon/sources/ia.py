@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import http.client
 import json
+import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -76,7 +77,8 @@ def page_photo(ident: str, pdf_page: int, dest: Path, tries: int = 3) -> bool:
     often 150 to 200), as the viewer serves it.  Only right when the viewer and the PDF number
     their pages alike (ScanLinks.deep).  False when it cannot be had: never fails a job."""
     url = f"https://archive.org/download/{urllib.parse.quote(ident)}/page/n{pdf_page - 1}.jpg?scale=1"
-    for _ in range(tries):
+    for n in range(tries):
+        time.sleep(3 * n)       # the archive cuts transfers off now and then
         try:
             with _open(url) as r:
                 data = r.read()
