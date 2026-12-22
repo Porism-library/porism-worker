@@ -4,7 +4,7 @@ name: Windows
 on:
   workflow_dispatch:
   push:
-    paths: [.github/workflows/windows.yml, "tests/smoke/**", theon/agent.py, theon/cli.py, theon/skill.py, "theon/tools/**", pyproject.toml]
+    paths: [.github/workflows/windows.yml, "tests/smoke/**", theon/agent.py, theon/cli.py, theon/codex.py, theon/skill.py, "theon/tools/**", pyproject.toml]
 permissions:
   contents: read
 jobs:
@@ -19,7 +19,7 @@ jobs:
       - run: git config --global core.autocrlf input
       - uses: actions/checkout@v4
       - name: Claude Code on the Windows side too, as many volunteers have it
-        run: npm i -g @anthropic-ai/claude-code
+        run: npm i -g @anthropic-ai/claude-code @openai/codex
       - name: Install Ubuntu in WSL2
         shell: pwsh
         env: { WSL_UTF8: "1" }

@@ -1,0 +1,19 @@
+name: Native probe
+on:
+  push:
+    branches: [claude/project-thread-jy8jzf]
+jobs:
+  native:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env: { PYTHONUTF8: "1" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: npm i -g @openai/codex
+      - run: |
+          $env:THEON_CODEX = (Get-ChildItem -Recurse (npm root -g) -Filter codex.exe | Select -First 1).FullName
+          echo $env:THEON_CODEX
+          uv run python tests/smoke/native_probe.py unelevated
+          echo "=== elevated"
+          uv run python tests/smoke/native_probe.py elevated
