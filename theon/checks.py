@@ -58,6 +58,15 @@ def parse_range(s) -> tuple[str, str] | None:
     return None
 
 
+def page_range(s) -> str | None:
+    """A printed page range as the catalog's schema takes it ("1-55", "[v]-[viii]", "xv"),
+    or None for anything that is not one ("unnumbered")."""
+    pr = parse_range(s)
+    if pr is None:
+        return None
+    return pr[0] if pr[0] == pr[1] else f"{pr[0]}-{pr[1]}"
+
+
 def printed_number(page_map: list[dict], pdf_page: int) -> str | None:
     for seg in page_map:
         if seg["pdf_first"] <= pdf_page <= seg["pdf_last"]:

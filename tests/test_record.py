@@ -39,3 +39,14 @@ def test_record_scan():
     rec = yaml().load("scans:\n  - provider: internet-archive\n    provider_id: cu1\n    note: x\n")
     record_scan(rec, "internet-archive", "cu1", "a" * 64, 80)
     assert "    pages: 80\n    quality: {gate: pass}\n" in dumps(rec)
+
+
+def test_pages_that_are_not_a_range_are_left_out():
+    # "unnumbered" for a divisional title failed the catalog's validation (catalog PR 385).
+    rec = yaml().load("id: x\ncontents: []\n")
+    pages = {"works": "unnumbered", "ch1": "1–55", "intro": "xv", "pref": "[v]-[viii]", "toc": None}
+    merge_contents(rec, {"contents": [
+        {"id": i, "kind": "part", "title": i, "pages": p, "pdf_pages": "1-2"} for i, p in pages.items()]}, 1)
+    got = {e["id"]: e.get("pages") for e in rec["contents"]}
+    assert got == {"works": None, "ch1": "1-55", "intro": "xv", "pref": "[v]-[viii]", "toc": None}
+    assert "unnumbered" not in dumps(rec)

@@ -13,6 +13,8 @@ from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 from ruamel.yaml.scalarstring import DoubleQuotedScalarString as Q
 
+from theon.checks import page_range
+
 FIELDS = ("kind", "number", "title", "authors", "pages")
 
 
@@ -40,6 +42,9 @@ def merge_contents(record: dict, survey: dict, issue: int | None) -> list[str]:
     for s in survey["contents"]:
         eid = str(s["id"])
         used.add(eid)
+        # The catalog refuses a record whose pages are not a range ("unnumbered", for a
+        # divisional title); such an entry simply has none.
+        s = {**s, "pages": page_range(s.get("pages"))}
         if eid in old:
             e = old[eid]
             for f in FIELDS:
