@@ -1,5 +1,6 @@
 """Download one public-domain scan from the Internet Archive and lay it out as a survey job
-does (Tesseract OCR, page images), then cut one zoom: everything before the agent starts."""
+does (Tesseract OCR, page images), cut one zoom, and validate the empty transcription with
+jing: everything a job does here besides the agent and GitHub."""
 from __future__ import annotations
 
 import shutil
@@ -28,4 +29,5 @@ print(f"{pages} pages laid out in {time.monotonic() - start:.0f} s")
 tools.install_scan(project, skill.python(cfg), cfg.skill, pdf="transcription/original.pdf",
                    text="transcription/original.txt", zoom_dir="transcription/zooms")
 zoom = subprocess.run(["./scan", "zoom", "20", "100", "100", "400", "200", "test"], cwd=project)
-sys.exit(0 if pages > 50 and zoom.returncode == 0 else 1)
+valid = subprocess.run(["bash", skill.script(cfg, "validate.sh"), str(project)])
+sys.exit(0 if pages > 50 and zoom.returncode == 0 and valid.returncode == 0 else 1)

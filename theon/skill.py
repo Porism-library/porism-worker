@@ -52,6 +52,15 @@ def python(cfg: Config) -> str:
     return res.stdout.strip().splitlines()[-1]
 
 
+def python_ready(cfg: Config) -> bool:
+    """Whether setup.sh built the Python environment: it goes on to its report, and so to
+    status 1 for a missing xelatex, too often for its exit status to say."""
+    try:
+        return subprocess.run([python(cfg), "-c", "import pymupdf, lxml"], capture_output=True).returncode == 0
+    except (OSError, subprocess.CalledProcessError, IndexError):
+        return False
+
+
 def script(cfg: Config, name: str) -> str:
     return str(cfg.skill / "scripts" / name)
 

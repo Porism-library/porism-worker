@@ -190,11 +190,18 @@ Needs `git`, `gh` (logged in), Claude Code or Codex (logged in), Tesseract, and
 (`tesseract-lang` adds every language besides English; without it the worker skips volumes in
 other languages, and `theon doctor` lists what is missing).
 
-On Linux, Claude Code's sandbox also needs `bubblewrap` and `socat`. **Windows:** the worker
-does not run on native Windows, because Claude Code's sandbox does not; install WSL2 with Ubuntu
-(`wsl --install` in PowerShell) and follow the Linux steps inside it. On Ubuntu 24.04 and later,
-AppArmor may stop bubblewrap until unprivileged user namespaces are allowed. Windows support is
-new and has not been tested yet.
+On Ubuntu or Debian: `sudo apt install git gh tesseract-ocr tesseract-ocr-all bubblewrap socat jing
+nodejs npm librsvg2-bin python3-venv` (`bubblewrap` and `socat` are for Claude Code's sandbox). On
+Ubuntu 24.04 and later (not in WSL2), AppArmor may stop bubblewrap until unprivileged user namespaces
+are allowed.
+
+**Windows:** the worker runs in WSL2, Microsoft's Linux inside Windows. Run `wsl --install` in
+PowerShell as administrator, restart, open Ubuntu, and follow the Linux steps there; Claude Code,
+`gh` and `uv` must be installed and logged in inside Ubuntu, even if Windows has them already. The
+`Windows` workflow checks all of it except the logins on a real Windows machine: install, sandbox,
+`theon setup`, a scan's OCR and validation. The worker does not run on native Windows, because Claude
+Code's sandbox does not (Claude Code 2.1.355 answers "the Windows sandbox is not active on this
+session"), and it never runs an agent without one.
 
 ```sh
 uv tool install git+https://github.com/porism-library/porism-worker

@@ -28,14 +28,24 @@ from theon.config import TESSERACT_LANG, Config
 
 # Claude Code's sandbox runs on macOS, Linux and WSL2, not on native Windows, and the worker
 # never runs an agent unsandboxed (agent.py sets failIfUnavailable).  Windows users run the
-# worker inside WSL2, where it is an ordinary Linux machine.  Not yet tested there.
+# worker inside WSL2, where it is an ordinary Linux machine (.github/workflows/windows.yml).
 WINDOWS_NOTE = ("the worker does not run on native Windows: Claude Code's sandbox needs macOS, Linux "
                 "or WSL2. Install WSL2 with Ubuntu (`wsl --install` in PowerShell) and run the worker "
-                "inside it, following the Linux steps. Windows support is new and untested.")
+                "inside it, following the Windows steps at https://porism-library.github.io/porism-catalog/contribute/")
 
 
 def native_windows() -> bool:
     return platform.system() == "Windows"
+
+
+def windows_copy(path: str | None) -> bool:
+    """Whether a program found inside WSL is Windows' own: WSL puts Windows' PATH after
+    Linux's, so a missing Linux program can be answered by the one on the Windows side."""
+    return bool(path) and platform.system() == "Linux" and re.match(r"/mnt/[a-z]/", path) is not None
+
+
+def install_hint(brew: str, apt: str) -> str:
+    return f"`sudo apt install {apt}`" if platform.system() == "Linux" else f"`brew install {brew}` on macOS"
 
 
 def _run(cmd: list[str]) -> tuple[bool, str]:
@@ -73,6 +83,7 @@ def choose_model(cfg: Config, args) -> None:
 
 
 def doctor(cfg: Config, args) -> int:
+    from theon import skill
     ok = True
     def line(good: bool, what: str, detail: str = "", required: bool = True):
         nonlocal ok
@@ -94,16 +105,20 @@ def doctor(cfg: Config, args) -> int:
                 detail += f" ({codex_path})"
         elif prog == "jing":      # prints no version; only needed for entry jobs (offline validation)
             good = shutil.which(prog) is not None
-            detail = "for entry jobs" if good else "entry jobs need it: `brew install jing-trang` on macOS"
+            detail = "for entry jobs" if good else "entry jobs need it: " + install_hint("jing-trang", "jing")
         elif prog == "node":      # PreFigure sets its labels with MathJax under Node.js
             good = shutil.which("node") is not None and shutil.which("npm") is not None
-            detail = "for figures jobs (PreFigure labels)" if good else "figures jobs need it: `brew install node` on macOS"
+            detail = "for figures jobs (PreFigure labels)" if good else "figures jobs need it: " + install_hint("node", "nodejs npm")
         elif prog == "rsvg-convert":  # draws the redraw for `./fig build`; MuPDF drops dashes and arrowheads
             good = shutil.which(prog) is not None
             detail = ("for figures jobs (dashes and arrowheads in redraw.png)" if good else
-                      "figures jobs need it, or dashed lines look solid to the agents: `brew install librsvg` on macOS")
+                      "figures jobs need it, or dashed lines look solid to the agents: "
+                      + install_hint("librsvg", "librsvg2-bin"))
         else:
             good, detail = _run([prog, "--version"]) if shutil.which(prog) else (False, "not on PATH")
+        found = codex_path if prog == "codex" else shutil.which(prog)
+        if windows_copy(found):
+            good, detail = False, f"{found} is the Windows copy; install {prog} inside WSL too"
         line(good, prog, detail, need)
     from theon import tesseract
     if shutil.which("tesseract"):
@@ -117,6 +132,9 @@ def doctor(cfg: Config, args) -> int:
     if platform.system() == "Linux" and cfg.agent == "claude":
         for prog in ("bwrap", "socat"):
             line(shutil.which(prog) is not None, prog, "needed by Claude Code's sandbox on Linux")
+    if platform.system() == "Linux":
+        good, _ = _run(["python3", "-c", "import ensurepip"])
+        line(good, "python3-venv", "" if good else "`theon setup` needs it: `sudo apt install python3-venv`")
     if codex_path:
         good, detail = _run([codex_path, "login", "status"])
         line(good, "Codex login", detail or "run `codex login`")
@@ -138,6 +156,9 @@ def doctor(cfg: Config, args) -> int:
          required=False)
     skill_ok = (cfg.skill / "SKILL.md").exists()
     line(skill_ok, "pdf-to-pretext skill", str(cfg.skill) if skill_ok else "run `theon setup`", required=False)
+    if skill_ok:
+        python_ok = skill.python_ready(cfg)
+        line(python_ok, "the skill's Python", "" if python_ok else "not set up: run `theon setup` again")
     redraw_ok = (cfg.redraw_skill / "SKILL.md").exists()
     line(redraw_ok, "prefigure-redraw skill", str(cfg.redraw_skill) if redraw_ok else "run `theon setup`",
          required=False)
@@ -151,6 +172,12 @@ def setup(cfg: Config, args) -> int:
     cfg.ensure()
     skill.ensure(cfg, update_pretext=True)
     skill.ensure_redraw(cfg)
+    if not skill.python_ready(cfg):
+        print("\ntheon: setup FAILED: the skill's Python environment is not there (the reason is above)."
+              + (" On Debian and Ubuntu: `sudo apt install python3-venv`, then `theon setup` again."
+                 if platform.system() == "Linux" else ""))
+        return 1
+    print("\ntheon: setup is done. The worker does not need xelatex, whatever the report above says.")
     return 0
 
 
