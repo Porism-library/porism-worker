@@ -44,7 +44,9 @@ only what you report, so a miss is worse than a doubtful report clearly marked a
 - Printed numbers follow the entry rules: in a journal volume a display numbered by PreTeXt
   must have the printed label that is next in the article's run, and every other printed
   label must be a hand `\tag` with custom-text references; in a book, PreTeXt's
-  chapter-prefixed numbers are expected and are not a finding.
+  chapter-prefixed numbers are expected and are not a finding, unless the book's
+  `transcription/conventions.md` says it keeps its printed numbers: then a printed number
+  that is missing, changed or replaced by a PreTeXt number is a finding.
 - References to divisions are `xref`s; page references keep the printed words as the text
   of an `xref`. A reference into an entry that is still a placeholder ("Not yet
   transcribed") stays as the printed words with an `<!-- XREF: ... -->` comment, as the
