@@ -195,6 +195,25 @@ def check_survey(s: dict, pdf_pages: int, page_texts: list[str] | None = None,
         elif cur[0] > prev[1] + 1:
             r.warnings.append(f"PDF pages {prev[1] + 1}-{cur[0] - 1} between {prev[2]} and {cur[2]} "
                               f"belong to no entry")
+    # PreTeXt: a part holds chapters and nothing else, and once a book has parts every chapter
+    # is in one.  A part gets no file and no job, so its own opening pages need a chapter entry.
+    if any(isinstance(e, dict) and e.get("kind") == "part" for e in contents):
+        part = None
+        filled = True
+        for e in contents:
+            if e.get("kind") == "part":
+                if not filled:
+                    r.errors.append(f"part {part} has no chapter before the next part: PreTeXt parts do not nest")
+                part, filled = e.get("id"), False
+            elif e.get("kind") in ("chapter", "article"):
+                if part is None:
+                    r.errors.append(f"{e.get('id')}: a chapter before the first part; in a book with parts "
+                                    f"every chapter is in one")
+                    part = ""
+                filled = True
+        if not filled:
+            r.errors.append(f"part {part} has no chapter after it")
+
     if spans and [sp[2] for sp in spans] != [sp[2] for sp in sorted(spans, key=lambda sp: (sp[0], sp[3] != 'part'))]:
         r.warnings.append("contents are not in page order")
 

@@ -54,6 +54,14 @@ You have no network access and need none.
    Leave `pages` out when its pages carry and imply no numbers; never write a word there.
    An entry ends on the page before the next one starts, unless the scan shows otherwise
    (a blank page, a plate).
+   **Parts.** An entry of kind `part` is a heading only: nobody transcribes its pages, and
+   PreTeXt lets it hold chapters and nothing else. So every `part` is followed by at least
+   one chapter, parts never nest, and in a book with parts every chapter is in one. When
+   text is printed under a part's heading (a summary, an introduction), give it a chapter
+   entry of its own, first in the part ("Summary of Part I", say). When a part is divided
+   into lettered or numbered sections that hold the chapters, enter each section that has
+   text of its own as a chapter ("Section A: The Theory of Deduction") just before the
+   chapters it introduces; when it is only a heading, say so in the next entry's `note`.
 4. Write a short notation sheet: the conventions a transcriber of any chapter must keep
    consistent (how sections and articles are numbered and cited, e.g. "§ 2"; equation
    numbering; fonts used for kinds of symbols; unusual signs, each with a page where it
