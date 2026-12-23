@@ -21,6 +21,11 @@ only what you report, so a miss is worse than a doubtful report clearly marked a
 
 ## The reviewers' standing rules
 
+- An article's byline must be marked up as `<author>`, one for each person, right after the
+  `title`. A byline left as a paragraph, or an author missing or misspelled, is a finding
+  (kind `markup`; `text` for a wrong name). "By", "and" and the closing full stop are left
+  out on purpose: not a finding. Nor is an `<author>` where the page prints no byline, if
+  a comment beside it says so.
 - Unheaded theorem-like statements are marked up as `theorem` (or lemma, ...): not a finding.
 - Clarity over exact typography: a plain standard rendering of a glyph is not a finding.
 - Latin or Greek look-alikes (a/α, v/ν, u/υ) are settled by the glyph's shape, zoomed,

@@ -212,7 +212,7 @@ def root_xml_id(entry_id: str) -> str:
 def check_entry(entry_id: str, element: str, entry_xml: str, base_main: str, new_main: str,
                 tsv_text: str | None, pages: range, *, own_title: str | None = None,
                 next_title: str | None = None, book_text: str | None = None,
-                conventions_md: str | None = None) -> EntryReport:
+                conventions_md: str | None = None, authors: list[str] | None = None) -> EntryReport:
     from theon import freechecks
     rep = EntryReport()
     try:
@@ -230,6 +230,13 @@ def check_entry(entry_id: str, element: str, entry_xml: str, base_main: str, new
                           f'(it breaks the HTML build); use "{root_xml_id(entry_id)}"')
     if PLACEHOLDER in entry_xml:
         rep.errors.append("the placeholder paragraph is still there")
+    marked = root.findall("author")
+    if authors and not marked:
+        rep.errors.append(f"the article has no <author>; the survey names {', '.join(authors)}. Mark the byline up as "
+                          "<author>, one for each person, right after the title, and not as a paragraph")
+    elif authors and len(marked) != len(authors):
+        # A warning, not an error: the survey may be the one that is wrong.
+        rep.warnings.append(f"{len(marked)} <author> in the article, but the survey names {len(authors)}: {', '.join(authors)}")
     bad = sorted({e.get(XML_ID) for e in root.iter() if e is not root and e.get(XML_ID)
                   and not e.get(XML_ID).startswith(entry_id + "-")})
     if bad:
@@ -446,6 +453,7 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     se = entries[idx]
     first, last = pdf_range(se["pdf_pages"])
     element = entry_element(se, base_entry)
+    authors = [str(a) for a in se.get("authors") or []] if se.get("kind") == "article" else []
     log(f"entry {eid}: {se.get('title')} (printed {se.get('pages')}, PDF {first}-{last}), in {repo}")
 
     # The scan, laid out once per volume and shared by its entries.
@@ -491,7 +499,7 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     (jobdir / "job.yml").write_text(json.dumps({
         "job_id": job.job_id, "book_id": job.book_id, "book_title": job.title, "language": job.language,
         "entry": {"id": eid, "kind": str(se.get("kind")), "number": str(se.get("number") or ""),
-                  "title": str(se.get("title")), "printed_pages": str(se.get("pages") or ""),
+                  "title": str(se.get("title")), "authors": authors, "printed_pages": str(se.get("pages") or ""),
                   "pdf_pages": f"{first}-{last}", "file": f"source/entries/{eid}.ptx", "root_element": element},
         "entry_before": neighbour(entries[idx - 1] if idx > 0 else None),
         "entry_after": neighbour(entries[idx + 1] if idx + 1 < len(entries) else None),
@@ -530,7 +538,8 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
                           (work / "source" / "main.ptx").read_text(), tsv_text, pages,
                           own_title=own_title, next_title=next_title,
                           book_text=_read(work / "transcription" / "original.txt"),
-                          conventions_md=_read(work / "transcription" / "conventions.md"))
+                          conventions_md=_read(work / "transcription" / "conventions.md"),
+                          authors=authors)
         if rep.ok:
             ok, out = run_validation(cfg, work)
             rep.facts["validation"] = "clean" if ok else "failed"
