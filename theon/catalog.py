@@ -56,7 +56,7 @@ class Job:
     pr: str | None = None              # review jobs: the entry's pull request
     transcribed_by: str | None = None  # review jobs: who handed that pull request in
     reports: list[int] = field(default_factory=list)   # readers' report jobs: issues in the book repository
-    reviewers: list[str] | None = None  # review and skill jobs: who may claim them (the catalog's reviewers.yml)
+    reviewers: list[str] | None = None  # review, skill and fix jobs: who may claim them (the catalog's reviewers.yml)
     lesson: int | None = None           # skill jobs: the catalog's skill-lesson issue
 
     @property
@@ -153,6 +153,8 @@ def list_jobs(repo: str, with_claims: bool = True) -> list[Job]:
         rm = REPORTS_MARKER.search(issue.get("body") or "")
         if rm:
             job.reports = [int(n) for n in rm.group(1).split()]
+        if kind == "fix":
+            job.reviewers = reviewers
         if kind == "review":
             body = issue.get("body") or ""
             prm, tm = PR_MARKER.search(body), TRANSCRIBER_MARKER.search(body)

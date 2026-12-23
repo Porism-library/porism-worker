@@ -65,6 +65,23 @@ finished by the worker that did it:
   review whose corrections do not validate, or whose edits do not match its decisions, is
   not handed in: the job is released with the reason, for a person.
 
+### Fix jobs: does the text say what the scan prints?
+
+A reader's report of a transcription error, or a question of an AI review that a reviewer has
+answered in a comment, becomes a **fix job** for its entry (`<book>/<entry>/fix-<n>`), which only the
+catalog's reviewers may claim, since the text is already published. For each place an agent zooms
+into the page and decides: `fixed` (the entry is corrected), `rejected` (it already has what the
+page prints, the original's own mistakes included) or `person`. The job is only about which words,
+letters, signs and numbers are printed. How something looks, figures, structure, and rules for the
+whole book are `person`: the worker says so on the issue and labels it `needs-person`, and the
+catalog lists it with the open questions. A change to the entry's divisions, blocks or `xml:id`s, or
+one no decision accounts for, is never handed in.
+
+The pull request (branch `fix/<entry>`) links each place to its page of the scan. Its review job
+(`<book>/<entry>/fix-<n>/review`) has a fresh agent check each correction against the scan, not the
+whole entry again. If they agree, the catalog's bot merges it and the issues close; if not, the
+worker closes the pull request and leaves the issues for a person.
+
 ### Figures: redrawn in PreFigure, reviewed, swapped in
 
 An entry keeps each figure as a crop of the scan (`assets/<entry>-figure-K.pdf`). Once a
