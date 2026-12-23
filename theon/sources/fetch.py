@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import shutil
+import subprocess
 from pathlib import Path
 
 from theon.catalog import Scan
@@ -56,10 +57,36 @@ def scan_info(cfg: Config, scan: Scan) -> dict:
 def add_manual(cfg: Config, scan: Scan, file: Path, certify: str | None) -> Path:
     d = cache_dir(cfg, scan)
     d.mkdir(parents=True, exist_ok=True)
+    if scan.provider == "hathitrust":
+        return add_hathitrust(cfg, scan, file, certify)
     dest = d / f"{scan.provider_id}.pdf"
     shutil.copyfile(file, dest)
     return record(cfg, scan, dest, {"origin": "added by hand", "from": file.name,
                                     "certified": certify})
+
+
+def add_hathitrust(cfg: Config, scan: Scan, file: Path, certify: str | None) -> Path:
+    """HathiTrust stamps every download with who made it and when, so the file's own sha256
+    says nothing: keep a copy without the cover page and the stamps, and the sha256 of the
+    page images, which are the same in everyone's download (theon/tools/hathi.py)."""
+    from theon import skill
+    from theon.tools import HATHI
+    skill.ensure(cfg, update_pretext=False)
+    dest = cache_dir(cfg, scan) / "scan.pdf"       # an identifier can hold a slash
+    done = subprocess.run([skill.python(cfg), str(HATHI), str(file), scan.provider_id, str(dest)],
+                          capture_output=True, text=True)
+    if done.returncode != 0:
+        raise ScanUnavailable(f"{file.name}: {(done.stderr.strip().splitlines() or ['could not be read'])[-1]}")
+    info = json.loads(done.stdout.strip().splitlines()[-1])
+    return record(cfg, scan, dest, {"origin": "added by hand", "from": file.name, "certified": certify,
+                                    "sha256": info["sha256"], "sha256_of": "page images",
+                                    "images_stay_here": info["google"]})
+
+
+def images_stay_here(cfg: Config, scan: Scan) -> bool:
+    """Whether pictures cut from this scan must not be published: Google asks that the page
+    images it made for HathiTrust not be re-hosted.  Text transcribed from them is not covered."""
+    return cached(cfg, scan) is not None and bool(scan_info(cfg, scan).get("images_stay_here"))
 
 
 def get(cfg: Config, scan: Scan) -> Path:
@@ -68,8 +95,11 @@ def get(cfg: Config, scan: Scan) -> Path:
     if pdf is None:
         if scan.fetch != "auto":
             raise ScanUnavailable(
-                f"{scan.provider} is a manual source: download {scan.url} in a browser, then run "
-                f"`theon add-scan {scan.provider}:{scan.provider_id} FILE.pdf`")
+                f"{scan.provider} is a manual source: download {scan.url} in a browser"
+                + (" (the whole book as PDF, which can need a member library's login)"
+                   if scan.provider == "hathitrust" else "")
+                + f", then run `theon add-scan {scan.provider}:{scan.provider_id} FILE.pdf --certify "
+                  "\"who supplies it and why it is free to use\"`")
         if scan.provider == "internet-archive":
             from theon.sources import ia
             pdf = ia.fetch(cfg, scan)

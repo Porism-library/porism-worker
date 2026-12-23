@@ -36,10 +36,11 @@ from dataclasses import dataclass, field
 from importlib import resources
 from pathlib import Path
 
-from theon import __version__, agent, skill
+from theon import __version__, agent, skill, tools
 from theon.catalog import Job, load_yaml
 from theon.config import Config
 from theon.jobs.entry import Outcome, _git, book_repo, run_validation
+from theon.sources import fetch
 
 BRANCH = "figures/redraw"
 # Rounds of review findings sent back to the drawer before a job gives up on a figure.  One
@@ -400,11 +401,20 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     rev = f"origin/{base}"
     jobroot = cfg.work / job.slug
     work = jobroot / "book"
+    kept_here = False
     if work.exists():
         shutil.move(str(work), str(jobroot / f"earlier-{_now().replace(':', '')}"))
     work.mkdir(parents=True)
     archive = subprocess.run(["git", "-C", str(clone), "archive", rev], capture_output=True, check=True)
     subprocess.run(["tar", "-x", "-C", str(work)], input=archive.stdout, check=True)
+    stand_ins = sorted((work / "assets").glob("*-figure-*.json"))
+    if stand_ins:
+        # The scan's pictures may not be published, so the book holds blank stand-ins and where
+        # each figure is: cut the figures again from this machine's copy of the scan.
+        kept_here = True
+        pdf = fetch.get(cfg, job.scan)
+        skill.ensure(cfg, update_pretext=False)
+        tools.cut_again(work, skill.python(cfg), cfg.skill, pdf, stand_ins)
     state_text = (work / STATE_FILE).read_text() if (work / STATE_FILE).exists() else None
     state = load_state(state_text)
     for f in find_figures(work, redrawn=True):
@@ -499,9 +509,14 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     for f in todo:
         d = work / "transcription" / "figures" / f.source
         for name in ("compare.png", "review.yml", "notes.md", "diagram.xml"):
+            if name == "compare.png" and kept_here:
+                continue
             if (d / name).exists() and not (name == "diagram.xml" and f.source in redrawn):
                 files[f"transcription/figures/{f.source}/{name}"] = (d / name).read_bytes()
     body = summary_md(job, todo, results, state)
+    if kept_here:
+        body += ("\nThe scan's page images may not be republished, so the crops and `compare.png` are not "
+                 "in this pull request; `assets/` holds blank stand-ins.\n")
     if job.reports:
         verb = "Fixes" if redrawn else "Closes"
         body += "\n" + "\n".join(f"{verb} #{n}" for n in job.reports) + "\n"

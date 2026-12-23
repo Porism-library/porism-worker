@@ -6,6 +6,7 @@ from pathlib import Path
 
 SCANTOOL = Path(__file__).with_name("scantool.py")
 GLYPHSHEET = Path(__file__).with_name("glyphsheet.py")
+HATHI = Path(__file__).with_name("hathi.py")
 
 
 def install_scan(workdir: Path, python: str, skill: Path, *, pdf: str, text: str, zoom_dir: str,
@@ -27,6 +28,36 @@ def install_scan(workdir: Path, python: str, skill: Path, *, pdf: str, text: str
                       f"exec {shlex.quote(python)} {shlex.quote(str(SCANTOOL))} .scan.json \"$@\"\n")
     script.chmod(0o755)
     return "./scan"
+
+
+def stand_ins(python: str, assets: Path, prefix: str, out: Path) -> dict[str, bytes]:
+    """What a pull request holds in place of an entry's figure crops when the scan's pictures
+    may not be published: a blank box of each crop's size, and where in the scan it was cut."""
+    import shutil
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+    crops = sorted(p.stem for p in assets.glob(f"{prefix}*.pdf"))
+    if not crops:
+        return {}
+    for name in crops:
+        for ext in (".pdf", ".json"):
+            shutil.copyfile(assets / (name + ext), out / (name + ext))
+    subprocess.run([python, str(HATHI), "placeholder", *(str(out / n) for n in crops)], check=True)
+    return {f"assets/{p.name}": p.read_bytes() for p in sorted(out.iterdir())}
+
+
+def cut_again(work: Path, python: str, skill: Path, pdf: Path, places: list[Path]) -> None:
+    """Put the real crops back over the stand-ins, in a working copy that is not published."""
+    for place in places:
+        where = json.loads(place.read_text())
+        stem, _, k = place.stem.rpartition("-figure-")
+        settings = place.parent / ".cut.json"
+        settings.write_text(json.dumps({"skill_scripts": str(Path(skill) / "scripts"), "pdf": str(pdf),
+                                        "zoom_dir": str(place.parent), "assets": str(place.parent / stem)}))
+        subprocess.run([python, str(SCANTOOL), str(settings), "crop", str(where["pdf_page"]),
+                        *(str(v) for v in where["box"]), k], check=True, capture_output=True, cwd=work)
+        settings.unlink()
 
 
 def glyph_sheet(python: str, scan_pdf: Path, title: str, conventions, out: Path) -> int:

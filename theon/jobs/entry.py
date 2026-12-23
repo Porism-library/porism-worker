@@ -602,6 +602,8 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     for p in sorted((work / "assets").glob(f"{eid}-figure-*")):
         if p.suffix.lower() in (".pdf", ".svg", ".png", ".jpg"):     # crops of the public-domain scan
             files[f"assets/{p.name}"] = p.read_bytes()
+    if fetch.images_stay_here(cfg, job.scan):
+        files.update(tools.stand_ins(skill.python(cfg), work / "assets", f"{eid}-figure-", cfg.work / job.slug / "stand-ins"))
     for name in ("manifest.md", "notes.md"):
         if (jobdir / name).exists():
             files[f"transcription/entries/{eid}/{name}"] = (jobdir / name).read_text()

@@ -228,7 +228,7 @@ def set_up(cfg: Config, job: Job, repo: str, ref: str, requests: list[Request], 
     (rdir / "requests.md").write_text(requests_md(requests))
     # The archive's sharper photographs, for the pages the issues name.
     photos = []
-    if links.deep:
+    if links.deep and job.scan.provider == "internet-archive":
         wanted = sorted(p for p in extra_pages.union(*(r.pages for r in requests)) if first <= p <= last)
         photos = [p for p in wanted[:MAX_PHOTOS]
                   if ia.page_photo(job.scan.provider_id, p, rdir / "fullsize" / f"{p:03d}.jpg")]
