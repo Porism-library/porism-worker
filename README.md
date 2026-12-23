@@ -82,6 +82,25 @@ The pull request (branch `fix/<entry>`) links each place to its page of the scan
 whole entry again. If they agree, the catalog's bot merges it and the issues close; if not, the
 worker closes the pull request and leaves the issues for a person.
 
+### Books scanned at HathiTrust
+
+Some books have no scan on the Internet Archive, only at HathiTrust, where a person has to download
+the PDF (a whole book can need a member library's login). Give your worker the file, unchanged:
+
+    theon add-scan hathitrust:uc1.b4319248 FILE.pdf --certify "who supplies it and why it is free to use"
+
+- The worker keeps a copy without HathiTrust's cover page and stamps, so PDF page N is `seq=N` in
+  HathiTrust's viewer, and links go there. HathiTrust stamps each download with the library and the
+  time, so the catalog pins the sha256 of the page images, not of the file: a second volunteer's
+  own download counts as the same scan.
+- `theon work --loop` offers a book's jobs only to workers that have its scan, so whoever added it
+  does all of them, unless someone else adds their own download. Keep the scan: reviews, figures
+  and later fixes need it too.
+- If the volume is marked Google-digitized, nothing cut from its page images is published. The book
+  repository gets a blank stand-in for each figure (`assets/<entry>-figure-K.pdf` and `.svg`) and
+  where it is in the scan (`.json`); the figures job cuts it again on your machine and publishes
+  only the redraw.
+
 ### Figures: redrawn in PreFigure, reviewed, swapped in
 
 An entry keeps each figure as a crop of the scan (`assets/<entry>-figure-K.pdf`). Once a
@@ -135,7 +154,7 @@ A survey job:
 2. Comments `/claim` on the job's issue and waits for the catalog's bot to name this
    volunteer as the holder. If the bot gives the job to someone else, or does not answer
    in 5 minutes, the worker does not start.
-3. Fetches the scan, from Internet Archive only, by the identifier on the record, and
+3. Fetches the scan, from Internet Archive only (or uses one you added by hand), by the identifier on the record, and
    checks it against the archive's md5 (and the record's sha256 if one is pinned). Scans
    are cached under `~/.local/state/theon/scans`, never committed.
 4. Lays out a pdf-to-pretext project, which OCRs the scan with Tesseract, and rejects the

@@ -4,10 +4,15 @@ Internet Archive's viewer numbers its pages from 0 (`/page/n0` is the first imag
 the same order as the item's PDF, provided both have the same number of pages.  When
 the counts differ, or the metadata can't be read, only the item and PDF page numbers are
 given, never a link that could land on the wrong page.
+
+HathiTrust's viewer numbers its page images from 1 (`seq=1`), and the worker's copy of its
+PDF has the cover page taken off (theon/tools/hathi.py), so PDF page N is `seq=N`.
 """
 from __future__ import annotations
 
 import urllib.parse
+
+SITE = {"internet-archive": "Internet Archive", "hathitrust": "HathiTrust"}
 
 
 def viewer_page_count(ident: str) -> int | None:
@@ -32,7 +37,8 @@ def viewer_page_count(ident: str) -> int | None:
 class ScanLinks:
     def __init__(self, provider: str, ident: str, pdf_pages: int | None, imagecount: int | None = None):
         self.provider, self.ident = provider, ident
-        self.deep = provider == "internet-archive" and pdf_pages is not None and imagecount == pdf_pages
+        self.deep = (provider == "hathitrust"
+                     or provider == "internet-archive" and pdf_pages is not None and imagecount == pdf_pages)
 
     @classmethod
     def for_scan(cls, provider: str, ident: str, pdf_pages: int | None) -> "ScanLinks":
@@ -48,11 +54,15 @@ class ScanLinks:
     def item(self) -> str | None:
         if self.provider == "internet-archive":
             return f"https://archive.org/details/{urllib.parse.quote(self.ident)}"
+        if self.provider == "hathitrust":
+            return f"https://babel.hathitrust.org/cgi/pt?id={urllib.parse.quote(self.ident, safe=':/$')}"
         return None
 
     def page(self, pdf_page: int | None) -> str | None:
         if not self.deep or not isinstance(pdf_page, int) or pdf_page < 1:
             return None
+        if self.provider == "hathitrust":
+            return f"{self.item}&seq={pdf_page}"
         return f"{self.item}/page/n{pdf_page - 1}"
 
     def md(self, pdf_page: int | None, text: str | None = None) -> str:
@@ -70,7 +80,7 @@ class ScanLinks:
     def header(self, title_page=None, contents_pages=None, pdf_url: str | None = None) -> str:
         parts = []
         if self.item:
-            parts.append(f"[{self.ident} on Internet Archive]({self.item})")
+            parts.append(f"[{self.ident} on {SITE[self.provider]}]({self.item})")
         if pdf_url:
             parts.append(f"[PDF]({pdf_url})")
         if isinstance(title_page, int):

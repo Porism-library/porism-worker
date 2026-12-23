@@ -227,6 +227,8 @@ def main(argv: list[str]) -> None:
         stem = f"{cfg['assets']}-figure-{rest[5]}"
         os.makedirs(os.path.dirname(stem) or ".", exist_ok=True)
         pdftool.crop(pdftool.document(cfg["pdf"]), int(rest[0]), *(float(v) for v in rest[1:5]), stem)
+        with open(f"{stem}.json", "w") as f:       # where it was cut, for a scan whose crops stay here
+            json.dump({"pdf_page": int(rest[0]), "box": [float(v) for v in rest[1:5]]}, f)
         print(f"{stem}.pdf and {stem}.svg")
         return
     usage(f"unknown command {cmd!r}")

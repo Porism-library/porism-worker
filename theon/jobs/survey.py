@@ -212,7 +212,7 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     # the person who lists the book.
     sheet = t / "glyphs.png"
     sheet.unlink(missing_ok=True)
-    drawn = tools.glyph_sheet(py, t / "original.pdf", f"{job.title}: glyph sheet",
+    drawn = 0 if fetch.images_stay_here(cfg, job.scan) else tools.glyph_sheet(py, t / "original.pdf", f"{job.title}: glyph sheet",
                               json.loads(json.dumps(survey.get("conventions") or [], default=list)), sheet)
     if drawn:
         files[glyph_sheet_path(job.book_id)] = sheet.read_bytes()
