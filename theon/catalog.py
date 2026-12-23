@@ -36,6 +36,7 @@ class Scan:
     fetch: str                 # auto | manual
     sha256: str | None = None
     url: str | None = None
+    inserted: tuple[int, ...] = ()     # PDF pages put in from another copy, which the provider lacks
 
 
 @dataclass
@@ -103,7 +104,8 @@ def choose_scan(record: dict, sources: dict) -> Scan | None:
     s = ordered[0]
     src = sources.get(s["provider"]) or {}
     url = src.get("item_url", "").replace("{id}", str(s["provider_id"])) or None
-    return Scan(s["provider"], str(s["provider_id"]), mode(s), s.get("sha256"), url)
+    return Scan(s["provider"], str(s["provider_id"]), mode(s), s.get("sha256"), url,
+                tuple(int(p) for p in s.get("inserted") or ()))
 
 
 def list_jobs(repo: str, with_claims: bool = True) -> list[Job]:

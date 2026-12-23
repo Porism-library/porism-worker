@@ -6,7 +6,8 @@ the counts differ, or the metadata can't be read, only the item and PDF page num
 given, never a link that could land on the wrong page.
 
 HathiTrust's viewer numbers its page images from 1 (`seq=1`), and the worker's copy of its
-PDF has the cover page taken off (theon/tools/hathi.py), so PDF page N is `seq=N`.
+PDF has the cover page taken off (theon/tools/hathi.py), so PDF page N is `seq=N`, less the pages before it that were put in from another copy.
+Those pages are not at HathiTrust and get no link.
 """
 from __future__ import annotations
 
@@ -35,20 +36,22 @@ def viewer_page_count(ident: str) -> int | None:
 
 
 class ScanLinks:
-    def __init__(self, provider: str, ident: str, pdf_pages: int | None, imagecount: int | None = None):
-        self.provider, self.ident = provider, ident
+    def __init__(self, provider: str, ident: str, pdf_pages: int | None, imagecount: int | None = None,
+                 inserted: tuple[int, ...] = ()):
+        self.provider, self.ident, self.inserted = provider, ident, inserted
         self.deep = (provider == "hathitrust"
                      or provider == "internet-archive" and pdf_pages is not None and imagecount == pdf_pages)
 
     @classmethod
-    def for_scan(cls, provider: str, ident: str, pdf_pages: int | None) -> "ScanLinks":
+    def for_scan(cls, provider: str, ident: str, pdf_pages: int | None,
+                 inserted: tuple[int, ...] = ()) -> "ScanLinks":
         count = None
         if provider == "internet-archive":
             try:
                 count = viewer_page_count(ident)
             except Exception:  # noqa: BLE001  (links are a convenience; never fail a job over them)
                 count = None
-        return cls(provider, ident, pdf_pages, count)
+        return cls(provider, ident, pdf_pages, count, inserted)
 
     @property
     def item(self) -> str | None:
@@ -62,7 +65,9 @@ class ScanLinks:
         if not self.deep or not isinstance(pdf_page, int) or pdf_page < 1:
             return None
         if self.provider == "hathitrust":
-            return f"{self.item}&seq={pdf_page}"
+            if pdf_page in self.inserted:
+                return None
+            return f"{self.item}&seq={pdf_page - sum(p < pdf_page for p in self.inserted)}"
         return f"{self.item}/page/n{pdf_page - 1}"
 
     def md(self, pdf_page: int | None, text: str | None = None) -> str:

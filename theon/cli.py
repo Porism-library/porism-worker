@@ -383,6 +383,9 @@ def add_scan(cfg: Config, args) -> int:
     cfg.ensure()
     pdf = fetch.add_manual(cfg, Scan(provider, ident, "manual"), Path(args.file), args.certify)
     print(f"added {pdf} (sha256 {fetch.scan_info(cfg, Scan(provider, ident, 'manual'))['sha256']})")
+    inserted = fetch.scan_info(cfg, Scan(provider, ident, "manual")).get("inserted")
+    if inserted:
+        print(f"pages put in from another copy: PDF {', '.join(map(str, inserted))}")
     return 0
 
 

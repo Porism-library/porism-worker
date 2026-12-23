@@ -223,7 +223,8 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_bytes(content) if isinstance(content, bytes) else p.write_text(content)
 
-    links = ScanLinks.for_scan(job.scan.provider, job.scan.provider_id, survey.get("pdf_pages") or n)
+    links = ScanLinks.for_scan(job.scan.provider, job.scan.provider_id, survey.get("pdf_pages") or n,
+                               job.scan.inserted)
     summary = summary_md(job, survey, report, notes, provenance, links, glyph_sheet=bool(drawn))
     if dry_run:
         (cfg.work / job.slug / "result" / "PR.md").write_text(summary)

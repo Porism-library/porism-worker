@@ -59,6 +59,24 @@ def test_two_downloads_of_one_volume_are_the_same_scan(tmp_path, monkeypatch):
     assert not fetch.images_stay_here(cfg, scan)
 
 
+def test_a_page_put_in_from_another_copy(tmp_path):
+    src = pymupdf.open(download(tmp_path / "a.pdf", "Generated at A"))
+    page = src.new_page(3, width=300, height=400)            # after the cover and two page images
+    pix = pymupdf.Pixmap(pymupdf.csGRAY, pymupdf.IRect(0, 0, 60, 80))
+    pix.clear_with(40)
+    page.insert_image(page.rect, pixmap=pix)
+    src.save(tmp_path / "b.pdf")
+    def add(name):
+        return json.loads(subprocess.run([sys.executable, str(tools.HATHI), str(tmp_path / name), VOLUME, str(tmp_path / "out.pdf")],
+                                         capture_output=True, text=True, check=True).stdout)
+    whole, plain = add("b.pdf"), add("a.pdf")
+    assert (whole["pages"], whole["inserted"]) == (4, [3]) and (plain["pages"], plain["inserted"]) == (3, [])
+    assert whole["sha256"] != plain["sha256"]
+    links = ScanLinks.for_scan("hathitrust", VOLUME, 4, (3,))
+    assert links.page(2).endswith("seq=2") and links.page(3) is None and links.page(4).endswith("seq=3")
+    assert links.md(3) == "p. 3"
+
+
 def test_links_go_to_hathitrust():
     links = ScanLinks.for_scan("hathitrust", "uc1.b123", 3)
     assert links.page(7) == "https://babel.hathitrust.org/cgi/pt?id=uc1.b123&seq=7"
