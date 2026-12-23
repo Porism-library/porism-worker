@@ -1,3 +1,5 @@
 """theon: the Porism conversion worker."""
 
-__version__ = "0.1.0"
+from theon.version import current as _current
+
+__version__ = _current()

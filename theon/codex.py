@@ -29,6 +29,7 @@ import subprocess
 import time
 from pathlib import Path
 
+from theon import __version__
 from theon.agent import SECRET_ENV, AgentResult
 
 # Prepended to every job prompt.  The prompts were written for Claude Code; these lines say
@@ -267,7 +268,7 @@ def read_rate_limits(codex: str | None = None, timeout: float = 60) -> dict | No
     codex = codex or find() or "codex"
     msgs = [
         {"id": 1, "method": "initialize",
-         "params": {"clientInfo": {"name": "theon", "title": "Porism worker", "version": "0.1"}}},
+         "params": {"clientInfo": {"name": "theon", "title": "Porism worker", "version": __version__}}},
         {"method": "initialized"},
         {"id": 2, "method": "account/rateLimits/read"},
     ]

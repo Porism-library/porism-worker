@@ -234,9 +234,23 @@ theon jobs                   # what is open, and who holds what
 theon work --once --dry-run  # a survey done locally: no claim, no PR, no comments
 theon work --once            # claim one job, do it, submit it
 theon work --loop            # keep going, within the usage you allow, until stopped
+theon --version              # which version this is, down to the commit
 theon usage                  # your plan's usage windows and whether a job would start
 theon stop                   # stop a running worker after its current step
 ```
+
+**Versions and updates.** The version is the date and UTC time of the commit the worker was built
+from, and the commit itself: `2026.12.23.1608+g122daef` is commit `122daef` of December 23, 2026,
+16:08 UTC. Every merge to `main` is therefore a new version, with no number to raise by hand
+(`theon/version.py`). `theon doctor`, and `theon work` when it starts and once an hour, say when a
+newer one is out. To update, stop the worker, then:
+
+```sh
+uv tool upgrade porism-worker
+theon setup                  # in case the pinned skills moved
+```
+
+Please give the version from `theon --version` when you report a problem.
 
 Ctrl-C lets the current step finish and then stops; a second Ctrl-C stops at once and
 gives the job back with `/release`. Work done so far stays in the job's folder.

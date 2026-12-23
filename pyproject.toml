@@ -1,6 +1,6 @@
 [project]
 name = "porism-worker"
-version = "0.1.0"
+dynamic = ["version"]   # from the git commit: theon/version.py
 description = "Volunteer worker for Porism: converts public-domain mathematics scans to PreTeXt with pdf-to-pretext and Claude Code."
 readme = "README.md"
 license = "Apache-2.0"
@@ -19,6 +19,13 @@ test = ["pytest>=8"]
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+# Runs hatch_build.py, which sets the version.
+[tool.hatch.metadata.hooks.custom]
+
+[tool.uv]
+# Build again when the commit changes, so that the version follows it.
+cache-keys = [{ file = "pyproject.toml" }, { file = "hatch_build.py" }, { git = { commit = true } }]
 
 [tool.hatch.build.targets.wheel]
 packages = ["theon"]

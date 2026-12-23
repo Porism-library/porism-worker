@@ -146,6 +146,12 @@ def doctor(cfg: Config, args) -> int:
         line(isinstance(repo, dict), "catalog reachable", cfg.catalog)
     except gh.GitHubError as e:
         line(False, "GitHub login", f"run `gh auth login` ({e})")
+    from theon import version
+    try:
+        note = version.update_note(__version__, version.latest())
+        print(f"  {'UPDATE' if note else 'ok':8} worker version: {note or 'the newest'}")
+    except gh.GitHubError:
+        print(f"  {'?':8} worker version: GitHub did not say whether there is a newer one")
     from theon import pacer
     p = pacer.Pacer(cfg.state, pacer.flat(50), agent=cfg.agent)
     got = p.probe() if (codex_path if cfg.agent == "codex" else shutil.which("claude")) else []

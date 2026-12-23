@@ -23,6 +23,7 @@ from datetime import datetime
 
 from theon import __version__, catalog, gh
 from theon.config import Config
+from theon.version import UpdateCheck
 
 SUPPORTED = ("review", "skill", "fix", "entry", "figures", "survey", "scout")
 MAX_FAILURES_IN_A_ROW = 3          # then stop: something is wrong with this machine, not the jobs
@@ -398,12 +399,16 @@ def finish_survey(cfg: Config, job: catalog.Job, pr_url: str, *, model=None, max
 def run_loop(cfg: Config, *, pacer, model=None, max_usd=None, book=None, once=False, dry_run=False,
              job_id: str | None = None, kinds: tuple[str, ...] = SUPPORTED) -> int:
     stopper = Stopper(cfg)
+    log(f"theon {__version__}")
+    newer = UpdateCheck(__version__)
     idle = 0
     failed: set[str] = set()          # jobs that failed on this machine: not retried this session
     told: set[str] = set()            # jobs we already said we can't do
     failures = 0
     try:
         while not stopper.requested:
+            if note := newer(time.monotonic()):
+                log(note)
             jobs = catalog.list_jobs(cfg.catalog)
             if not dry_run:
                 renew_held(cfg, jobs)
