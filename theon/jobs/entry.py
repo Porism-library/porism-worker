@@ -613,7 +613,8 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
             "agent": agent.label(last_run), "model": last_run.get("model"),
             "agent_runs": len(results), "cost_usd": round(sum(spent), 2) if spent else None, "tokens": agent.tokens(results),
             "minutes": round(sum(r.get("seconds") or 0 for r in results) / 60, 1)}
-    links = ScanLinks.for_scan(job.scan.provider, job.scan.provider_id, survey.get("pdf_pages"))
+    links = ScanLinks.for_scan(job.scan.provider, job.scan.provider_id, survey.get("pdf_pages"),
+                               job.scan.inserted)
     body = summary_md(job, se, report, made, links, pages,
                       (jobdir / "notes.md").read_text() if (jobdir / "notes.md").exists() else "")
     result = cfg.work / job.slug / "result"

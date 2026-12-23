@@ -80,7 +80,7 @@ def add_hathitrust(cfg: Config, scan: Scan, file: Path, certify: str | None) -> 
     info = json.loads(done.stdout.strip().splitlines()[-1])
     return record(cfg, scan, dest, {"origin": "added by hand", "from": file.name, "certified": certify,
                                     "sha256": info["sha256"], "sha256_of": "page images",
-                                    "images_stay_here": info["google"]})
+                                    "images_stay_here": info["google"], "inserted": info["inserted"]})
 
 
 def images_stay_here(cfg: Config, scan: Scan) -> bool:

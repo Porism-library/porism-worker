@@ -222,7 +222,8 @@ def set_up(cfg: Config, job: Job, repo: str, ref: str, requests: list[Request], 
     if se is None:
         raise RuntimeError(f"the survey of {job.book_id} has no entry {eid}")
     first, last = pdf_range(se["pdf_pages"])
-    links = ScanLinks.for_scan(job.scan.provider, job.scan.provider_id, survey.get("pdf_pages"))
+    links = ScanLinks.for_scan(job.scan.provider, job.scan.provider_id, survey.get("pdf_pages"),
+                               job.scan.inserted)
     rdir = work / "transcription" / "review" / eid
     rdir.mkdir(parents=True, exist_ok=True)
     (rdir / "requests.md").write_text(requests_md(requests))

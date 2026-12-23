@@ -96,6 +96,9 @@ the PDF (a whole book can need a member library's login). Give your worker the f
 - `theon work --loop` offers a book's jobs only to workers that have its scan, so whoever added it
   does all of them, unless someone else adds their own download. Keep the scan: reviews, figures
   and later fixes need it too.
+- If the scan lacks a page, scan it from another copy and put it in its place in the PDF, leaving
+  HathiTrust's own pages as they are. The worker tells such pages by their having no stamp; the
+  catalog record lists them (`inserted`, PDF page numbers), so that links still land on the right page.
 - If the volume is marked Google-digitized, nothing cut from its page images is published. The book
   repository gets a blank stand-in for each figure (`assets/<entry>-figure-K.pdf` and `.svg`) and
   where it is in the scan (`.json`); the figures job cuts it again on your machine and publishes
