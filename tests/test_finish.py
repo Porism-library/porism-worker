@@ -157,3 +157,42 @@ def test_survey_merge_is_tried_again(monkeypatch):
     assert finish.merge_when_green("o/r", 1) == "not mergeable"
     monkeypatch.setattr(finish, "failing_checks", lambda repo, sha: "its checks failed: validate")
     assert finish.merge_when_green("o/r", 1) == "its checks failed: validate"
+
+
+def test_entry_merge_is_tried_again(monkeypatch):
+    from theon.jobs import finish
+    monkeypatch.setattr(finish.time, "sleep", lambda s: None)
+    puts, state = [], {"state": "open", "merged": False}
+
+    def github(*refusals):
+        left = list(refusals)
+        puts.clear()
+
+        def api(path, method="GET", body=None):
+            if method == "GET":
+                return state
+            puts.append(body["sha"])
+            if left:
+                raise finish.gh.GitHubError(left.pop(0))
+            return {"merged": True}
+        monkeypatch.setattr(finish.gh, "api", api)
+
+    github("Base branch was modified", "Pull Request is not mergeable")
+    assert finish.merge_commit("o/r", 1, "abc") is None
+    assert puts == ["abc"] * 3              # always the commit that was validated
+    github(*["not mergeable"] * 9)
+    assert finish.merge_commit("o/r", 1, "abc") == "not mergeable"
+    assert len(puts) == 5
+    github("timeout")
+    state["state"], state["merged"] = "closed", True
+    assert finish.merge_commit("o/r", 1, "abc") is None
+    github("not mergeable")
+    state["merged"] = False
+    assert finish.merge_commit("o/r", 1, "abc") == "it was closed"
+    assert len(puts) == 1
+
+
+def test_fix_prompt_allows_one_reviewer():
+    text = prompt_text("ch2", False)
+    assert "One\nor two independent reviewers" in text
+    assert "findings_files" in text and "decisions: []" in text

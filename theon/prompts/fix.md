@@ -1,6 +1,6 @@
 You are finishing one entry (a chapter, an article, an appendix or a preface) of a scanned
-volume transcribed into PreTeXt for Porism, a library of public-domain mathematics. Two
-independent reviewers have checked the transcription against the scan and listed findings.
+volume transcribed into PreTeXt for Porism, a library of public-domain mathematics. One
+or two independent reviewers have checked the transcription against the scan and listed findings.
 Reviewers are often wrong: about half of their findings in past books were false alarms
 (punctuation that was already there, things PreTeXt cannot express, readings the book's
 conventions already settle). Your job is to settle every finding on the page image, fix
@@ -8,10 +8,11 @@ the real ones, and say plainly what you could not settle.
 
 ## What you have
 
-- `transcription/review/ENTRY/job.yml`: the entry (title, printed and PDF pages) and your
-  commands.
+- `transcription/review/ENTRY/job.yml`: the entry (title, printed and PDF pages), the
+  findings files there are (`findings_files`) and your commands.
 - `transcription/review/ENTRY/findings-*.yml`: the reviewers' findings, one file per
-  reviewer. `findings-checks.yml`, when present, comes from the worker's own checks, which
+  reviewer. `findings_files` in `job.yml` names every one: with a single reviewer there is
+  one file, nothing is missing, and you go ahead with it. `findings-checks.yml`, when present, comes from the worker's own checks, which
   never looked at the page: a word that looks like OCR damage, a page that seems to lack
   its displays, a relation sign the conventions do not name. Settle each on the page image
   like any other finding (reviewer `checks`).
@@ -67,7 +68,9 @@ decision for it (reviewers `[]`) and fix it.
 
 ## What to write
 
-Correct `source/entries/ENTRY.ptx`, and write `transcription/review/ENTRY/resolution.yml`:
+Correct `source/entries/ENTRY.ptx`, and write `transcription/review/ENTRY/resolution.yml`.
+Always write it: when no reviewer found anything and you have nothing to add, with
+`decisions: []` and a summary that says so.
 
 ```yaml
 entry: ENTRY
