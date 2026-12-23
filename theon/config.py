@@ -28,6 +28,8 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from theon import __version__
+
 # The skill the worker runs, pinned so that every volunteer converts with the same rules.
 # Moving the pin is a pull request on this repository.
 def public_domain_cutoff(today: dt.date | None = None) -> int:
@@ -51,7 +53,7 @@ REDRAW_COMMIT = "4e509411d4ef9732e76d1357f87bdc13b3454362"
 TESSERACT_LANG = {"en": "eng", "de": "deu", "fr": "fra", "la": "lat", "it": "ita",
                   "es": "spa", "ru": "rus", "nl": "nld", "sv": "swe", "pt": "por"}
 
-USER_AGENT = "porism-worker/0.1 (+https://github.com/porism-library/porism-worker)"
+USER_AGENT = f"porism-worker/{__version__} (+https://github.com/porism-library/porism-worker)"
 
 
 @dataclass
