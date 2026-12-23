@@ -292,6 +292,7 @@ def run(cfg: Config, book_id: str, eid: str, pr: int, *, reviewers=("claude", "c
         "entry": {"id": eid, "title": str(se.get("title")), "printed_pages": str(se.get("pages") or ""),
                   "pdf_pages": f"{first}-{last}", "file": f"source/entries/{eid}.ptx"},
         "pilot": pilot, "skill": str(cfg.skill),
+        "findings_files": [f"transcription/review/{eid}/findings-{r['agent']}.yml" for r in reviews],
         "commands": {"pagetext": "./scan pagetext FIRST [LAST]", "zoom": "./scan zoom N LEFT TOP WIDTH HEIGHT NAME"},
     }, indent=2, ensure_ascii=False) + "\n")
 
@@ -422,12 +423,9 @@ def run(cfg: Config, book_id: str, eid: str, pr: int, *, reviewers=("claude", "c
                     log("main moved on and no longer merges cleanly into this entry: not merged")
                     perms = {}
         if perms.get("push"):
-            try:
-                gh.api(f"repos/{repo}/pulls/{pr}/merge", "PUT", {"merge_method": "merge", "sha": new_sha})
-                merged = True
-                log(f"merged {repo}#{pr}")
-            except gh.GitHubError as e:
-                log(f"could not merge {repo}#{pr}: {e}")
+            why = merge_commit(repo, pr, new_sha)
+            merged = why is None
+            log(f"merged {repo}#{pr}" if merged else f"could not merge {repo}#{pr}: {why}")
         else:
             log(f"no permission to merge {repo}#{pr}: left for the book's maintainers")
     return {"ok": valid, "merged": merged, "pilot": pilot, "decisions": len(decisions),
@@ -469,6 +467,33 @@ def failing_checks(repo: str, sha: str, *, wait: float = 300, every: float = 10)
         if time.monotonic() >= end:
             return "its checks have not finished"
         time.sleep(every)
+
+
+def merge_commit(repo: str, pr: int, sha: str, *, tries: int = 5, pause: float = 15) -> str | None:
+    """Merge an entry's pull request at exactly this commit; why it was not merged, or None.
+
+    GitHub refuses for a moment when another entry of the book was merged just before ("Base
+    branch was modified") or when it has not yet worked out whether a fresh push merges ("not
+    mergeable"), so a refusal is tried again.  The commit stays the one that was reviewed and
+    validated: if someone pushes meanwhile, it is not merged."""
+    why = "not tried"
+    for n in range(tries):
+        if n:
+            time.sleep(pause)
+        try:
+            gh.api(f"repos/{repo}/pulls/{pr}/merge", "PUT", {"merge_method": "merge", "sha": sha})
+            return None
+        except gh.GitHubError as e:
+            why = str(e)
+        try:
+            info = gh.api(f"repos/{repo}/pulls/{pr}")
+        except gh.GitHubError:
+            continue
+        if isinstance(info, dict) and info.get("merged"):
+            return None             # the refusal was only the answer getting lost
+        if isinstance(info, dict) and info.get("state") != "open":
+            return "it was closed"
+    return why
 
 
 def merge_when_green(repo: str, pr: int, *, tries: int = 4, pause: float = 15) -> str | None:
