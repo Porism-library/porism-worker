@@ -16,11 +16,13 @@ from theon.jobs.entry import Outcome
 
 def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = False,
         max_usd: float | None = None, log=print, pacer=None) -> Outcome:
-    from theon.jobs import finish
+    from theon.jobs import finish, fix
     if job.kind != "review" or not job.entry_id or not job.pr:
         return Outcome(False, f"{job.job_id} is not a review job with a pull request")
     if dry_run:
         return Outcome(True, f"dry run: would review {job.pr} and hand it in for the bot to merge")
+    if fix_of(job):
+        return fix.run_review(cfg, job, model=model, max_usd=max_usd, log=log)
     res = finish.run(cfg, job.book_id, job.entry_id, int(job.pr.rstrip("/").split("/")[-1]),
                      reviewers=cfg.reviewers, merge=False, model=model, max_usd=max_usd, log=log)
     why = handed_in(res)
@@ -28,6 +30,12 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         return Outcome(False, why)
     return Outcome(True, f"reviewed {res['pr_url']}: {res.get('decisions')} finding(s) settled, "
                          f"{res.get('questions')} left as questions", pr=res["pr_url"])
+
+
+def fix_of(job: Job) -> bool:
+    """Whether the job reviews a fix (`<book>/<entry>/fix-<n>/review`), not a new entry."""
+    parts = job.job_id.split("/")
+    return job.kind == "review" and len(parts) == 4 and parts[2].startswith("fix-")
 
 
 def handed_in(res: dict) -> str | None:

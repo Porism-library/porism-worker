@@ -24,7 +24,7 @@ from datetime import datetime
 from theon import __version__, catalog, gh
 from theon.config import Config
 
-SUPPORTED = ("review", "skill", "entry", "figures", "survey", "scout")
+SUPPORTED = ("review", "skill", "fix", "entry", "figures", "survey", "scout")
 MAX_FAILURES_IN_A_ROW = 3          # then stop: something is wrong with this machine, not the jobs
 IDLE_SLEEP_S = (10 * 60, 20 * 60, 40 * 60, 60 * 60)
 
@@ -158,6 +158,7 @@ def pick(cfg: Config, jobs: list[catalog.Job], *, dry_run: bool, book: str | Non
          cannot: dict[str, str] | None = None) -> catalog.Job | None:
     """The next job to do.  `skip`: job ids not to take again this session (they failed here).
     `cannot`: filled with the jobs this machine can't do and why (e.g. a missing language)."""
+    from theon.jobs import reviewjob
     from theon.sources import fetch
     me = None if dry_run else gh.login()
     candidates = [j for j in jobs if j.kind in only and (j.kind in ("scout", "skill") or (j.rights_basis and j.scan))]
@@ -182,9 +183,10 @@ def pick(cfg: Config, jobs: list[catalog.Job], *, dry_run: bool, book: str | Non
     candidates = [j for j in able if not locked_here(cfg, j)]
 
     # A maintainer's worker finishes its own entries on the spot (finish_entry), so it leaves
-    # their review jobs alone: taking one would review the same pull request twice.
-    candidates = [j for j in candidates if not (j.kind == "review" and me and cfg.finish and j.transcribed_by == me
-                                                and finishes_own(cfg, j))]
+    # their review jobs alone: taking one would review the same pull request twice.  A fix is
+    # not finished on the spot, so its review job is taken like any other.
+    candidates = [j for j in candidates if not (j.kind == "review" and not reviewjob.fix_of(j) and me and cfg.finish
+                                                and j.transcribed_by == me and finishes_own(cfg, j))]
     mine = [j for j in candidates if me and j.claim.status == "claimed" and j.claim.by == me]
     if mine:
         return mine[0]
@@ -240,11 +242,11 @@ def pilot_allows(cfg: Config, job: catalog.Job, jobs: list[catalog.Job], cannot:
 def precheck(job: catalog.Job) -> str | None:
     """Why this machine cannot do the job, checked before claiming it; None if it can."""
     from theon import tesseract
-    if job.kind in ("survey", "entry", "review"):
+    if job.kind in ("survey", "entry", "review", "fix"):
         lang = tesseract.lang_for(job.language)
         if not tesseract.has(lang):
             return tesseract.missing_message(lang)
-    if job.kind in ("entry", "review", "figures") and not shutil.which("jing"):
+    if job.kind in ("entry", "review", "fix", "figures") and not shutil.which("jing"):
         return (f"{job.kind} jobs validate PreTeXt offline with jing, which is not installed; "
                 "on macOS: `brew install jing-trang`")
     if job.kind == "figures" and not (shutil.which("node") and shutil.which("npm")):
@@ -256,9 +258,9 @@ def do_job(cfg: Config, job: catalog.Job, *, model=None, dry_run=False, max_usd=
     """Claim, run, and submit or release one job.  Returns "done" (submitted, or a dry run that
     passed), "declined" (the job's own outcome said no, e.g. a poor scan; released with a note),
     "skipped" (not claimed) or "error" (the worker failed; released)."""
-    from theon.jobs import entry, figures, reviewjob, scout, skilljob, survey
+    from theon.jobs import entry, figures, fix, reviewjob, scout, skilljob, survey
     runner = {"entry": entry.run, "survey": survey.run, "scout": scout.run, "review": reviewjob.run,
-              "figures": figures.run, "skill": skilljob.run}[job.kind]
+              "figures": figures.run, "fix": fix.run, "skill": skilljob.run}[job.kind]
     log(f"job {job.job_id} (#{job.issue}): {job.title}")
     lock = JobLock(cfg, job)
     if not lock.acquire():
@@ -325,6 +327,8 @@ def _do_job(cfg: Config, job: catalog.Job, runner, *, model=None, dry_run=False,
                     + (f", {cov:.0%} of the scan's prose words found" if cov is not None else "") + ".")
         elif job.kind == "review":
             note = f"Reviewed by porism-worker {__version__}: {out.message}. Ready for the bot to merge."
+        elif job.kind == "fix":
+            note = f"Corrections by porism-worker {__version__}: {out.message.split(': ', 1)[-1]}. Ready for its review."
         elif job.kind == "figures":
             note = (f"Figures by porism-worker {__version__}: {out.message.split(': ', 1)[-1]}; each redraw was "
                     "reviewed against the scan by a fresh agent (record in figures.yml). Ready for the bot to merge.")
