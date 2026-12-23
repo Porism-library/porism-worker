@@ -30,6 +30,22 @@ def test_a_good_entry_passes():
     assert rep.facts["macros_added"] == ["\\newcommand{\\b}{b}"] and rep.facts["page_comments"] == 2
 
 
+def test_an_article_must_mark_up_its_authors():
+    def check(xml, authors):
+        return check_entry("ch1", "chapter", xml, MAIN, MAIN, None, range(15, 17), authors=authors)
+    byline = GOOD.replace("<!-- page 1 (PDF 15) -->", "<!-- page 1 (PDF 15) --><p>By H. Bateman.</p>")
+    rep = check(byline, ["H. Bateman"])
+    assert not rep.ok and "no <author>" in rep.errors[0] and "H. Bateman" in rep.errors[0]
+    marked = GOOD.replace("</title>", "</title><author>H. Bateman</author>")
+    assert check(marked, ["H. Bateman"]).ok and not check(marked, ["H. Bateman"]).warnings
+    # The survey may have miscounted, so a different number is only pointed out.
+    rep = check(marked, ["H. Bateman", "A. Other"])
+    assert rep.ok and any("survey names 2" in w for w in rep.warnings)
+    # An <author> deeper in the article (a poem's, say) is not the article's.
+    assert not check(GOOD.replace("More words here.", "<author>X</author>"), ["H. Bateman"]).ok
+    assert check(GOOD, []).ok and check(GOOD, None).ok
+
+
 def test_entry_rules():
     bad = GOOD.replace('xml:id="ch1-p1"', 'xml:id="p1"').replace("<chapter", "<section").replace("</chapter>", "</section>")
     other_main = MAIN.replace("<book>", "<book><title>x</title>")

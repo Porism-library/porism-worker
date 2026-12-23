@@ -91,6 +91,10 @@ READING
    where you would choose otherwise, and when your entry needs a choice it does not make,
    make it, and list it under "Conventions to add" in your notes.
 8. **The reviewers' standing rules** (they apply to every book):
+   - An article's byline is markup, not a paragraph: one `<author>` for each person, right
+     after the `title`, with the name as printed and without "By", "and" or the closing full
+     stop (`<author>George D. Birkhoff</author>`). `job.yml` lists the authors the survey
+     found; where the article prints no byline, use those names and say so in a comment.
    - A statement the original sets as a theorem, lemma or the like without a heading is
      still marked up as that block (`theorem`, ...), even though PreTeXt then prints a
      heading the original does not.
