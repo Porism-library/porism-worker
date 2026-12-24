@@ -383,7 +383,6 @@ inside a container (as Tau Ceti's `--bubble` does) is planned next.
 
 ## Next
 
-- Merging for volunteers without push access (a GitHub App that merges a pull request the worker's review passed).
 - The container sandbox.
 
 ## License
