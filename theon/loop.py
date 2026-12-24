@@ -77,6 +77,15 @@ def renew_held(cfg: Config, jobs: list[catalog.Job] | None = None) -> None:
             log(f"renewed the lease on #{j.issue} ({j.job_id})")
 
 
+def renew_idle(cfg: Config) -> None:
+    """renew_held while the loop sleeps: a failure waits for the next round, 10 minutes on."""
+    try:
+        with gh.no_waiting():
+            renew_held(cfg)
+    except (gh.RateLimited, gh.GitHubError) as e:
+        log(f"could not look for leases to renew: {str(e)[:200]}")
+
+
 class LeaseKeeper:
     """While a job runs, /renew it every 6 hours from a background thread."""
 
@@ -402,28 +411,44 @@ def run_loop(cfg: Config, *, pacer, model=None, max_usd=None, book=None, once=Fa
     log(f"theon {__version__}")
     newer = UpdateCheck(__version__)
     idle = 0
+    unanswered = 0                    # times in a row GitHub gave an error between jobs
     failed: set[str] = set()          # jobs that failed on this machine: not retried this session
     told: set[str] = set()            # jobs we already said we can't do
     failures = 0
     try:
         while not stopper.requested:
-            if note := newer(time.monotonic()):
-                log(note)
-            jobs = catalog.list_jobs(cfg.catalog)
-            if not dry_run:
-                renew_held(cfg, jobs)
-            if job_id:
-                job = next((j for j in jobs if j.job_id == job_id or str(j.issue) == job_id.lstrip("#")), None)
-                if job is None:
-                    log(f"no open job {job_id}")
-                    return 1
-            else:
-                cannot: dict[str, str] = {}
-                job = pick(cfg, jobs, dry_run=dry_run, book=book, only=kinds, skip=failed, cannot=cannot)
-                for jid, why in cannot.items():
-                    if jid not in told:
-                        log(f"skipping {jid}: {why}")
-                        told.add(jid)
+            try:
+                with gh.no_waiting():
+                    if note := newer(time.monotonic()):
+                        log(note)
+                    jobs = catalog.list_jobs(cfg.catalog)
+                    if not dry_run:
+                        renew_held(cfg, jobs)
+                    if job_id:
+                        job = next((j for j in jobs if j.job_id == job_id or str(j.issue) == job_id.lstrip("#")), None)
+                        if job is None:
+                            log(f"no open job {job_id}")
+                            return 1
+                    else:
+                        cannot: dict[str, str] = {}
+                        job = pick(cfg, jobs, dry_run=dry_run, book=book, only=kinds, skip=failed, cannot=cannot)
+                        for jid, why in cannot.items():
+                            if jid not in told:
+                                log(f"skipping {jid}: {why}")
+                                told.add(jid)
+            except gh.RateLimited as e:
+                log(f"{e}; waiting until then")
+                stopper.sleep(e.wait_s)
+                continue
+            except gh.GitHubError as e:
+                if once or job_id:
+                    raise
+                wait = IDLE_SLEEP_S[min(unanswered, len(IDLE_SLEEP_S) - 1)]
+                unanswered += 1
+                log(f"GitHub did not answer ({str(e)[:200]}); trying again in {wait // 60} minutes")
+                stopper.sleep(wait)
+                continue
+            unanswered = 0
             if job is None:
                 if once:
                     log("no job this worker can take right now")
@@ -431,7 +456,7 @@ def run_loop(cfg: Config, *, pacer, model=None, max_usd=None, book=None, once=Fa
                 wait = IDLE_SLEEP_S[min(idle, len(IDLE_SLEEP_S) - 1)]
                 idle += 1
                 log(f"no job this worker can take; looking again in {wait // 60} minutes")
-                stopper.sleep(wait, every=None if dry_run else (lambda: renew_held(cfg)))
+                stopper.sleep(wait, every=None if dry_run else (lambda: renew_idle(cfg)))
                 continue
             idle = 0
             verdict = pacer.check() if pacer else None
@@ -440,7 +465,7 @@ def run_loop(cfg: Config, *, pacer, model=None, max_usd=None, book=None, once=Fa
                     log(f"not starting: {verdict.reason}")
                     return 2
                 log(f"pausing {verdict.wait_s / 60:.0f} minutes: {verdict.reason}")
-                stopper.sleep(min(verdict.wait_s, 3600), every=None if dry_run else (lambda: renew_held(cfg)))
+                stopper.sleep(min(verdict.wait_s, 3600), every=None if dry_run else (lambda: renew_idle(cfg)))
                 continue
             if verdict is not None:
                 log(f"usage: {verdict.reason}")
