@@ -58,7 +58,7 @@ def _run(cmd: list[str]) -> tuple[bool, str]:
 
 
 MODEL_HELP = ("the model for the agent (default: with Codex THEON_CODEX_MODEL, else the agent's own default; "
-              "with Codex choose a strong one: a light model misreads look-alike symbols)")
+              "entries need Claude Opus 5.5, GPT-6.1 Sol or stronger: a light model misreads look-alike symbols)")
 EFFORT_HELP = "Codex's reasoning effort, e.g. medium (default: THEON_CODEX_EFFORT, else the model's own default)"
 
 
@@ -140,6 +140,12 @@ def doctor(cfg: Config, args) -> int:
         line(good, "Codex login", detail or "run `codex login`")
         problem = codex.choice_problem(codex_path)
         line(not problem, "Codex model", problem or codex.describe())
+    from theon import models
+    if codex_path if cfg.agent == "codex" else shutil.which("claude"):
+        cfg.ensure()
+        name = models.running(cfg.agent, None, cfg.state)
+        why = models.problem(name, cfg.agent) if name is not None else "the agent did not say which model it runs"
+        line(not why, "model for entries", why or str(name), required=False)
     try:
         line(True, "GitHub login", gh.login())
         repo = gh.api(f"repos/{cfg.catalog}")

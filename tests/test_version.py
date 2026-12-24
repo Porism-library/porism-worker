@@ -37,14 +37,15 @@ def test_from_git(tmp_path):
 def test_note_only_for_a_newer_version():
     assert version.update_note(NEW, NEW) is None
     assert version.update_note(NEW, OLD) is None    # a branch ahead of main
-    assert "uv tool upgrade porism-worker" in version.update_note(OLD, NEW)
+    note = version.update_note(OLD, "2026.12.23.1608")
+    assert "uv tool install git+https://github.com/porism-library/porism-worker@v2026.12.23.1608`" in note
     assert version.update_note(version.UNKNOWN, NEW)
 
 
-def test_latest_reads_the_commit_on_main(monkeypatch):
-    monkeypatch.setattr(gh, "api", lambda path: {
-        "sha": "122daef" + "0" * 33, "commit": {"committer": {"date": "2026-12-23T16:08:23Z"}}})
-    assert version.latest() == NEW
+def test_latest_is_the_newest_release_and_its_own_install_is_current(monkeypatch):
+    monkeypatch.setattr(gh, "api", lambda path: {"tag_name": version.tag(NEW)} if path.endswith("/releases/latest") else None)
+    assert version.latest() == "2026.12.23.1608"
+    assert version.update_note(NEW, version.latest()) is None
 
 
 def test_loop_check_is_hourly_and_says_a_version_once(monkeypatch):

@@ -36,7 +36,7 @@ from dataclasses import dataclass, field
 from importlib import resources
 from pathlib import Path
 
-from theon import __version__, agent, skill, tools
+from theon import __version__, agent, models, skill, tools
 from theon.catalog import Job, load_yaml
 from theon.config import Config
 from theon.jobs.entry import Outcome, _git, book_repo, run_validation
@@ -561,6 +561,8 @@ def summary_md(job: Job, todo: list[Figure], results: dict, state: dict) -> str:
                     f"{(format(m['scan_ink_matched'], '.0%') + ' / ' + format(m['redraw_ink_matched'], '.0%')) if m.get('scan_ink_matched') is not None else '–'} | "
                     f"{(r.get('note') or '').replace('|', '/').replace(chr(10), ' ')[:160]} |")
     done = sum(1 for e in state.values() if settled(e))
+    runs = [x for f in todo for x in results[f.source].get("runs") or []]
+    agents = ", ".join(dict.fromkeys(agent.label(x) for x in runs)) or "no agent"
     return f"""PreFigure redraws of the figures of *{job.title}*, for catalog job {job.job_id}.
 
 Each figure was drawn by an agent over the scan's crop, in the crop's own coordinates, then compared with the crop by a second agent that had not seen the drawer's notes. A redraw goes into the book only with no must-fix finding and a clean validation of the whole book; the crop stays in `assets/` either way.
@@ -571,5 +573,5 @@ Each figure was drawn by an agent over the scan's crop, in the crop's own coordi
 
 `transcription/figures/<figure>/compare.png` shows each crop, its redraw and the two overlaid (red: scan only, blue: redraw only); `review.yml` is the reviewer's list. `figures.yml` records every figure of the book: {done} of {len(state)} settled after this.
 
-Made by porism-worker {__version__}.
+Made by porism-worker {__version__}, {agents} ({models.used(runs)}).
 """

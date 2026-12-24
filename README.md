@@ -252,7 +252,7 @@ sandbox of its own on native Windows, but the worker's other parts still need Li
 Codex uses its Linux sandbox, which the `Windows` workflow checks as well.
 
 ```sh
-uv tool install git+https://github.com/porism-library/porism-worker
+uv tool install git+https://github.com/porism-library/porism-worker@TAG   # the newest release's tag
 theon doctor                 # tools and logins
 theon setup                  # gets the pinned pdf-to-pretext and PreTeXt
 theon jobs                   # what is open, and who holds what
@@ -264,16 +264,19 @@ theon usage                  # your plan's usage windows and whether a job would
 theon stop                   # stop a running worker after its current step
 ```
 
+The [newest release](https://github.com/porism-library/porism-worker/releases/latest) and the
+[Contribute page](https://porism-library.github.io/porism-catalog/contribute/#run) give the first line with its tag
+filled in.
+
 **Versions and updates.** The version is the date and UTC time of the commit the worker was built
 from, and the commit itself: `2026.12.23.1608+g122daef` is commit `122daef` of December 23, 2026,
 16:08 UTC. Every merge to `main` is therefore a new version, with no number to raise by hand
-(`theon/version.py`). `theon doctor`, and `theon work` when it starts and once an hour, say when a
-newer one is out. To update, stop the worker, then:
-
-```sh
-uv tool upgrade porism-worker
-theon setup                  # in case the pinned skills moved
-```
+(`theon/version.py`). A merge reaches no volunteer until a maintainer releases it: **Actions → Release →
+Run workflow** runs the tests, tags the newest commit on `main` (`v2026.12.23.1608`) and publishes a
+GitHub Release. `theon doctor`, and `theon work` when it starts and once an hour, say when a newer
+release is out and give the command to install it. To update, stop the worker, run that command, then
+`theon setup`, in case the pinned skills moved. (`uv tool upgrade` does nothing for a worker installed
+from a tag, which never changes.)
 
 Please give the version from `theon --version` when you report a problem.
 
@@ -283,6 +286,20 @@ gives the job back with `/release`. Work done so far stays in the job's folder.
 If a job fails with an error, the worker gives it back with `/release` and the error, does not
 take it again in this run, and goes on to the next job. Three errors in a row stop the loop, since
 then the trouble is usually this machine.
+
+## Which models may write mathematics
+
+Entries, the survey's glyph census, and the review and fix jobs that correct an entry need a strong
+model: Claude Opus 5.5 or later, Claude Fable 5 or later, GPT-6.1 Sol or later, or GPT-6 Astra or later. A
+light model's entry can pass every check and still read look-alike symbols wrongly. Before claiming
+anything, `theon work` asks the agent which model it would run (this costs no tokens) and stops if it is
+below the floor, saying what to add. Some Claude plans start Claude Code on Sonnet: use
+`theon work --loop --model opus`. With Codex, name the model (`--model gpt-6.1-sol`), since its default
+changes between releases. A run also stops if another model answers part-way.
+
+Scouting and figures jobs run on any model (`--kinds figures,scout`). `--dry-run` does too, so that models can be
+compared with `theon score`; what a lighter model wrote in a dry run is never handed in. The floor is the list in
+`theon/models.py`. Every pull request names the agent and the model that made it.
 
 ## Claude Code or Codex
 

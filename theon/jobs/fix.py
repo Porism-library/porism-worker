@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path
 
-from theon import agent, fixcheck, gh, skill, tools
+from theon import __version__, agent, fixcheck, gh, models, skill, tools
 from theon.catalog import Job, load_reviewers, load_yaml
 from theon.config import Config
 from theon.jobs.entry import Outcome, _link_scan, _read, book_repo, pdf_range, run_validation
@@ -154,7 +154,7 @@ def person_md(decisions: list[dict], number: int, links: ScanLinks) -> str:
 
 
 def pr_md(job: Job, title: str, decisions: list[dict], requests: list[Request], links: ScanLinks,
-          summary: str) -> str:
+          summary: str, made_by: str = "") -> str:
     kinds = {"fixed": "**Corrected** (the text differed from the scan, or a reviewer's answer settled it):",
              "rejected": "**Unchanged** (the text already has what the scan prints):"}
     out = [f"Settles what was reported or answered about **{title}** in *{job.title}*, for catalog job {job.job_id}.", ""]
@@ -170,6 +170,8 @@ def pr_md(job: Job, title: str, decisions: list[dict], requests: list[Request], 
             out.append(f"{'Fixes' if fixed else 'Closes'} #{r.number}")
         elif any(d.get("issue") == r.number and d.get("verdict") != "person" for d in decisions):
             out.append(f"Part of #{r.number}, which stays open for a person.")
+    if made_by:
+        out += ["", f"Made by {made_by}."]
     return "\n".join(out) + FOOTER + "\n"
 
 
@@ -247,7 +249,7 @@ def set_up(cfg: Config, job: Job, repo: str, ref: str, requests: list[Request], 
 
 
 def ask_agent(cfg: Config, desk: Desk, prompt: str, writable: list[str], tag: str, *, model=None,
-              max_usd=None, log=print):
+              max_usd=None, log=print, floor: bool = True):
     eid = desk.rdir.name
     text = resources.files("theon").joinpath(f"prompts/{prompt}").read_text() if prompt.endswith(".md") else prompt
     text = text.replace("PHOTO_NOTE", desk.photo_note).replace("ENTRY", eid)
@@ -255,7 +257,7 @@ def ask_agent(cfg: Config, desk: Desk, prompt: str, writable: list[str], tag: st
     logfile = cfg.logs / f"{stamp}-{desk.name}{tag}.jsonl"
     log(f"agent {cfg.agent}; log {logfile}")
     return agent.run(text, desk.work, logfile, readable=[cfg.skill], writable=writable,
-                     commands=[desk.scan_cmd], model=model, max_usd=max_usd, backend=cfg.agent)
+                     commands=[desk.scan_cmd], model=model, max_usd=max_usd, backend=cfg.agent, floor=floor)
 
 
 def read_list(path: Path, key: str) -> tuple[dict, list[dict]] | None:
@@ -283,21 +285,23 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     before = desk.entry.read_text()
     log(f"settling {len(requests)} issue(s) on {eid} of {job.title}")
     writable = [f"source/entries/{eid}.ptx", f"transcription/review/{eid}/**"]
-    res = ask_agent(cfg, desk, "fix-report.md", writable, "", model=model, max_usd=max_usd, log=log)
+    res = ask_agent(cfg, desk, "fix-report.md", writable, "", model=model, max_usd=max_usd, log=log,
+                    floor=not dry_run)
     got = read_list(desk.rdir / "resolution.yml", "decisions")
     if not res.ok or got is None:
         return Outcome(False, "the fixing agent wrote no resolution.yml")
     resolution, decisions = got
+    made_by = f"porism-worker {__version__}, {agent.label(vars(res))} ({models.used([vars(res)])})"
     valid, vout = run_validation(cfg, desk.work)
     if not valid:
         log("the book does not validate after the corrections: asking the agent to correct the markup")
         ask_agent(cfg, desk, VALIDATE_AGAIN.replace("ERRORS", vout[-4000:]), writable, "-validate",
-                  model=model, max_usd=max_usd, log=log)
+                  model=model, max_usd=max_usd, log=log, floor=not dry_run)
         valid, vout = run_validation(cfg, desk.work)
     after = desk.entry.read_text()
     wrong = problems(before, after, decisions, requests) + ([] if valid else ["the book no longer validates"])
     if dry_run:
-        body = pr_md(job, desk.title, decisions, requests, desk.links, str(resolution.get("summary") or ""))
+        body = pr_md(job, desk.title, decisions, requests, desk.links, str(resolution.get("summary") or ""), made_by)
         (desk.work.parent / "PR.md").write_text(body)
         return Outcome(not wrong, f"dry run: {'; '.join(wrong) or 'ready to hand in'}; {desk.work.parent / 'PR.md'}")
     if wrong:
@@ -317,7 +321,7 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
                                      else "reports checked, text unchanged")
         pr = submit.open_pr(cfg, repo, f"fix/{eid}", files, title=title, message=title,
                             body=pr_md(job, desk.title, decisions, requests, desk.links,
-                                       str(resolution.get("summary") or "")))
+                                       str(resolution.get("summary") or ""), made_by))
     if not pr:
         for n in left:
             leave_for_person(repo, n, person_md(decisions, n, desk.links), log)
@@ -398,7 +402,7 @@ def run_review(cfg: Config, job: Job, *, model: str | None = None, max_usd: floa
     head = info["head"]
     submit._git(clone, "push", "-q", f"https://github.com/{head['repo']['full_name']}", f"HEAD:refs/heads/{head['ref']}")
     gh.comment(repo, pr, f"**AI review of the corrections.** A fresh reading of the scan agrees with all "
-                         f"{len(checks)} place(s). {' '.join(str(checked.get('summary') or '').split())}{FOOTER}")
+                         f"{len(checks)} place(s) ({models.used([vars(res)])}). {' '.join(str(checked.get('summary') or '').split())}{FOOTER}")
     for n in sorted({d.get("issue") for d in decisions if d.get("verdict") == "person"}):
         leave_for_person(repo, n, person_md(decisions, n, desk.links), log)
     return Outcome(True, f"reviewed {info['html_url']}: {len(checks)} place(s) checked against the scan", pr=info["html_url"])

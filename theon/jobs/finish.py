@@ -20,7 +20,7 @@ import subprocess
 from importlib import resources
 from pathlib import Path
 
-from theon import agent, gh, readings, skill, tools
+from theon import agent, gh, models, readings, skill, tools
 from theon.catalog import Job, load_yaml
 from theon.config import Config
 
@@ -118,10 +118,12 @@ def questions_md(decisions: list[dict], links) -> str:
 
 
 def comment_md(eid: str, reviews: list[dict], decisions: list[dict], valid: bool, links, summary: str,
-               edits: str = "") -> str:
+               edits: str = "", settled_by: str = "") -> str:
     count = {v: sum(1 for d in decisions if d.get("verdict") == v) for v in ("fixed", "rejected", "question")}
-    by = ", ".join(f"{r['agent']} ({r.get('findings')} findings)" for r in reviews)
-    lines = [f"**AI review of `{eid}`.** Reviewers: {by}. Each finding was then checked on the page image:",
+    by = ", ".join(f"{r['agent']} ({r['model'] + ', ' if r.get('model') else ''}{r.get('findings')} findings)"
+                   for r in reviews)
+    lines = [f"**AI review of `{eid}`.** Reviewers: {by}. Each finding was then checked on the page image"
+             f"{f' by {settled_by}' if settled_by else ''}:",
              f"{count['fixed']} fixed, {count['rejected']} rejected as false alarms, "
              f"{count['question']} left as questions.", ""]
     if summary:
@@ -304,7 +306,7 @@ def run(cfg: Config, book_id: str, eid: str, pr: int, *, reviewers=("claude", "c
     logfile = cfg.logs / f"{stamp}-{name}.jsonl"
     log(f"fixing {eid} from {len(reviews)} review(s){' (pilot)' if pilot else ''}; log {logfile}")
     res = agent.run(prompt_text(eid, pilot), work, logfile, readable=[cfg.skill], writable=writable,
-                    commands=[scan_cmd], model=model, max_usd=max_usd, backend=cfg.agent)
+                    commands=[scan_cmd], model=model, max_usd=max_usd, backend=cfg.agent, floor=True)
     resolution_file = rdir / "resolution.yml"
     resolution = load_yaml(resolution_file.read_text()) if resolution_file.exists() else None
     if not (res.ok and isinstance(resolution, dict)):
@@ -324,7 +326,7 @@ def run(cfg: Config, book_id: str, eid: str, pr: int, *, reviewers=("claude", "c
         again = again.replace("PDF PAGES", "PDF pages " + ", ".join(map(str, photos))).replace("ENTRY", eid)
         res3 = agent.run(again + prompt_text(eid, pilot), work, logfile.with_name(logfile.stem + "-recheck.jsonl"),
                          readable=[cfg.skill], writable=writable, commands=[scan_cmd], model=model,
-                         max_usd=max_usd, backend=cfg.agent)
+                         max_usd=max_usd, backend=cfg.agent, floor=True)
         try:
             second = load_yaml(resolution_file.read_text()) if resolution_file.exists() else None
         except Exception:  # noqa: BLE001  (a file that no longer parses: the first answer stands)
@@ -345,7 +347,8 @@ def run(cfg: Config, book_id: str, eid: str, pr: int, *, reviewers=("claude", "c
         log("the book does not validate after the fixes: asking the agent to correct the markup")
         res2 = agent.run(VALIDATE_AGAIN.replace("ENTRY", eid).replace("ERRORS", vout[-4000:]), work,
                          logfile.with_name(logfile.stem + "-validate.jsonl"), readable=[cfg.skill],
-                         writable=writable, commands=[scan_cmd], model=model, max_usd=max_usd, backend=cfg.agent)
+                         writable=writable, commands=[scan_cmd], model=model, max_usd=max_usd, backend=cfg.agent,
+                         floor=True)
         if res2.ok:
             valid, vout = run_validation(cfg, work)
 
@@ -402,7 +405,7 @@ def run(cfg: Config, book_id: str, eid: str, pr: int, *, reviewers=("claude", "c
     new_sha = submit._git(clone, "rev-parse", "HEAD").stdout.strip()
 
     gh.comment(repo, pr, comment_md(eid, reviews, decisions, valid, links, str(resolution.get("summary") or ""),
-                                    edits=fixcheck.report_md(stray, unmade, links)))
+                                    edits=fixcheck.report_md(stray, unmade, links), settled_by=models.used([vars(res)])))
 
     merged = False
     if not valid:
@@ -567,7 +570,7 @@ def run_survey(cfg: Config, job: Job, pr: int, *, merge: bool = True, model: str
     under_review = load_yaml(read_file(repo, f"surveys/{job.book_id}.yml", info["head"]["ref"])) or {}
     missing = [k for k in ("conventions", "html_chunking") if k not in under_review]
     decisions: list[dict] = []
-    summary = ""
+    summary = settled_by = ""
     if serious or missing:
         assert job.scan
         pdf = fetch.get(cfg, job.scan)
@@ -599,13 +602,14 @@ def run_survey(cfg: Config, job: Job, pr: int, *, merge: bool = True, model: str
             prompt += missing_steps(missing)
         res = agent.run(prompt, project, logfile, readable=[cfg.skill],
                         writable=["transcription/survey.yml", "transcription/zoom/**", "transcription/review/**"],
-                        commands=[scan_cmd], model=model, max_usd=max_usd, backend=cfg.agent)
+                        commands=[scan_cmd], model=model, max_usd=max_usd, backend=cfg.agent, floor=True)
         rfile = rdir / "survey-resolution.yml"
         resolution = load_yaml(rfile.read_text()) if rfile.exists() else None
         if not (res.ok and isinstance(resolution, dict)):
             return {"ok": False, "message": "the fixing agent wrote no survey-resolution.yml"}
         decisions = [d for d in resolution.get("decisions") or [] if isinstance(d, dict)]
         summary = str(resolution.get("summary") or "")
+        settled_by = models.used([vars(res)])
         # The survey job checks the corrected survey and pushes it to the same pull request.
         out = survey_job.run(cfg, job, model=model, dry_run=False, max_usd=max_usd, log=log)
         if not out.ok:
@@ -614,8 +618,8 @@ def run_survey(cfg: Config, job: Job, pr: int, *, merge: bool = True, model: str
             return {"ok": False, "message": out.message}
     links = ScanLinks.for_scan(job.scan.provider, job.scan.provider_id, None,
                                job.scan.inserted) if job.scan else None
-    body = comment_md("the survey", [r], decisions, True, links, summary) if decisions else (
-        f"**AI review of the survey** ({r['agent']}): {len(findings)} finding(s), none that would cut a job "
+    body = comment_md("the survey", [r], decisions, True, links, summary, settled_by=settled_by) if decisions else (
+        f"**AI review of the survey** ({r['agent']}, {models.used([r])}): {len(findings)} finding(s), none that would cut a job "
         f"wrongly.\n\n---\n_Generated by porism-worker_")
     gh.comment(repo, pr, body.replace("The book validates.", "The survey passes its checks."))
     if readings.questions(decisions):
