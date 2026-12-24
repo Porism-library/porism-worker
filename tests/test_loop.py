@@ -5,6 +5,13 @@ from theon.catalog import Job, Scan
 from theon.config import Config
 
 
+@pytest.fixture(autouse=True)
+def no_model_question(monkeypatch):
+    """The loop asks the agent which model it runs: not in a test."""
+    from theon import models
+    monkeypatch.setattr(models, "running", lambda *a: None)
+
+
 def job(n, lang="en", kind="survey"):
     return Job(job_id=f"book{n}/survey", kind=kind, issue=n, book_id=f"book{n}", title=f"Book {n}", language=lang,
                rights_basis="us-public-domain-by-age",

@@ -24,6 +24,8 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from theon import models
+
 SECRET_ENV = ("GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN",
               "GIT_ASKPASS", "SSH_AUTH_SOCK")
 
@@ -98,22 +100,31 @@ def settings(workdir: Path, readable: list[Path], writable: list[str], commands:
     }
 
 
+def clean_env() -> dict[str, str]:
+    """No GitHub credentials, and no trace of an enclosing Claude Code session (when theon
+    itself is run from one), so the agent starts as a fresh session of its own."""
+    return {k: v for k, v in os.environ.items()
+            if k not in SECRET_ENV and k not in ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ID")}
+
+
+def claude_command(prompt: str, claude: str | None = None) -> list[str]:
+    """Claude Code without the volunteer's own settings, which could also name a model."""
+    return [claude or os.environ.get("THEON_CLAUDE", "claude"), "-p", prompt,
+            "--output-format", "stream-json", "--verbose",
+            "--permission-mode", "dontAsk",
+            "--setting-sources", "project,local",
+            "--strict-mcp-config", "--mcp-config", json.dumps({"mcpServers": {}})]
+
+
 def run_claude(prompt: str, workdir: Path, log: Path, *, readable: list[Path], writable: list[str],
         commands: list[str], model: str | None = None, max_usd: float | None = None,
-        claude: str | None = None) -> AgentResult:
-    claude = claude or os.environ.get("THEON_CLAUDE", "claude")
-    # No GitHub credentials, and no trace of an enclosing Claude Code session (when theon
-    # itself is run from one), so the agent starts as a fresh session of its own.
-    env = {k: v for k, v in os.environ.items()
-           if k not in SECRET_ENV and k not in ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ID")}
-    cmd = [claude, "-p", prompt,
-           "--output-format", "stream-json", "--verbose",
-           "--permission-mode", "dontAsk",
-           "--setting-sources", "project,local",
-           "--settings", json.dumps(settings(workdir, readable, writable, commands)),
-           "--strict-mcp-config", "--mcp-config", json.dumps({"mcpServers": {}}),
-           "--disallowedTools", "WebFetch", "WebSearch", "Task", "Agent",
-           ]
+        claude: str | None = None, floor: bool = False) -> AgentResult:
+    """`floor`: stop with models.TooLight as soon as a model that may not write mathematics
+    answers, whether it is the volunteer's default or one Claude Code fell back to."""
+    env = clean_env()
+    cmd = claude_command(prompt, claude) + [
+        "--settings", json.dumps(settings(workdir, readable, writable, commands)),
+        "--disallowedTools", "WebFetch", "WebSearch", "Task", "Agent"]
     for p in readable:
         cmd += ["--add-dir", str(p)]
     if model:
@@ -144,8 +155,14 @@ def run_claude(prompt: str, workdir: Path, log: Path, *, readable: list[Path], w
                     init = ev
                 elif ev.get("type") == "rate_limit_event":
                     rate_events.append({**ev, "observed_at": time.time()})
+                if floor:
+                    message = ev.get("message") if ev.get("type") == "assistant" else None
+                    now = (message or {}).get("model") if message else init.get("model") if ev is init else None
+                    # "<synthetic>": a message Claude Code wrote itself, such as an error.
+                    if now and not now.startswith("<") and (why := models.problem(now)):
+                        raise models.TooLight(f"stopped: {why}")
             proc.wait()
-        except KeyboardInterrupt:
+        except (KeyboardInterrupt, models.TooLight):
             proc.terminate()
             try:
                 proc.wait(timeout=20)

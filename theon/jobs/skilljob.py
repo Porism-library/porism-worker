@@ -223,7 +223,7 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     for i, (s, files) in enumerate(changed):
         others = [x.repo for x, _ in changed if x is not s]
         url = submit.open_pr(cfg, s.repo, BRANCH.format(n=job.lesson), files, f"Skill: {title}",
-                             pr_body(body, catalog, job.lesson, job, s, others, res.cost_usd, res.agent or "agent"),
+                             pr_body(body, catalog, job.lesson, job, s, others, res.cost_usd, f"{res.agent or 'agent'}, {res.model or 'model not recorded'}"),
                              f"Skill: {title}\n\nLesson: {catalog}#{job.lesson}", base=s.base)
         urls.append(url)
         log(f"opened {url} ({', '.join(files)})")

@@ -29,7 +29,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from theon import __version__
+from theon import __version__, models
 from theon.agent import SECRET_ENV, AgentResult
 
 # Prepended to every job prompt.  The prompts were written for Claude Code; these lines say
@@ -181,12 +181,15 @@ def version(codex: str = "codex") -> str | None:
 
 def run(prompt: str, workdir: Path, log: Path, *, readable: list[Path], writable: list[str],
         commands: list[str], model: str | None = None, max_usd: float | None = None,
-        codex: str | None = None) -> AgentResult:
+        codex: str | None = None, floor: bool = False) -> AgentResult:
     """`readable` and `commands` are what the job allows; Codex cannot hold the agent to them
     (it reads broadly and runs any command in its sandbox), so they shape only the prompt,
-    which names them.  `max_usd` has no Codex counterpart and is ignored."""
+    which names them.  `max_usd` has no Codex counterpart and is ignored.
+    `floor`: refuse a model that may not write mathematics (theon/models.py)."""
     codex = codex or find() or "codex"
     model, effort = choice(model)
+    if floor and (why := models.problem(model, "codex")):
+        raise models.TooLight(f"not started: {why}")
     env = {k: v for k, v in os.environ.items()
            if k not in SECRET_ENV and not k.startswith("CODEX_THREAD") and k not in ("CODEX_SANDBOX", "CODEX_CI")}
     log.parent.mkdir(parents=True, exist_ok=True)

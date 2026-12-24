@@ -21,7 +21,7 @@ import threading
 import time
 from datetime import datetime
 
-from theon import __version__, catalog, gh
+from theon import __version__, catalog, gh, models
 from theon.config import Config
 from theon.version import UpdateCheck
 
@@ -410,6 +410,18 @@ def run_loop(cfg: Config, *, pacer, model=None, max_usd=None, book=None, once=Fa
     stopper = Stopper(cfg)
     log(f"theon {__version__}")
     newer = UpdateCheck(__version__)
+    # Asked once, before any claim; each agent run checks again what really answered.
+    name = models.running(cfg.agent, model, cfg.state) if set(kinds) & set(models.KINDS) else None
+    light = models.problem(name, cfg.agent) if name is not None else None
+    if name:
+        log(f"model: {name}")
+    if light and dry_run:
+        log(f"{light} This dry run goes on, but its result will not be handed in.")
+    elif light and not job_id:
+        log(f"not starting: {light} Or choose jobs that any model may do: "
+            f"--kinds {','.join(k for k in SUPPORTED if k not in models.KINDS and k != 'skill')}")
+        stopper.restore()
+        return 1
     idle = 0
     unanswered = 0                    # times in a row GitHub gave an error between jobs
     failed: set[str] = set()          # jobs that failed on this machine: not retried this session
@@ -428,6 +440,9 @@ def run_loop(cfg: Config, *, pacer, model=None, max_usd=None, book=None, once=Fa
                         job = next((j for j in jobs if j.job_id == job_id or str(j.issue) == job_id.lstrip("#")), None)
                         if job is None:
                             log(f"no open job {job_id}")
+                            return 1
+                        if light and not dry_run and job.kind in models.KINDS:
+                            log(f"not starting: {light}")
                             return 1
                     else:
                         cannot: dict[str, str] = {}

@@ -24,7 +24,7 @@ from functools import lru_cache
 from importlib import resources
 from pathlib import Path
 
-from theon import __version__, agent, skill, tesseract, tools
+from theon import __version__, agent, models, skill, tesseract, tools
 from theon.catalog import Job, load_yaml, read_file
 from theon.checks import PROSE_WORD
 from theon.config import Config
@@ -574,16 +574,19 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     results: list[dict] = json.loads(runs_file.read_text()) if runs_file.exists() else []
     report: EntryReport | None = None
     attempts: tuple[int, ...] = (1, 2)
-    if results and PLACEHOLDER not in entry_path.read_text():
+    light = None if dry_run else models.too_light(results)
+    if light:
+        log(f"an earlier run here used {light}, which may not write entries: transcribing afresh")
+    elif results and PLACEHOLDER not in entry_path.read_text():
         report = check()
         if report.ok:
             log("using the transcription from an earlier run, which passes the checks")
             attempts = ()
     if attempts and results:
-        # An earlier run's work that does not pass: start again from the book as it was, so
+        # An earlier run's work that does not pass (or is a light model's): start again from the book as it was, so
         # the agent does not inherit its files and the pull request counts only this run's.
         aside = _set_aside(cfg.work / job.slug, work, eid, base_main, base_entry, runs_file)
-        log(f"an earlier run's work does not pass its checks; set aside in {aside}")
+        log(f"an earlier run's work is not used; set aside in {aside}")
         results, report = [], None
     instructions = prompt_text(eid, bool(closeups), bool(glyphs))
     for attempt in attempts:
@@ -598,7 +601,7 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
                         writable=[f"source/entries/{eid}.ptx", "source/main.ptx", f"assets/{eid}-*",
                                   f"transcription/entries/{eid}/**"],
                         commands=[scan_cmd, validate],
-                        model=model, max_usd=max_usd, backend=cfg.agent)
+                        model=model, max_usd=max_usd, backend=cfg.agent, floor=not dry_run)
         if pacer is not None:
             from theon.pacer import readings_from_event
             pacer.record([r for e in res.rate_limit_events or [] for r in readings_from_event(e, e["observed_at"])])
@@ -633,7 +636,7 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     spent = [r.get("cost_usd") for r in results if r.get("cost_usd") is not None]
     last_run = results[-1] if results else {}
     made = {"worker": f"porism-worker {__version__}", "skill": f"pdf-to-pretext {skill.commit(cfg)}",
-            "agent": agent.label(last_run), "model": last_run.get("model"),
+            "agent": agent.label(last_run), "model": models.used(results),
             "agent_runs": len(results), "cost_usd": round(sum(spent), 2) if spent else None, "tokens": agent.tokens(results),
             "minutes": round(sum(r.get("seconds") or 0 for r in results) / 60, 1)}
     links = ScanLinks.for_scan(job.scan.provider, job.scan.provider_id, survey.get("pdf_pages"),
