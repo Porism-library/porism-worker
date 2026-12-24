@@ -128,3 +128,21 @@ def test_a_volunteer_who_is_not_a_reviewer_leaves_review_jobs_alone(only_english
     assert got.job_id == survey.job_id and "reviewers.yml" in cannot[review.job_id]
     review.reviewers = ["Volunteer"]
     assert loop.pick(Config(), [review], dry_run=False).job_id == review.job_id
+
+
+def test_at_the_catalogs_claim_limit_the_loop_waits_instead_of_trying_every_job(only_english, tmp_path, monkeypatch):
+    monkeypatch.setenv("THEON_STATE", str(tmp_path))
+    asked, slept = [], []
+
+    def refuse(repo, j):
+        asked.append(j.issue)
+        raise catalog.ClaimLimit("already holds 3 jobs")
+    monkeypatch.setattr(catalog, "list_jobs", lambda repo: [job(1), job(2)])
+    monkeypatch.setattr(catalog, "claim", refuse)
+    monkeypatch.setattr(loop, "renew_held", lambda *a, **k: None)
+    monkeypatch.setattr(loop.gh, "login", lambda: "me")
+    monkeypatch.setattr(loop.Stopper, "sleep", lambda self, s, every=None: slept.append(s))
+    stops = iter([False, False, True])
+    monkeypatch.setattr(loop.Stopper, "requested", property(lambda self: next(stops)))
+    assert loop.run_loop(Config(), pacer=None) == 0
+    assert asked == [1, 1] and slept == [3600, 3600]     # the same job again, an hour later

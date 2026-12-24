@@ -267,7 +267,7 @@ def precheck(job: catalog.Job) -> str | None:
 def do_job(cfg: Config, job: catalog.Job, *, model=None, dry_run=False, max_usd=None, pacer=None) -> str:
     """Claim, run, and submit or release one job.  Returns "done" (submitted, or a dry run that
     passed), "declined" (the job's own outcome said no, e.g. a poor scan; released with a note),
-    "skipped" (not claimed) or "error" (the worker failed; released)."""
+    "skipped" (not claimed), "limit" (not claimed: this login holds as many jobs as it may) or "error" (the worker failed; released)."""
     from theon.jobs import entry, figures, fix, reviewjob, scout, skilljob, survey
     runner = {"entry": entry.run, "survey": survey.run, "scout": scout.run, "review": reviewjob.run,
               "figures": figures.run, "fix": fix.run, "skill": skilljob.run}[job.kind]
@@ -290,6 +290,9 @@ def _do_job(cfg: Config, job: catalog.Job, runner, *, model=None, dry_run=False,
     if not dry_run:
         try:
             catalog.claim(cfg.catalog, job)
+        except catalog.ClaimLimit as e:
+            log(f"the catalog turned down the claim on #{job.issue}: {e}")
+            return "limit"
         except catalog.ClaimLost as e:
             log(f"not ours: {e}")
             return "skipped"
@@ -472,6 +475,10 @@ def run_loop(cfg: Config, *, pacer, model=None, max_usd=None, book=None, once=Fa
             result = do_job(cfg, job, model=model, dry_run=dry_run, max_usd=max_usd, pacer=pacer)
             if once or job_id:
                 return 0 if result == "done" else 1
+            if result == "limit":         # the next job would be refused too: wait for one to be handed in
+                log("looking again in an hour")
+                stopper.sleep(3600, every=lambda: renew_idle(cfg))
+                continue
             if result != "done":
                 failed.add(job.job_id)
             if result == "error":

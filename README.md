@@ -157,6 +157,7 @@ A survey job:
 2. Comments `/claim` on the job's issue and waits for the catalog's bot to name this
    volunteer as the holder. If the bot gives the job to someone else, or does not answer
    in 5 minutes, the worker does not start.
+   When this login already holds as many jobs as the catalog allows (3 at once), the loop waits an hour and tries again.
 3. Fetches the scan, from Internet Archive only (or uses one you added by hand), by the identifier on the record, and
    checks it against the archive's md5 (and the record's sha256 if one is pinned). Scans
    are cached under `~/.local/state/theon/scans`, never committed.

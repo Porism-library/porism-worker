@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
 from theon import gh
-from theon.claims import ClaimState, bot_state, claim_rule, parse_time, replay
+from theon.claims import LIMIT_MARKER, ClaimState, bot_state, claim_rule, parse_time, replay
 
 JOB_MARKER = re.compile(r"<!-- porism-job: (\S+) -->")
 SCOUT_MARKER = re.compile(r"<!-- porism-scout: ([^>]*?) -->")
@@ -208,6 +208,10 @@ class ClaimLost(RuntimeError):
     pass
 
 
+class ClaimLimit(ClaimLost):
+    """This login already holds as many jobs as the catalog allows: no other job can be claimed either."""
+
+
 def claim(repo: str, job: Job, wait_s: int = 300, poll_s: int = 15) -> ClaimState:
     """Comment /claim and wait for the catalog's bot to name this worker as the holder."""
     me = gh.login()
@@ -231,6 +235,9 @@ def claim(repo: str, job: Job, wait_s: int = 300, poll_s: int = 15) -> ClaimStat
             bstate = published[0]
             if bstate.status == "claimed" and bstate.by == me:
                 return bstate
+            said = next((c["body"] for c in comments if c["id"] == mine["id"]), "")
+            if LIMIT_MARKER in said:
+                raise ClaimLimit(said.split(LIMIT_MARKER, 1)[1].strip())
             raise ClaimLost(f"the catalog gave {job.job_id} to {bstate.by}")
     # No word from the bot.  Do not start on a job nobody confirmed; give it back.
     local, _ = replay([c for c in gh.issue_comments(repo, job.issue) if not c["is_bot"]], can_claim=job.rule)
