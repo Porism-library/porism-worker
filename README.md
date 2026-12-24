@@ -63,7 +63,9 @@ finished by the worker that did it:
   the record is in it. A reviewer who cannot push to the transcriber's fork hands in a pull
   request of their own holding the transcriber's commits, which the bot merges instead. A
   review whose corrections do not validate, or whose edits do not match its decisions, is
-  not handed in: the job is released with the reason, for a person.
+  not handed in: the job is released with the reason, for a person. A maintainer's worker leaves
+  the review jobs of its own entries alone while it finishes them on the spot, and takes one that
+  is still open after 12 hours, since that finish must have failed or been stopped.
 
 ### Fix jobs: does the text say what the scan prints?
 
@@ -157,6 +159,7 @@ A survey job:
 2. Comments `/claim` on the job's issue and waits for the catalog's bot to name this
    volunteer as the holder. If the bot gives the job to someone else, or does not answer
    in 5 minutes, the worker does not start.
+   When this login already holds as many jobs as the catalog allows (3 at once), the loop waits an hour and tries again.
 3. Fetches the scan, from Internet Archive only (or uses one you added by hand), by the identifier on the record, and
    checks it against the archive's md5 (and the record's sha256 if one is pinned). Scans
    are cached under `~/.local/state/theon/scans`, never committed.
