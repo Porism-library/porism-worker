@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
 from theon import gh
-from theon.claims import ClaimState, bot_state, claim_rule, parse_time, replay
+from theon.claims import LIMIT_MARKER, ClaimState, bot_state, claim_rule, parse_time, replay
 
 JOB_MARKER = re.compile(r"<!-- porism-job: (\S+) -->")
 SCOUT_MARKER = re.compile(r"<!-- porism-scout: ([^>]*?) -->")
@@ -58,6 +58,7 @@ class Job:
     transcribed_by: str | None = None  # review jobs: who handed that pull request in
     reports: list[int] = field(default_factory=list)   # readers' report jobs: issues in the book repository
     reviewers: list[str] | None = None  # review, skill and fix jobs: who may claim them (the catalog's reviewers.yml)
+    opened: str | None = None           # review jobs: when the catalog opened the issue
     lesson: int | None = None           # skill jobs: the catalog's skill-lesson issue
 
     @property
@@ -196,6 +197,7 @@ def list_jobs(repo: str, with_claims: bool = True) -> list[Job]:
             prm, tm = PR_MARKER.search(body), TRANSCRIBER_MARKER.search(body)
             job.pr, job.transcribed_by = (prm.group(1) if prm else None), (tm.group(1) if tm else None)
             job.reviewers = reviewers
+            job.opened = issue.get("created_at")
         if with_claims:
             job.claim = claim_of(repo, issue, job.rule)
         jobs.append(job)
@@ -206,6 +208,10 @@ def list_jobs(repo: str, with_claims: bool = True) -> list[Job]:
 
 class ClaimLost(RuntimeError):
     pass
+
+
+class ClaimLimit(ClaimLost):
+    """This login already holds as many jobs as the catalog allows: no other job can be claimed either."""
 
 
 def claim(repo: str, job: Job, wait_s: int = 300, poll_s: int = 15) -> ClaimState:
@@ -231,6 +237,9 @@ def claim(repo: str, job: Job, wait_s: int = 300, poll_s: int = 15) -> ClaimStat
             bstate = published[0]
             if bstate.status == "claimed" and bstate.by == me:
                 return bstate
+            said = next((c["body"] for c in comments if c["id"] == mine["id"]), "")
+            if LIMIT_MARKER in said:
+                raise ClaimLimit(said.split(LIMIT_MARKER, 1)[1].strip())
             raise ClaimLost(f"the catalog gave {job.job_id} to {bstate.by}")
     # No word from the bot.  Do not start on a job nobody confirmed; give it back.
     local, _ = replay([c for c in gh.issue_comments(repo, job.issue) if not c["is_bot"]], can_claim=job.rule)
