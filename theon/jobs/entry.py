@@ -209,6 +209,18 @@ def root_xml_id(entry_id: str) -> str:
     return RESERVED_XML_IDS.get(entry_id, entry_id)
 
 
+def loose_list_text(root: ET.Element) -> list[str]:
+    """The text of list items that stands beside a paragraph or a nested list.  The schema lets
+    it pass, but PreTeXt drops the text and stops the book's web build."""
+    out = []
+    for li in root.iter("li"):
+        if any(c.tag in ("p", "ul", "ol", "dl") for c in li):
+            loose = " ".join(" ".join([li.text or "", *(c.tail or "" for c in li)]).split())
+            if loose:
+                out.append(loose)
+    return out
+
+
 def check_entry(entry_id: str, element: str, entry_xml: str, base_main: str, new_main: str,
                 tsv_text: str | None, pages: range, *, own_title: str | None = None,
                 next_title: str | None = None, book_text: str | None = None,
@@ -241,6 +253,11 @@ def check_entry(entry_id: str, element: str, entry_xml: str, base_main: str, new
                   and not e.get(XML_ID).startswith(entry_id + "-")})
     if bad:
         rep.errors.append(f"these xml:id values do not begin with \"{entry_id}-\": {', '.join(bad[:10])}")
+    loose = loose_list_text(root)
+    if loose:
+        rep.errors.append(f"{len(loose)} list item(s) have text beside a paragraph or a nested list, which PreTeXt "
+                          "drops, and the web build fails; put the text and the nested list together in one <p>, as "
+                          f"<li><p>text <ul>...</ul></p></li>: {'; '.join(t[:40] for t in loose[:10])}")
     if without_macros(new_main) != without_macros(base_main):
         rep.errors.append("source/main.ptx was changed outside docinfo/macros")
     removed = [l for l in macro_lines(base_main) if l not in macro_lines(new_main)]
