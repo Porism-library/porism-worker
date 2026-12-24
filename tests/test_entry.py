@@ -165,3 +165,15 @@ def test_a_retried_job_refreshes_its_copy_of_the_book(tmp_path):
     assert (work / "source" / "entries" / "ch1.ptx").read_text() == "my work"
     assert (work / "transcription" / "entries" / "ch1" / "notes.md").read_text() == "notes"
     assert "\\newcommand{\\b}{b}" in macro_lines((work / "source" / "main.ptx").read_text())
+
+
+def test_text_beside_a_nested_list():
+    import xml.etree.ElementTree as ET
+    from theon.jobs.entry import loose_list_text
+    def loose(items):
+        return loose_list_text(ET.fromstring(f"<p><ul>{items}</ul></p>"))
+    assert loose("<li>Base 28 <ul><li>canonical 239</li></ul></li>") == ["Base 28"]
+    assert loose("<li><p>Base 28 <ul><li><m>K</m>- 91</li></ul></p></li><li>Betti <m>n</m> 35</li>") == []
+    rep = check_entry("ch1", "chapter", GOOD.replace("</chapter>", "<p><ul><li>a<ul><li>b</li></ul></li></ul></p></chapter>"),
+                      MAIN, MAIN, None, range(15, 17))
+    assert any("nested list" in e for e in rep.errors)

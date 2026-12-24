@@ -196,3 +196,20 @@ def test_fix_prompt_allows_one_reviewer():
     text = prompt_text("ch2", False)
     assert "One\nor two independent reviewers" in text
     assert "findings_files" in text and "decisions: []" in text
+
+
+def test_entry_merge_waits_for_the_books_checks(monkeypatch):
+    from theon.jobs import finish
+    merged = []
+    monkeypatch.setattr(finish, "merge_commit", lambda repo, pr, sha: merged.append(sha))
+    monkeypatch.setattr(finish, "failing_checks", lambda repo, sha, wait: "its checks failed: check")
+    assert finish.checks_then_merge("o/r", 1, "abc") == "its checks failed: check"
+
+    def unreadable(repo, sha, wait):
+        raise finish.gh.GitHubError("502")
+    monkeypatch.setattr(finish, "failing_checks", unreadable)
+    assert "could not be read" in finish.checks_then_merge("o/r", 1, "abc")
+    assert merged == []
+    monkeypatch.setattr(finish, "failing_checks", lambda repo, sha, wait: None)
+    assert finish.checks_then_merge("o/r", 1, "abc") is None
+    assert merged == ["abc"]
