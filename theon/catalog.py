@@ -108,19 +108,56 @@ def choose_scan(record: dict, sources: dict) -> Scan | None:
                 tuple(int(p) for p in s.get("inserted") or ()))
 
 
+_records: dict[tuple[str, str], tuple[str, str]] = {}      # (repo, path): (blob sha, text)
+
+
+def read_records(repo: str, book_ids: set[str]) -> dict[str, dict]:
+    """The books' records.  One call lists the folder with each file's sha, and only files
+    that changed since this process last read them are read again."""
+    if not book_ids:
+        return {}
+    listing = gh.api(f"repos/{repo}/contents/books")
+    assert isinstance(listing, list)
+    shas = {f["path"]: f["sha"] for f in listing}
+    out = {}
+    for book_id in sorted(book_ids):
+        path = f"books/{book_id}.yml"
+        sha, had = shas.get(path), _records.get((repo, path))
+        if sha and had and had[0] == sha:
+            text = had[1]
+        else:
+            text = read_file(repo, path)
+            if sha:
+                _records[repo, path] = (sha, text)
+        out[book_id] = load_yaml(text)
+    return out
+
+
+def kind_of(job_id: str, issue: dict) -> str:
+    labels = [l["name"] for l in issue["labels"]]
+    return next((l.split(":", 1)[1] for l in labels if l.startswith("job:")), job_id.split("/")[-1])
+
+
+def claim_of(repo: str, issue: dict, rule=None) -> ClaimState:
+    """Who holds a job, from its issue's comments.  Most open jobs have none, and the list of
+    issues says so, which saves a call for each."""
+    if issue.get("comments") == 0:
+        return ClaimState()
+    comments = gh.issue_comments(repo, issue["number"])
+    return replay([c for c in comments if not c["is_bot"]], can_claim=rule)[0]
+
+
 def list_jobs(repo: str, with_claims: bool = True) -> list[Job]:
     issues = gh.api_all(f"repos/{repo}/issues?state=open&labels=job")
     sources = load_yaml(read_file(repo, "sources.yml")) or {}
     reviewers = load_reviewers(repo)
-    records: dict[str, dict] = {}
+    marked = [(m.group(1), i) for i in issues if "pull_request" not in i
+              and (m := JOB_MARKER.search(i.get("body") or ""))]
+    records = read_records(repo, {job_id.split("/")[0] for job_id, i in marked
+                                  if kind_of(job_id, i) not in ("skill", "scout")})      # those are of no book
     jobs: list[Job] = []
-    for issue in issues:
-        m = JOB_MARKER.search(issue.get("body") or "")
-        if not m or "pull_request" in issue:
-            continue
-        job_id = m.group(1)
-        labels = [l["name"] for l in issue["labels"]]
-        kind = next((l.split(":", 1)[1] for l in labels if l.startswith("job:")), job_id.split("/")[-1])
+    for job_id, issue in marked:
+        kind = kind_of(job_id, issue)
         pm = PRIORITY_MARKER.search(issue.get("body") or "")
         priority = int(pm.group(1)) if pm else 0
         if kind == "skill":
@@ -129,8 +166,7 @@ def list_jobs(repo: str, with_claims: bool = True) -> list[Job]:
                       language="", rights_basis=None, scan=None, priority=priority,
                       lesson=int(lm.group(1)) if lm else None, reviewers=reviewers)
             if with_claims:
-                job.claim, _ = replay([c for c in gh.issue_comments(repo, job.issue) if not c["is_bot"]],
-                                      can_claim=job.rule)
+                job.claim = claim_of(repo, issue, job.rule)
             jobs.append(job)
             continue
         if kind == "scout":
@@ -139,12 +175,10 @@ def list_jobs(repo: str, with_claims: bool = True) -> list[Job]:
                       language="", rights_basis=None, scan=None,
                       items=sm.group(1).split() if sm else [], priority=priority)
             if with_claims:
-                job.claim, _ = replay([c for c in gh.issue_comments(repo, job.issue) if not c["is_bot"]])
+                job.claim = claim_of(repo, issue)
             jobs.append(job)
             continue
         book_id = job_id.split("/")[0]
-        if book_id not in records:
-            records[book_id] = load_yaml(read_file(repo, f"books/{book_id}.yml"))
         rec = records[book_id]
         job = Job(job_id=job_id, kind=kind, issue=issue["number"], book_id=book_id,
                   title=str(rec.get("title")), language=str(rec.get("language", "en")),
@@ -163,8 +197,7 @@ def list_jobs(repo: str, with_claims: bool = True) -> list[Job]:
             job.pr, job.transcribed_by = (prm.group(1) if prm else None), (tm.group(1) if tm else None)
             job.reviewers = reviewers
         if with_claims:
-            comments = gh.issue_comments(repo, job.issue)
-            job.claim, _ = replay([c for c in comments if not c["is_bot"]], can_claim=job.rule)
+            job.claim = claim_of(repo, issue, job.rule)
         jobs.append(job)
     # The catalog's priority first (curated > still cited > votes > scouting), then kind, then age.
     jobs.sort(key=lambda j: (-j.priority, KIND_ORDER.index(j.kind) if j.kind in KIND_ORDER else 99, j.issue))

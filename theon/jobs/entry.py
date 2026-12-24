@@ -20,6 +20,7 @@ import shutil
 import subprocess
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
+from functools import lru_cache
 from importlib import resources
 from pathlib import Path
 
@@ -61,12 +62,17 @@ def _now() -> str:
     return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def book_repo(cfg: Config, job: Job) -> str:
-    site = load_yaml(read_file(cfg.catalog, "site.yml")) or {}
-    org = site.get("book_org")
+@lru_cache(maxsize=None)
+def book_org(catalog: str) -> str:
+    """The organization of the book repositories; read once, since picking a job asks for every job."""
+    org = (load_yaml(read_file(catalog, "site.yml")) or {}).get("book_org")
     if not org:
         raise RuntimeError("the catalog's site.yml names no book_org")
-    return f"{org}/{job.book_id}"
+    return org
+
+
+def book_repo(cfg: Config, job: Job) -> str:
+    return f"{book_org(cfg.catalog)}/{job.book_id}"
 
 
 def pdf_range(text: str) -> tuple[int, int]:

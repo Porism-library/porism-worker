@@ -8,6 +8,9 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import threading
+import time
+from contextlib import contextmanager
 from functools import lru_cache
 
 
@@ -15,12 +18,69 @@ class GitHubError(RuntimeError):
     pass
 
 
+class RateLimited(RuntimeError):
+    """GitHub's limit on calls is used up; `wait_s` until it can be asked again.  Not a
+    GitHubError, so that code which reads one as "there is no such file" does not take this for an answer."""
+
+    def __init__(self, wait_s: float):
+        super().__init__(f"GitHub's limit on calls is used up; it can be asked again in {wait_s / 60:.0f} minutes")
+        self.wait_s = wait_s
+
+
+LIMIT_TRIES = 10          # then give up: this is not a limit that waiting clears
+_local = threading.local()
+
+
+def _limited(message: str) -> bool:
+    return "rate limit" in message.lower()
+
+
+def _limit_wait() -> float:
+    """Seconds until the hourly limit resets.  Asking costs no call.  When calls are left, the
+    refusal was GitHub's limit on calls in quick succession, which clears in a minute or so."""
+    res = subprocess.run(["gh", "api", "rate_limit"], capture_output=True, text=True)
+    try:
+        core = json.loads(res.stdout)["resources"]["core"]
+        if core["remaining"] == 0:
+            return min(3600.0, max(0.0, core["reset"] - time.time())) + 5
+    except (ValueError, KeyError, TypeError):
+        pass
+    return 60.0
+
+
+@contextmanager
+def no_waiting():
+    """Inside, a used-up limit raises RateLimited at once: for the loop between jobs, which
+    waits in its own way so that it can still be stopped.  Elsewhere a call waits for the reset, so
+    that a job that is done is still handed in."""
+    before = getattr(_local, "raise_now", False)
+    _local.raise_now = True
+    try:
+        yield
+    finally:
+        _local.raise_now = before
+
+
+def _gh(cmd: list[str], **kwargs) -> subprocess.CompletedProcess:
+    """Run a `gh api` command, waiting out GitHub's limit on calls.  A refused call did
+    nothing, so it is safe to send again whatever its method."""
+    for _ in range(LIMIT_TRIES):
+        res = subprocess.run(cmd, capture_output=True, text=True, **kwargs)
+        if res.returncode == 0 or not _limited(res.stderr + res.stdout):
+            return res
+        wait = _limit_wait()
+        if getattr(_local, "raise_now", False):
+            raise RateLimited(wait)
+        print(f"{time.strftime('%H:%M:%S')}  GitHub's limit on calls is used up; waiting {wait / 60:.0f} minutes", flush=True)
+        time.sleep(wait)
+    return res
+
+
 def api(path: str, method: str = "GET", body: dict | None = None) -> object:
     cmd = ["gh", "api", "-X", method, path, "-H", "Accept: application/vnd.github+json"]
     if body is not None:
         cmd += ["--input", "-"]
-    res = subprocess.run(cmd, input=json.dumps(body) if body is not None else None,
-                         capture_output=True, text=True)
+    res = _gh(cmd, input=json.dumps(body) if body is not None else None)
     if res.returncode != 0:
         raise GitHubError(f"gh api {method} {path}: {res.stderr.strip() or res.stdout.strip()}")
     return json.loads(res.stdout) if res.stdout.strip() else None
@@ -28,8 +88,7 @@ def api(path: str, method: str = "GET", body: dict | None = None) -> object:
 
 def raw(path: str) -> str:
     """A file's raw content through the contents API (works past the 1 MB JSON limit)."""
-    res = subprocess.run(["gh", "api", path, "-H", "Accept: application/vnd.github.raw"],
-                         capture_output=True, text=True)
+    res = _gh(["gh", "api", path, "-H", "Accept: application/vnd.github.raw"])
     if res.returncode != 0:
         raise GitHubError(f"gh api {path}: {res.stderr.strip()}")
     return res.stdout
