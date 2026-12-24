@@ -19,9 +19,11 @@ import shutil
 import signal
 import threading
 import time
+from dataclasses import replace
 from datetime import datetime
 
 from theon import __version__, catalog, gh
+from theon.claims import parse_time
 from theon.config import Config
 from theon.version import UpdateCheck
 
@@ -193,10 +195,12 @@ def pick(cfg: Config, jobs: list[catalog.Job], *, dry_run: bool, book: str | Non
     candidates = [j for j in able if not locked_here(cfg, j)]
 
     # A maintainer's worker finishes its own entries on the spot (finish_entry), so it leaves
-    # their review jobs alone: taking one would review the same pull request twice.  A fix is
-    # not finished on the spot, so its review job is taken like any other.
+    # their review jobs alone: taking one would review the same pull request twice.  One that is
+    # still open half a day later is left over from a finish that failed or was stopped, and
+    # nobody else may be able to review it, so it is taken.  A fix is not finished on the spot,
+    # so its review job is taken like any other.
     candidates = [j for j in candidates if not (j.kind == "review" and not reviewjob.fix_of(j) and me and cfg.finish
-                                                and j.transcribed_by == me and finishes_own(cfg, j))]
+                                                and j.transcribed_by == me and not left_over(cfg, j) and finishes_own(cfg, j))]
     mine = [j for j in candidates if me and j.claim.status == "claimed" and j.claim.by == me]
     if mine:
         return mine[0]
@@ -210,6 +214,17 @@ def pick(cfg: Config, jobs: list[catalog.Job], *, dry_run: bool, book: str | Non
     usable.sort(key=lambda j: (-j.priority, j.kind == "scout", j.kind == "figures",
                                j.scan is None or fetch.cached(cfg, j.scan) is None))
     return usable[0] if usable else None
+
+
+LEFT_OVER_AFTER_S = 12 * 3600
+
+
+def left_over(cfg: Config, review: catalog.Job) -> bool:
+    """Whether a review job of our own entry is one that finishing on the spot did not settle:
+    open for half a day, and no worker on this machine still at the entry."""
+    if not review.opened or time.time() - parse_time(review.opened).timestamp() < LEFT_OVER_AFTER_S:
+        return False
+    return not locked_here(cfg, replace(review, job_id=review.job_id.removesuffix("/review")))
 
 
 _pilot_cache: dict[str, tuple[float, str]] = {}

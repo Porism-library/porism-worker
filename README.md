@@ -63,7 +63,9 @@ finished by the worker that did it:
   the record is in it. A reviewer who cannot push to the transcriber's fork hands in a pull
   request of their own holding the transcriber's commits, which the bot merges instead. A
   review whose corrections do not validate, or whose edits do not match its decisions, is
-  not handed in: the job is released with the reason, for a person.
+  not handed in: the job is released with the reason, for a person. A maintainer's worker leaves
+  the review jobs of its own entries alone while it finishes them on the spot, and takes one that
+  is still open after 12 hours, since that finish must have failed or been stopped.
 
 ### Fix jobs: does the text say what the scan prints?
 

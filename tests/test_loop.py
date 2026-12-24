@@ -1,3 +1,6 @@
+from dataclasses import replace
+from datetime import datetime, timedelta, timezone
+
 import pytest
 
 from theon import catalog, loop, skill, tesseract
@@ -146,3 +149,24 @@ def test_at_the_catalogs_claim_limit_the_loop_waits_instead_of_trying_every_job(
     monkeypatch.setattr(loop.Stopper, "requested", property(lambda self: next(stops)))
     assert loop.run_loop(Config(), pacer=None) == 0
     assert asked == [1, 1] and slept == [3600, 3600]     # the same job again, an hour later
+
+
+def test_a_maintainers_own_review_job_is_taken_only_once_it_is_left_over(only_english, tmp_path, monkeypatch):
+    monkeypatch.setenv("THEON_STATE", str(tmp_path))
+    monkeypatch.setattr(loop.gh, "login", lambda: "me")
+    monkeypatch.setattr(loop, "finishes_own", lambda cfg, j: True)
+    monkeypatch.setattr(loop, "precheck", lambda j: None)
+    cfg = Config()
+    cfg.finish = True
+
+    def review(hours, by="me"):
+        opened = datetime.now(timezone.utc) - timedelta(hours=hours)
+        return replace(job(1, kind="review"), job_id="book1/ch1/review", entry_id="ch1", transcribed_by=by,
+                       opened=opened.strftime("%Y-%m-%dT%H:%M:%SZ"))
+    assert loop.pick(cfg, [review(2)], dry_run=False) is None
+    assert loop.pick(cfg, [review(2, by="ann")], dry_run=False)
+    assert loop.pick(cfg, [review(13)], dry_run=False)
+    # A worker on this machine is still at the entry.
+    lock = loop.JobLock(cfg, replace(job(1), job_id="book1/ch1"))
+    assert lock.acquire()
+    assert loop.pick(cfg, [review(13)], dry_run=False) is None
