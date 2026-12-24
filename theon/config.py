@@ -13,6 +13,9 @@ Everything is read from the environment so that one command line needs no config
   THEON_CLOSEUPS     1 to give entry jobs every page at double size before the agent starts,
                      so that it reads mathematics without zooming (a trial: compare a run
                      with `theon score` and `theon cost` before making it the default)
+  THEON_WINDOW_PAGES a number of pages, e.g. 8, to transcribe a long entry in parts of about that
+                     many pages, each by a fresh session (theon/windows.py); 0, the default, to
+                     do every entry in one session (a trial, like THEON_CLOSEUPS)
   THEON_FINISH       0 to stop after opening an entry's pull request, instead of reviewing,
                      fixing and merging it (the default, 1)
   THEON_REVIEWERS    the reviewers that finish an entry (default claude,codex; codex is
@@ -65,6 +68,7 @@ class Config:
     redraw_override: str | None = field(default_factory=lambda: os.environ.get("THEON_REDRAW_SKILL"))
     agent: str = field(default_factory=lambda: os.environ.get("THEON_AGENT", "claude"))
     closeups: bool = field(default_factory=lambda: os.environ.get("THEON_CLOSEUPS", "0") == "1")
+    window_pages: int = field(default_factory=lambda: int(os.environ.get("THEON_WINDOW_PAGES") or 0))
     finish: bool = field(default_factory=lambda: os.environ.get("THEON_FINISH", "1") != "0")
     reviewers: tuple[str, ...] = field(default_factory=lambda: tuple(
         r.strip() for r in os.environ.get("THEON_REVIEWERS", "claude,codex").split(",") if r.strip()))

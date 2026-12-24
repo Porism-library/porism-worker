@@ -420,6 +420,31 @@ reviewer who follows the rule cannot see it. Two things guard against that:
   rule's glyphs from the scan before reading the rule, and reports a rule it would have read
   the other way round (finding kind `glyph`).
 
+## Long entries in parts
+
+Every turn of a session reads the whole session again, so a long chapter costs more than its
+length ($8 to $12, against $1 to $3 for a short entry). With `THEON_WINDOW_PAGES=8` an entry
+of 12 pages or more is cut into windows of about 8 pages. Each is transcribed by a fresh
+session that gets the last paragraphs of the part before it, the elements still open there,
+every `xml:id` used so far and the earlier parts' notes. The entry is the parts set one after
+another (`theon/windows.py`). After each part the worker checks, with no agent, that the markup
+fits, no id or page comment is used twice, no page is skipped, and no passage of the scan's
+text around the join is there twice or not at all; a part that fails goes back once. What is
+still in doubt heads the pull request's warnings. A job that is cut short carries on at the
+first part that is missing.
+
+It is off by default until a chapter with a key has been run both ways (below).
+
+## References between entries: `theon xrefs`
+
+A reference into another entry is written as printed, with a comment that says what it means,
+since the target may not exist yet: `§ 5·32<!-- XREF: ch5, § 5·32 -->`. `theon xrefs DIR` says
+which of a book checkout's comments can become links now, and why the others cannot;
+`--write` makes them. It uses no agent, and links only where the comment names one entry,
+exactly one element of that entry carries the label named, and the printed words carry the
+same number. The printed words become the link's text. The catalog's *Link references*
+workflow runs it on every book and opens the pull requests.
+
 ## Measuring a change: `theon score` and `theon cost`
 
 Neither runs an agent or spends a token.

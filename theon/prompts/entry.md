@@ -62,8 +62,15 @@ READING
    comment before each numbered block or division.
 4. **References to other entries.** A reference to a whole entry is an `xref` to its id
    (the ids are in `survey.yml`). A reference to something inside another entry is written
-   as printed, followed by `<!-- XREF: what it points to -->`, since that entry may not be
-   transcribed yet. A reference to a part of your own entry is an `xref` to its id.
+   as printed, followed at once by `<!-- XREF: what it points to -->`, since that entry may not
+   be transcribed yet (where its file already holds the target, an `xref` to that `xml:id` is
+   as good). A script makes the links later, wherever it can match a comment to one place. So
+   write the comment for it: first the id of the entry, then the label as that
+   entry prints it, with nothing between the printed number and the comment:
+   `§ 5·32<!-- XREF: ch5, § 5·32 -->`, `Theorem 4<!-- XREF: ch2, Theorem 4 -->`,
+   `Props. 8, 9<!-- XREF: spirals, Props. 8, 9 -->`. Say when the target is outside the book
+   (`<!-- XREF: Volume II, not in this book -->`), and when you are not sure of it ("probably").
+   A reference to a part of your own entry is an `xref` to its id.
    **Renumbered divisions.** Where PreTeXt cannot keep a division's printed label (lettered
    parts A, B, C become sections numbered 1, 2, 3, say), every reference to that division,
    in your entry or anywhere else in the book, must still lead to it: an `xref` where the
@@ -76,7 +83,8 @@ READING
    printed words, as the link text of an `xref` to the element they mean (the paragraph,
    footnote, display or division on that page, given an `xml:id` with your entry's prefix
    if it is in your entry): `<xref ref="ch4-fn-2" text="custom">p. 18</xref>` (`text="custom"`, or PreTeXt adds its own number). Where the target is in
-   another entry, write the printed words and `<!-- XREF: page 18 (PDF 32), what it points to -->`.
+   another entry, write the printed words and `<!-- XREF: ch2, § 7, page 18 (PDF 32), what it points to -->`, naming the
+   smallest numbered thing it stands in.
 5. **Macros.** You may add macros the entry needs to `docinfo/macros` in
    `source/main.ptx`, one per line. Change nothing else in that file, and never change or
    remove a macro that is already there; reuse it where it fits.
