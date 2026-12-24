@@ -327,6 +327,24 @@ def cost_cmd(cfg: Config, args) -> int:
     return 0
 
 
+def xrefs_cmd(cfg: Config, args) -> int:
+    """Turn a book checkout's XREF comments into links, where the target is there: no agent, no tokens."""
+    from theon import xrefs
+    res = xrefs.link_checkout(args.dir, write=args.write)
+    if args.report:
+        Path(args.report).write_text(xrefs.report_md(res))
+    for l in res.links:
+        print(f"{l.entry}:{l.line}: {l.printed} -> {l.ref}")
+    print(f"{len(res.links)} link(s) {'made' if args.write else 'can be made (--write makes them)'}; "
+          f"{len(res.left)} reference(s) stay as comments")
+    for why, n in xrefs.reasons(res.left).most_common():
+        print(f"  {n:4} {why}")
+    if args.verbose:
+        for x in res.left:
+            print(f"{x.entry}:{x.line}: {x.comment} ({x.reason})")
+    return 0
+
+
 def glyphs_cmd(cfg: Config, args) -> int:
     """Draw a glyph sheet from a survey (or any YAML with `conventions` that carry crops)."""
     from pathlib import Path
@@ -494,6 +512,12 @@ def main(argv: list[str] | None = None) -> None:
     co.add_argument("--match", help="only logs whose name contains this (a book id, 'review', 'entry')")
     co.add_argument("--last", type=int, default=40, help="how many of the newest logs")
     co.set_defaults(fn=cost_cmd)
+    xr = sub.add_parser("xrefs", help="turn a book checkout's XREF comments into links (no agent, no tokens)")
+    xr.add_argument("dir", help="a checkout of the book repository")
+    xr.add_argument("--write", action="store_true", help="change the entries (default: only say what would change)")
+    xr.add_argument("--report", metavar="FILE", help="write what was done as Markdown, for a pull request")
+    xr.add_argument("--verbose", action="store_true", help="list the references that stay comments, and why")
+    xr.set_defaults(fn=xrefs_cmd)
     gl = sub.add_parser("glyphs", help="draw a book's glyph sheet from its survey and scan (no agent, no tokens)")
     gl.add_argument("scan", help="the scan (PDF)")
     gl.add_argument("survey", help="the survey (YAML) whose conventions carry crops")

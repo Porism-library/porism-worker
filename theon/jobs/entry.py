@@ -16,15 +16,17 @@ import io
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
+import sys
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from functools import lru_cache
 from importlib import resources
 from pathlib import Path
 
-from theon import __version__, agent, skill, tesseract, tools
+from theon import __version__, agent, skill, tesseract, tools, windows
 from theon.catalog import Job, load_yaml, read_file
 from theon.checks import PROSE_WORD
 from theon.config import Config
@@ -503,10 +505,13 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     jobdir = work / "transcription" / "entries" / eid
     py = skill.python(cfg)
     validate = f"bash {cfg.skill}/scripts/validate.sh"
-    scan_cmd = tools.install_scan(work, py, cfg.skill, pdf="transcription/original.pdf",
-                              text="transcription/original.txt",
-                              zoom_dir=f"transcription/entries/{eid}/zoom",
-                              assets=f"assets/{eid}", validate=f"{validate} .")
+
+    def install_scan(before_validating: str = "") -> str:
+        return tools.install_scan(work, py, cfg.skill, pdf="transcription/original.pdf",
+                                  text="transcription/original.txt",
+                                  zoom_dir=f"transcription/entries/{eid}/zoom",
+                                  assets=f"assets/{eid}", validate=f"{before_validating}{validate} .")
+    scan_cmd = install_scan()
     closeups = glyphs = 0
     if cfg.closeups:
         closeups = tools.closeups(work, py, first, last, f"transcription/entries/{eid}/closeups")
@@ -519,7 +524,7 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         log(f"glyph reference: {glyphs} place(s) from the scan" if glyphs else
             "glyph reference: none (the survey's census records no crops)")
     neighbour = lambda e: e and {"id": str(e["id"]), "title": str(e.get("title")), "pdf_pages": str(e.get("pdf_pages"))}
-    (jobdir / "job.yml").write_text(json.dumps({
+    job_file = {
         "job_id": job.job_id, "book_id": job.book_id, "book_title": job.title, "language": job.language,
         "entry": {"id": eid, "kind": str(se.get("kind")), "number": str(se.get("number") or ""),
                   "title": str(se.get("title")), "authors": authors, "printed_pages": str(se.get("pages") or ""),
@@ -536,7 +541,13 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
             "crop": f"./scan crop N X Y WIDTH HEIGHT K   (writes assets/{eid}-figure-K.pdf and .svg)",
             "validate": "./scan validate",
         },
-    }, indent=2, ensure_ascii=False) + "\n")
+    }
+
+    def set_window(window: dict | None) -> None:
+        """job.yml, with the pages and joins of one part of a long entry."""
+        (jobdir / "job.yml").write_text(json.dumps({**job_file, **({"window": window} if window else {})},
+                                                   indent=2, ensure_ascii=False) + "\n")
+    set_window(None)
 
     entry_path = work / "source" / "entries" / f"{eid}.ptx"
     if root_xml_id(eid) != eid and f'xml:id="{eid}"' in base_entry:
@@ -574,30 +585,29 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     results: list[dict] = json.loads(runs_file.read_text()) if runs_file.exists() else []
     report: EntryReport | None = None
     attempts: tuple[int, ...] = (1, 2)
-    if results and PLACEHOLDER not in entry_path.read_text():
+    plan = windows.plan(first, last, cfg.window_pages)
+    progress = jobdir / "parts" / "progress.json"
+    if progress.exists() and json.loads(progress.read_text())["plan"] != [list(w) for w in plan]:
+        progress.unlink()                 # another window size, or none: the parts do not fit
+    if progress.exists():
+        pass                              # a long entry cut short: run_windows carries on
+    elif results and PLACEHOLDER not in entry_path.read_text():
         report = check()
         if report.ok:
             log("using the transcription from an earlier run, which passes the checks")
             attempts = ()
-    if attempts and results:
+    if attempts and results and not progress.exists():
         # An earlier run's work that does not pass: start again from the book as it was, so
         # the agent does not inherit its files and the pull request counts only this run's.
         aside = _set_aside(cfg.work / job.slug, work, eid, base_main, base_entry, runs_file)
         log(f"an earlier run's work does not pass its checks; set aside in {aside}")
         results, report = [], None
     instructions = prompt_text(eid, bool(closeups), bool(glyphs))
-    for attempt in attempts:
-        if attempt == 2:
-            assert report is not None
-            instructions = (prompt_text(eid, bool(closeups), bool(glyphs)) + "\n\n## Your first transcription failed these checks\n\n"
-                            + "\n".join(f"- {e}" for e in report.errors)
-                            + f"\n\nYour work so far is in source/entries/{eid}.ptx. Correct it; keep what is right.")
-        logfile = cfg.logs / f"{_now().replace(':', '')}-{job.slug}-entry-{attempt}.jsonl"
-        log(f"agent: attempt {attempt}, log {logfile}")
-        res = agent.run(instructions, work, logfile, readable=[cfg.skill],
-                        writable=[f"source/entries/{eid}.ptx", "source/main.ptx", f"assets/{eid}-*",
-                                  f"transcription/entries/{eid}/**"],
-                        commands=[scan_cmd, validate],
+
+    def session(told: str, tag: str, writable: list[str], commands: list[str]) -> agent.AgentResult:
+        logfile = cfg.logs / f"{_now().replace(':', '')}-{job.slug}-entry-{tag}.jsonl"
+        log(f"agent: {tag}, log {logfile}")
+        res = agent.run(told, work, logfile, readable=[cfg.skill], writable=writable, commands=commands,
                         model=model, max_usd=max_usd, backend=cfg.agent)
         if pacer is not None:
             from theon.pacer import readings_from_event
@@ -605,6 +615,31 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         results.append({**dataclasses.asdict(res), "log": str(res.log), "finished": _now()})
         runs_file.write_text(json.dumps(results, indent=2))
         log(f"agent: ok={res.ok} turns={res.turns} {res.seconds}s " + (f"cost=${res.cost_usd}" if res.cost_usd is not None else f"tokens={res.usage}"))
+        return res
+
+    joins: list[str] = []
+    if attempts and len(plan) > 1:
+        log(f"{last - first + 1} pages: in {len(plan)} parts of about {cfg.window_pages}")
+        # Only ./scan: validating by hand would check the entry before its parts are joined.
+        install_scan(f"{shlex.quote(sys.executable)} -m theon.windows {eid} && ")
+        ocr = _read(work / "transcription" / "original.txt")
+        joined, joins = run_windows(cfg, job, work, plan, lambda told, tag, writable: session(told, tag, writable, [scan_cmd]),
+                                    instructions=instructions, set_window=set_window,
+                                    page_texts=ocr.split("\f") if ocr else None, progress=progress, log=log)
+        install_scan()
+        if not joined:
+            return Outcome(False, f"{eid} is not finished:\n" + "\n".join(f"- {e}" for e in joins))
+        report = check()
+        # What the checks of the whole entry still find goes to one session, as a second attempt.
+        attempts = () if report.ok else (2,)
+    for attempt in attempts:
+        if attempt == 2:
+            assert report is not None
+            instructions = (prompt_text(eid, bool(closeups), bool(glyphs)) + "\n\n## Your first transcription failed these checks\n\n"
+                            + "\n".join(f"- {e}" for e in report.errors)
+                            + f"\n\nYour work so far is in source/entries/{eid}.ptx. Correct it; keep what is right.")
+        res = session(instructions, str(attempt), [f"source/entries/{eid}.ptx", "source/main.ptx", f"assets/{eid}-*",
+                                                   f"transcription/entries/{eid}/**"], [scan_cmd, validate])
         report = check()
         if report.ok or not res.ok:
             break
@@ -619,6 +654,9 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     if not report.ok:
         return Outcome(False, f"{eid} failed its checks:\n" + "\n".join(f"- {e}" for e in report.errors),
                        report=report)
+
+    if len(plan) > 1 and joins:
+        report.warnings += joins
 
     # What goes into the pull request: the entry, added macros, figures, working papers.
     files: dict[str, str | bytes] = {f"source/entries/{eid}.ptx": entry_path.read_text()}
@@ -658,6 +696,69 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     pr = submit.open_pr(cfg, repo, f"entry/{eid}", finish, title=". ".join(x for x in (str(se.get("number") or ""), str(se.get("title"))) if x),
                         body=body, message=f"Transcribe {eid}: {se.get('title')}")
     return Outcome(True, f"opened {pr}", pr=pr, report=report, files=files)
+
+
+def run_windows(cfg: Config, job: Job, work: Path, plan: list[tuple[int, int]], session, *, instructions: str,
+                set_window, page_texts: list[str] | None, progress: Path, log=print) -> tuple[bool, list[str]]:
+    """Transcribe the entry part by part (theon/windows.py) and join the parts into its file.
+    `session(instructions, tag, writable)` runs one agent; `set_window(state)` puts the part's
+    window into job.yml.  `progress` keeps the finished parts, so that a job cut short carries
+    on where it stopped.  Returns (joined, what a reviewer should look at first at the joins),
+    or (False, the errors)."""
+    eid = job.entry_id
+    assert eid
+    base = f"transcription/entries/{eid}"
+    done = json.loads(progress.read_text()) if progress.exists() else {}
+    parts: list[str] = done.get("parts", [])
+    doubts: list[str] = done.get("doubts", [])
+    if parts:
+        log(f"parts 1-{len(parts)} of {len(plan)} are there from an earlier run")
+    for k in range(len(parts) + 1, len(plan) + 1):
+        for i, text in enumerate(parts, 1):
+            windows.part_path(work, eid, i).write_text(text)
+        mine = windows.part_path(work, eid, k)
+        mine.parent.mkdir(parents=True, exist_ok=True)
+        mine.unlink(missing_ok=True)
+        set_window(windows.state(parts, plan, k))
+        figures = [int(m.group(1)) for p in (work / "assets").glob(f"{eid}-figure-*")
+                   if (m := re.search(r"-figure-(\d+)\.", p.name))]
+        told = instructions + windows.prompt_text(eid, plan, k, max(figures, default=0) + 1)
+        writable = [f"{base}/parts/part-{k}.ptx", f"{base}/notes-{k}.md", f"{base}/manifest-{k}.md", f"{base}/zoom/**",
+                    f"source/entries/{eid}.ptx", "source/main.ptx", f"assets/{eid}-*"]
+        rep = windows.PartReport()
+        for attempt in (1, 2):
+            again = "" if attempt == 1 else (
+                "\n\n## Your part did not pass these checks\n\n" + "\n".join(f"- {e}" for e in rep.errors + rep.doubts)
+                + f"\n\nIt is in {base}/parts/part-{k}.ptx. Correct it there; keep what is right.")
+            log(f"part {k} of {len(plan)}: PDF {plan[k - 1][0]}-{plan[k - 1][1]}")
+            res = session(told + again, f"part{k}-{attempt}", writable)
+            if not mine.exists():
+                return False, [f"part {k}: the agent wrote nothing and stopped; it said: {(res.text or '(nothing)')[-2000:]}"]
+            if not res.ok:
+                return False, [f"part {k}: the agent's run did not finish"]
+            rep = windows.check_part([*parts, mine.read_text()], plan, page_texts)
+            if rep.clean:
+                break
+            log(f"part {k}: " + "; ".join(rep.errors + rep.doubts))
+        if rep.errors:
+            return False, [f"part {k}: {e}" for e in rep.errors]
+        doubts += [f"join before PDF {plan[k - 1][0]}: {d}" for d in rep.doubts]
+        parts.append(mine.read_text())
+        progress.write_text(json.dumps({"plan": plan, "parts": parts, "doubts": doubts}))
+    text = windows.join(parts)
+    # References to a later part were left as comments: their targets are all there now.
+    from theon import xrefs
+    linked = xrefs.link({eid: text}, within=True)
+    if linked.links:
+        log(f"{len(linked.links)} reference(s) between the parts are now links")
+    (work / "source" / "entries" / f"{eid}.ptx").write_text(linked.texts[eid])
+    for name in ("manifest", "notes"):
+        got = [(k, work / base / f"{name}-{k}.md") for k in range(1, len(plan) + 1)]
+        (work / base / f"{name}.md").write_text("\n\n".join(
+            f"## Part {k}: PDF {plan[k - 1][0]}-{plan[k - 1][1]}\n\n{p.read_text().strip()}" for k, p in got if p.exists()) + "\n")
+    set_window(None)
+    progress.unlink(missing_ok=True)
+    return True, doubts
 
 
 def summary_md(job: Job, se: dict, report: EntryReport, made: dict, links: ScanLinks, pages: range,

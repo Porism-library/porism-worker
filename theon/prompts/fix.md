@@ -41,10 +41,10 @@ transcription, and decide:
   question: keep the sensible reading with a comment saying what the page shows, and
   decide it `fixed` or `rejected`. Nor is anything `conventions.md` or the standing rules
   already settle (line-end hyphens, short radicals, a doubled footnote mark, how printed
-  numbers are kept), nor a reference into an entry that is still a placeholder: the
-  printed words with an `<!-- XREF: ... -->` comment are right until that entry is
-  transcribed, so a finding asking for an `xref` there is `rejected` (add the comment if
-  it is missing). Before writing a question about a faint mark, zoom it at the largest
+  numbers are kept), nor a reference into another entry: the printed words with an
+  `<!-- XREF: ... -->` comment are right, since a script turns those comments into links
+  later, so a finding asking for an `xref` there is `rejected` (add the comment if it is
+  missing: the target entry's id, then its printed label, as in `<!-- XREF: ch5, § 5·32 -->`). Before writing a question about a faint mark, zoom it at the largest
   size `./scan zoom` allows.
   A question of severity `meaning` is also shown to the reader, as a note on the page. Put
   the comment `<!-- READING 1 -->` (then 2, 3, ...) in the entry's running text, inside a

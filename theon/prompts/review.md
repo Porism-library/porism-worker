@@ -55,10 +55,10 @@ only what you report, so a miss is worse than a doubtful report clearly marked a
   `transcription/conventions.md` says it keeps its printed numbers: then a printed number
   that is missing, changed or replaced by a PreTeXt number is a finding.
 - References to divisions are `xref`s; page references keep the printed words as the text
-  of an `xref`. A reference into an entry that is still a placeholder ("Not yet
-  transcribed") stays as the printed words with an `<!-- XREF: ... -->` comment, as the
-  entry rules say: that is not a finding. Report it only if the comment is missing or the
-  printed words differ from the page.
+  of an `xref`. A reference into another entry may stay as the printed words with an
+  `<!-- XREF: ... -->` comment, transcribed or not: a script turns those comments into links
+  later, so that is not a finding. Report it only if the comment is missing or names the
+  wrong target, or the printed words differ from the page.
 
 ## Method
 
