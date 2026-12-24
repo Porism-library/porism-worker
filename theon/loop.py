@@ -19,9 +19,11 @@ import shutil
 import signal
 import threading
 import time
+from dataclasses import replace
 from datetime import datetime
 
-from theon import __version__, catalog, gh
+from theon import __version__, catalog, gh, models
+from theon.claims import parse_time
 from theon.config import Config
 from theon.version import UpdateCheck
 
@@ -193,10 +195,12 @@ def pick(cfg: Config, jobs: list[catalog.Job], *, dry_run: bool, book: str | Non
     candidates = [j for j in able if not locked_here(cfg, j)]
 
     # A maintainer's worker finishes its own entries on the spot (finish_entry), so it leaves
-    # their review jobs alone: taking one would review the same pull request twice.  A fix is
-    # not finished on the spot, so its review job is taken like any other.
+    # their review jobs alone: taking one would review the same pull request twice.  One that is
+    # still open half a day later is left over from a finish that failed or was stopped, and
+    # nobody else may be able to review it, so it is taken.  A fix is not finished on the spot,
+    # so its review job is taken like any other.
     candidates = [j for j in candidates if not (j.kind == "review" and not reviewjob.fix_of(j) and me and cfg.finish
-                                                and j.transcribed_by == me and finishes_own(cfg, j))]
+                                                and j.transcribed_by == me and not left_over(cfg, j) and finishes_own(cfg, j))]
     mine = [j for j in candidates if me and j.claim.status == "claimed" and j.claim.by == me]
     if mine:
         return mine[0]
@@ -210,6 +214,17 @@ def pick(cfg: Config, jobs: list[catalog.Job], *, dry_run: bool, book: str | Non
     usable.sort(key=lambda j: (-j.priority, j.kind == "scout", j.kind == "figures",
                                j.scan is None or fetch.cached(cfg, j.scan) is None))
     return usable[0] if usable else None
+
+
+LEFT_OVER_AFTER_S = 12 * 3600
+
+
+def left_over(cfg: Config, review: catalog.Job) -> bool:
+    """Whether a review job of our own entry is one that finishing on the spot did not settle:
+    open for half a day, and no worker on this machine still at the entry."""
+    if not review.opened or time.time() - parse_time(review.opened).timestamp() < LEFT_OVER_AFTER_S:
+        return False
+    return not locked_here(cfg, replace(review, job_id=review.job_id.removesuffix("/review")))
 
 
 _pilot_cache: dict[str, tuple[float, str]] = {}
@@ -267,7 +282,7 @@ def precheck(job: catalog.Job) -> str | None:
 def do_job(cfg: Config, job: catalog.Job, *, model=None, dry_run=False, max_usd=None, pacer=None) -> str:
     """Claim, run, and submit or release one job.  Returns "done" (submitted, or a dry run that
     passed), "declined" (the job's own outcome said no, e.g. a poor scan; released with a note),
-    "skipped" (not claimed) or "error" (the worker failed; released)."""
+    "skipped" (not claimed), "limit" (not claimed: this login holds as many jobs as it may) or "error" (the worker failed; released)."""
     from theon.jobs import entry, figures, fix, reviewjob, scout, skilljob, survey
     runner = {"entry": entry.run, "survey": survey.run, "scout": scout.run, "review": reviewjob.run,
               "figures": figures.run, "fix": fix.run, "skill": skilljob.run}[job.kind]
@@ -290,6 +305,9 @@ def _do_job(cfg: Config, job: catalog.Job, runner, *, model=None, dry_run=False,
     if not dry_run:
         try:
             catalog.claim(cfg.catalog, job)
+        except catalog.ClaimLimit as e:
+            log(f"the catalog turned down the claim on #{job.issue}: {e}")
+            return "limit"
         except catalog.ClaimLost as e:
             log(f"not ours: {e}")
             return "skipped"
@@ -410,6 +428,18 @@ def run_loop(cfg: Config, *, pacer, model=None, max_usd=None, book=None, once=Fa
     stopper = Stopper(cfg)
     log(f"theon {__version__}")
     newer = UpdateCheck(__version__)
+    # Asked once, before any claim; each agent run checks again what really answered.
+    name = models.running(cfg.agent, model, cfg.state) if set(kinds) & set(models.KINDS) else None
+    light = models.problem(name, cfg.agent) if name is not None else None
+    if name:
+        log(f"model: {name}")
+    if light and dry_run:
+        log(f"{light} This dry run goes on, but its result will not be handed in.")
+    elif light and not job_id:
+        log(f"not starting: {light} Or choose jobs that any model may do: "
+            f"--kinds {','.join(k for k in SUPPORTED if k not in models.KINDS and k != 'skill')}")
+        stopper.restore()
+        return 1
     idle = 0
     unanswered = 0                    # times in a row GitHub gave an error between jobs
     failed: set[str] = set()          # jobs that failed on this machine: not retried this session
@@ -428,6 +458,9 @@ def run_loop(cfg: Config, *, pacer, model=None, max_usd=None, book=None, once=Fa
                         job = next((j for j in jobs if j.job_id == job_id or str(j.issue) == job_id.lstrip("#")), None)
                         if job is None:
                             log(f"no open job {job_id}")
+                            return 1
+                        if light and not dry_run and job.kind in models.KINDS:
+                            log(f"not starting: {light}")
                             return 1
                     else:
                         cannot: dict[str, str] = {}
@@ -472,6 +505,10 @@ def run_loop(cfg: Config, *, pacer, model=None, max_usd=None, book=None, once=Fa
             result = do_job(cfg, job, model=model, dry_run=dry_run, max_usd=max_usd, pacer=pacer)
             if once or job_id:
                 return 0 if result == "done" else 1
+            if result == "limit":         # the next job would be refused too: wait for one to be handed in
+                log("looking again in an hour")
+                stopper.sleep(3600, every=lambda: renew_idle(cfg))
+                continue
             if result != "done":
                 failed.add(job.job_id)
             if result == "error":

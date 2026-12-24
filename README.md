@@ -63,7 +63,9 @@ finished by the worker that did it:
   the record is in it. A reviewer who cannot push to the transcriber's fork hands in a pull
   request of their own holding the transcriber's commits, which the bot merges instead. A
   review whose corrections do not validate, or whose edits do not match its decisions, is
-  not handed in: the job is released with the reason, for a person.
+  not handed in: the job is released with the reason, for a person. A maintainer's worker leaves
+  the review jobs of its own entries alone while it finishes them on the spot, and takes one that
+  is still open after 12 hours, since that finish must have failed or been stopped.
 
 ### Fix jobs: does the text say what the scan prints?
 
@@ -157,6 +159,7 @@ A survey job:
 2. Comments `/claim` on the job's issue and waits for the catalog's bot to name this
    volunteer as the holder. If the bot gives the job to someone else, or does not answer
    in 5 minutes, the worker does not start.
+   When this login already holds as many jobs as the catalog allows (3 at once), the loop waits an hour and tries again.
 3. Fetches the scan, from Internet Archive only (or uses one you added by hand), by the identifier on the record, and
    checks it against the archive's md5 (and the record's sha256 if one is pinned). Scans
    are cached under `~/.local/state/theon/scans`, never committed.
@@ -249,7 +252,7 @@ sandbox of its own on native Windows, but the worker's other parts still need Li
 Codex uses its Linux sandbox, which the `Windows` workflow checks as well.
 
 ```sh
-uv tool install git+https://github.com/porism-library/porism-worker
+uv tool install git+https://github.com/porism-library/porism-worker@TAG   # the newest release's tag
 theon doctor                 # tools and logins
 theon setup                  # gets the pinned pdf-to-pretext and PreTeXt
 theon jobs                   # what is open, and who holds what
@@ -261,16 +264,19 @@ theon usage                  # your plan's usage windows and whether a job would
 theon stop                   # stop a running worker after its current step
 ```
 
+The [newest release](https://github.com/porism-library/porism-worker/releases/latest) and the
+[Contribute page](https://porism-library.github.io/porism-catalog/contribute/#run) give the first line with its tag
+filled in.
+
 **Versions and updates.** The version is the date and UTC time of the commit the worker was built
 from, and the commit itself: `2026.12.23.1608+g122daef` is commit `122daef` of December 23, 2026,
 16:08 UTC. Every merge to `main` is therefore a new version, with no number to raise by hand
-(`theon/version.py`). `theon doctor`, and `theon work` when it starts and once an hour, say when a
-newer one is out. To update, stop the worker, then:
-
-```sh
-uv tool upgrade porism-worker
-theon setup                  # in case the pinned skills moved
-```
+(`theon/version.py`). A merge reaches no volunteer until a maintainer releases it: **Actions → Release →
+Run workflow** runs the tests, tags the newest commit on `main` (`v2026.12.23.1608`) and publishes a
+GitHub Release. `theon doctor`, and `theon work` when it starts and once an hour, say when a newer
+release is out and give the command to install it. To update, stop the worker, run that command, then
+`theon setup`, in case the pinned skills moved. (`uv tool upgrade` does nothing for a worker installed
+from a tag, which never changes.)
 
 Please give the version from `theon --version` when you report a problem.
 
@@ -280,6 +286,20 @@ gives the job back with `/release`. Work done so far stays in the job's folder.
 If a job fails with an error, the worker gives it back with `/release` and the error, does not
 take it again in this run, and goes on to the next job. Three errors in a row stop the loop, since
 then the trouble is usually this machine.
+
+## Which models may write mathematics
+
+Entries, the survey's glyph census, and the review and fix jobs that correct an entry need a strong
+model: Claude Opus 5.5 or later, Claude Fable 5 or later, GPT-6.1 Sol or later, or GPT-6 Astra or later. A
+light model's entry can pass every check and still read look-alike symbols wrongly. Before claiming
+anything, `theon work` asks the agent which model it would run (this costs no tokens) and stops if it is
+below the floor, saying what to add. Some Claude plans start Claude Code on Sonnet: use
+`theon work --loop --model opus`. With Codex, name the model (`--model gpt-6.1-sol`), since its default
+changes between releases. A run also stops if another model answers part-way.
+
+Scouting and figures jobs run on any model (`--kinds figures,scout`). `--dry-run` does too, so that models can be
+compared with `theon score`; what a lighter model wrote in a dry run is never handed in. The floor is the list in
+`theon/models.py`. Every pull request names the agent and the model that made it.
 
 ## Claude Code or Codex
 

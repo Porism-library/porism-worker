@@ -10,6 +10,13 @@ from theon.config import Config
 LIMIT = "gh: API rate limit exceeded for user ID 1. (HTTP 403)"
 
 
+@pytest.fixture(autouse=True)
+def no_model_question(monkeypatch):
+    """The loop asks the agent which model it runs: not in a test."""
+    from theon import models
+    monkeypatch.setattr(models, "running", lambda *a: None)
+
+
 def fake_gh(monkeypatch, answers, remaining=0, reset_in=600):
     """`gh` gives these answers in turn (a string is an error); returns the calls and the sleeps."""
     calls, slept, left = [], [], list(answers)

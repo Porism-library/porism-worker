@@ -321,7 +321,7 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     files = {"backlog.csv": write_backlog(columns, backlog)}
     for d in proposals:
         files[f"books/{d.record_id}.yml"] = dumps(order_record(d.record))
-    body = summary_md(job, ordered, summaries)
+    body = summary_md(job, ordered, summaries, made_by)
     result = work / "result"
     for rel, text in {**files, "PR.md": body}.items():
         (result / rel).parent.mkdir(parents=True, exist_ok=True)
@@ -354,7 +354,7 @@ def order_record(rec: dict):
     return m
 
 
-def summary_md(job: Job, decisions: list[Decision], summaries: dict[str, dict]) -> str:
+def summary_md(job: Job, decisions: list[Decision], summaries: dict[str, dict], made_by: str) -> str:
     prop = [d for d in decisions if d.propose]
     rej = [d for d in decisions if not d.propose]
     lines = [f"Scout job #{job.issue} (`{job.job_id}`) checked {len(decisions)} backlog items: "
@@ -382,5 +382,5 @@ def summary_md(job: Job, decisions: list[Decision], summaries: dict[str, dict]) 
     if rej:
         lines += ["", "Turned back (marked in `backlog.csv`):", ""]
         lines += [f"- [{d.ia_id}](https://archive.org/details/{d.ia_id}): {d.reason}" for d in rej]
-    lines += ["", f"Made by porism-worker {__version__}."]
+    lines += ["", f"Made by {made_by}."]
     return "\n".join(lines) + "\n"

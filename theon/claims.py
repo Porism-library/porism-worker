@@ -20,6 +20,8 @@ from datetime import datetime, timedelta, timezone
 LEASE_HOURS = 48
 RENEW_EVERY_HOURS = 6
 STATUS_MARKER = "<!-- porism-claim-status -->"
+# In a command's own comment, once the bot turned it down for a limit (jobs held at once, days renewed).
+LIMIT_MARKER = "<!-- porism-claim-limit -->"
 _STATE = re.compile(r"<!-- porism-state (\{.*?\}) -->", re.S)
 _COMMAND = re.compile(r"^\s*/(claim|renew|release|submit)\b(.*)$", re.I | re.M)
 _PR = re.compile(r"https://github\.com/[\w.-]+/[\w.-]+/pull/\d+")

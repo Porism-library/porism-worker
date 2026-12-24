@@ -1,8 +1,18 @@
+from dataclasses import replace
+from datetime import datetime, timedelta, timezone
+
 import pytest
 
 from theon import catalog, loop, skill, tesseract
 from theon.catalog import Job, Scan
 from theon.config import Config
+
+
+@pytest.fixture(autouse=True)
+def no_model_question(monkeypatch):
+    """The loop asks the agent which model it runs: not in a test."""
+    from theon import models
+    monkeypatch.setattr(models, "running", lambda *a: None)
 
 
 def job(n, lang="en", kind="survey"):
@@ -128,3 +138,42 @@ def test_a_volunteer_who_is_not_a_reviewer_leaves_review_jobs_alone(only_english
     assert got.job_id == survey.job_id and "reviewers.yml" in cannot[review.job_id]
     review.reviewers = ["Volunteer"]
     assert loop.pick(Config(), [review], dry_run=False).job_id == review.job_id
+
+
+def test_at_the_catalogs_claim_limit_the_loop_waits_instead_of_trying_every_job(only_english, tmp_path, monkeypatch):
+    monkeypatch.setenv("THEON_STATE", str(tmp_path))
+    asked, slept = [], []
+
+    def refuse(repo, j):
+        asked.append(j.issue)
+        raise catalog.ClaimLimit("already holds 3 jobs")
+    monkeypatch.setattr(catalog, "list_jobs", lambda repo: [job(1), job(2)])
+    monkeypatch.setattr(catalog, "claim", refuse)
+    monkeypatch.setattr(loop, "renew_held", lambda *a, **k: None)
+    monkeypatch.setattr(loop.gh, "login", lambda: "me")
+    monkeypatch.setattr(loop.Stopper, "sleep", lambda self, s, every=None: slept.append(s))
+    stops = iter([False, False, True])
+    monkeypatch.setattr(loop.Stopper, "requested", property(lambda self: next(stops)))
+    assert loop.run_loop(Config(), pacer=None) == 0
+    assert asked == [1, 1] and slept == [3600, 3600]     # the same job again, an hour later
+
+
+def test_a_maintainers_own_review_job_is_taken_only_once_it_is_left_over(only_english, tmp_path, monkeypatch):
+    monkeypatch.setenv("THEON_STATE", str(tmp_path))
+    monkeypatch.setattr(loop.gh, "login", lambda: "me")
+    monkeypatch.setattr(loop, "finishes_own", lambda cfg, j: True)
+    monkeypatch.setattr(loop, "precheck", lambda j: None)
+    cfg = Config()
+    cfg.finish = True
+
+    def review(hours, by="me"):
+        opened = datetime.now(timezone.utc) - timedelta(hours=hours)
+        return replace(job(1, kind="review"), job_id="book1/ch1/review", entry_id="ch1", transcribed_by=by,
+                       opened=opened.strftime("%Y-%m-%dT%H:%M:%SZ"))
+    assert loop.pick(cfg, [review(2)], dry_run=False) is None
+    assert loop.pick(cfg, [review(2, by="ann")], dry_run=False)
+    assert loop.pick(cfg, [review(13)], dry_run=False)
+    # A worker on this machine is still at the entry.
+    lock = loop.JobLock(cfg, replace(job(1), job_id="book1/ch1"))
+    assert lock.acquire()
+    assert loop.pick(cfg, [review(13)], dry_run=False) is None

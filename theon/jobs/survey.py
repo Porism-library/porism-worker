@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from importlib import resources
 from pathlib import Path
 
-from theon import __version__, agent, skill, tesseract, tools
+from theon import __version__, agent, models, skill, tesseract, tools
 from theon.catalog import Job
 from theon.checks import Report, check_survey, ocr_quality
 from theon.config import Config
@@ -132,7 +132,10 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     runs_file = cfg.work / job.slug / "agent-runs.json"
     results: list[dict] = json.loads(runs_file.read_text()) if runs_file.exists() else []
     attempts: tuple[int, ...] = (1, 2)
-    if out.exists() and results:
+    light = None if dry_run else models.too_light(results)
+    if light:
+        log(f"an earlier run here used {light}, which may not write a glyph census: surveying afresh")
+    elif out.exists() and results:
         # A survey from an earlier run (a dry run, or one stopped before submitting): use it
         # if it still passes the checks, rather than spending the agent's time again.
         survey, bad = load_survey(out)
@@ -143,7 +146,7 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
             log("using the survey from an earlier run, which passes the checks")
             attempts = ()
     if attempts == (1, 2) and results:
-        # Earlier runs whose survey does not pass: start again, counting only this run's.
+        # Earlier runs whose survey does not pass (or is a light model's): start again, counting only this run's.
         runs_file.rename(runs_file.with_name(f"agent-runs.earlier-{_now().replace(':', '')}.json"))
         if out.exists():
             out.rename(out.with_name(f"survey.earlier-{_now().replace(':', '')}.yml"))
@@ -159,7 +162,7 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         log(f"agent: attempt {attempt}, log {logfile}")
         res = agent.run(instructions, project, logfile,
                         readable=[cfg.skill], writable=["transcription/survey.yml", "transcription/zoom/**"],
-                        commands=[scan_cmd], model=model, max_usd=max_usd, backend=cfg.agent)
+                        commands=[scan_cmd], model=model, max_usd=max_usd, backend=cfg.agent, floor=not dry_run)
         if pacer is not None:
             from theon.pacer import readings_from_event
             pacer.record([r for e in res.rate_limit_events or [] for r in readings_from_event(e, e["observed_at"])])
@@ -197,7 +200,7 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         "surveyed": _now(),
         "made_with": {"worker": f"porism-worker {__version__}", "skill": f"pdf-to-pretext {skill.commit(cfg)}",
                       "agent": agent.label(last),
-                      "model": last.get("model"), "agent_runs": len(results),
+                      "model": models.used(results), "agent_runs": len(results),
                       "cost_usd": round(sum(spent), 2) if spent else None, "tokens": agent.tokens(results),
                       "minutes": round(sum(r.get("seconds") or 0 for r in results) / 60, 1)},
         "scan": {"provider": job.scan.provider, "provider_id": job.scan.provider_id, "file": scan["file"],

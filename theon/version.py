@@ -2,7 +2,8 @@
 
 2026.12.23.1608+g122daef is the commit 122daef, made on December 23, 2026 at 16:08 UTC (the
 last number is the time without leading zeros: 5 is 00:05).  Nobody raises it by hand: every
-merge to main is a new commit, so it has a later version.  `hatch_build.py` works it out from
+merge to main is a new commit, so it has a later version.  Volunteers install a release: the
+tag v2026.12.23.1608 that a maintainer puts on that commit with the Release workflow.  `hatch_build.py` works it out from
 git when the worker is built, and an installed worker reads it from its package metadata; a
 worker run from a checkout asks git each time, and says `.dirty` when files were changed.
 
@@ -58,13 +59,21 @@ def current() -> str:
         return UNKNOWN
 
 
+def tag(version: str) -> str:
+    return "v" + version.partition("+")[0]
+
+
+def install_command(version: str) -> str:
+    return f"uv tool install git+https://github.com/{REPO}@{tag(version)}"
+
+
 def latest() -> str:
-    """The version of the newest commit on main.  Raises gh.GitHubError if GitHub does not answer."""
+    """The version of the newest release.  Raises gh.GitHubError if GitHub does not answer, or
+    there is none yet."""
     from theon import gh
-    c = gh.api(f"repos/{REPO}/commits/main")
-    assert isinstance(c, dict)
-    when = dt.datetime.fromisoformat(c["commit"]["committer"]["date"].replace("Z", "+00:00"))
-    return format_version(when, c["sha"])
+    r = gh.api(f"repos/{REPO}/releases/latest")
+    assert isinstance(r, dict)
+    return str(r["tag_name"]).removeprefix("v")
 
 
 def update_note(mine: str, newest: str) -> str | None:
@@ -72,7 +81,7 @@ def update_note(mine: str, newest: str) -> str | None:
     if release(newest) <= release(mine):
         return None
     return (f"a newer version of the worker is out: {newest} (this is {mine}). "
-            "Stop the worker, then run `uv tool upgrade porism-worker` and `theon setup`.")
+            f"Stop the worker, then run `{install_command(newest)}` and `theon setup`.")
 
 
 class UpdateCheck:

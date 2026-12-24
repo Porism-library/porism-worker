@@ -1,0 +1,39 @@
+name: Release
+# Puts a release in volunteers' hands: tags the newest commit on main with its version
+# (theon/version.py) and publishes it as a GitHub Release.  Volunteers install a tag, so a merge
+# to main reaches nobody until a maintainer runs this: Actions, Release, Run workflow.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release
+jobs:
+  test:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+      - run: uv run --extra test pytest -q
+  # The only job that may write to the repository runs no third-party code besides the checkout.
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Tag this commit and publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - > notes.md <<'PY'
+          import runpy
+          from pathlib import Path
+          v = runpy.run_path("theon/version.py")
+          version = v["from_git"](Path("."))
+          Path("tag").write_text(v["tag"](version))
+          print(f"Install or update (stop a running worker first):\n\n```sh\n{v['install_command'](version)}\ntheon setup\n```")
+          PY
+          gh release create "$(cat tag)" --target "$GITHUB_SHA" --title "$(cat tag)" --notes-file notes.md --generate-notes

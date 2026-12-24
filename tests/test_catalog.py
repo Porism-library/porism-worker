@@ -85,3 +85,20 @@ def test_a_record_is_read_again_only_when_it_changed(monkeypatch):
     got = catalog.read_records("o/r", {"a", "b"})
     assert read == ["books/a.yml", "books/b.yml", "books/b.yml"]
     assert (got["a"]["title"], got["b"]["title"]) == (1, 2)
+
+
+def test_a_claim_over_the_catalogs_limit_is_told_apart_from_a_lost_one(monkeypatch):
+    late = "2999-01-01T00:00:00Z"
+    status = {"id": 8, "user": "bot", "is_bot": True, "created_at": late, "updated_at": late,
+              "body": '<!-- porism-claim-status --><!-- porism-state {"status":"open","by":null} -->'}
+    mine = {"id": 7, "user": "me", "is_bot": False, "created_at": late, "updated_at": late,
+            "body": "> /claim\n\n<!-- porism-claim-limit -->\n**Not counted.** This account already holds 3 jobs"}
+    seen = iter([[], [mine, status]])
+    monkeypatch.setattr(gh, "login", lambda: "me")
+    monkeypatch.setattr(gh, "issue_comments", lambda repo, n: next(seen))
+    monkeypatch.setattr(gh, "comment", lambda repo, n, body: {"id": 7, "created_at": late})
+    monkeypatch.setattr(gh, "mute", lambda repo, n: None)
+    monkeypatch.setattr(catalog.time, "sleep", lambda s: None)
+    job = catalog.Job("b/ch1", "entry", 1, "b", "T", "en", None, None)
+    with pytest.raises(catalog.ClaimLimit, match="already holds 3 jobs"):
+        catalog.claim("o/r", job)
