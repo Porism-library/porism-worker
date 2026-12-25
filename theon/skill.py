@@ -16,7 +16,9 @@ def _check_out(repo: str, commit: str, dest: Path) -> None:
         shutil.rmtree(tmp)
     tmp.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(["git", "init", "-q", str(tmp)], check=True)
-    subprocess.run(["git", "-C", str(tmp), "fetch", "-q", "--depth", "1", repo, commit], check=True)
+    # GitHub asks for a login when an address does not exist: fail then, instead of waiting for one.
+    subprocess.run(["git", "-C", str(tmp), "fetch", "-q", "--depth", "1", repo, commit], check=True,
+                   env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
     subprocess.run(["git", "-C", str(tmp), "checkout", "-q", "FETCH_HEAD"], check=True)
     tmp.rename(dest)
 
