@@ -167,7 +167,7 @@ def doctor(cfg: Config, args) -> int:
              "`claude -p /usage` gave no reading; the worker will rely on its agents' rate-limit events"),
          required=False)
     skill_ok = (cfg.skill / "SKILL.md").exists()
-    line(skill_ok, "pdf-to-pretext skill", str(cfg.skill) if skill_ok else "run `theon setup`", required=False)
+    line(skill_ok, "scan-to-pretext skill", str(cfg.skill) if skill_ok else "run `theon setup`", required=False)
     if skill_ok:
         python_ok = skill.python_ready(cfg)
         line(python_ok, "the skill's Python", "" if python_ok else "not set up: run `theon setup` again")

@@ -37,7 +37,7 @@ def test_install_scan_and_pagetext(tmp_path):
 
 def test_zoom_with_the_skill(tmp_path):
     import os
-    skill = Path(os.environ.get("THEON_TEST_SKILL", Path.home() / "znorwood2/pdf-to-pretext/skill/pdf-to-pretext"))
+    skill = Path(os.environ.get("THEON_TEST_SKILL", Path.home() / "znorwood2/scan-to-pretext/skill/scan-to-pretext"))
     if not (skill / "scripts/pdftool.py").exists():
         pytest.skip("no skill checkout")
     try:

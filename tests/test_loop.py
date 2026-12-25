@@ -82,7 +82,7 @@ def test_three_errors_in_a_row_stop_the_loop(only_english, tmp_path, monkeypatch
 
 
 def test_skill_error_carries_tesseract_message(tmp_path, monkeypatch):
-    script = tmp_path / "skill/pdf-to-pretext/scripts"
+    script = tmp_path / "skill/scan-to-pretext/scripts"
     script.mkdir(parents=True)
     (script / "new-transcription.sh").write_text("echo 'reading it with Tesseract, language lat ...'; exit 1\n")
     monkeypatch.setenv("THEON_SKILL", str(tmp_path))

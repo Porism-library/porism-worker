@@ -1,4 +1,4 @@
-"""The pdf-to-pretext skill, at the commit this worker pins."""
+"""The scan-to-pretext skill, at the commit this worker pins."""
 from __future__ import annotations
 
 import os
@@ -6,17 +6,25 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from theon.config import REDRAW_COMMIT, REDRAW_REPO, SKILL_BRANCH, SKILL_COMMIT, SKILL_REPO, Config
+from theon.config import REDRAW_COMMIT, REDRAW_REPO, SKILL_COMMIT, SKILL_REPO, Config
+
+
+def _check_out(repo: str, commit: str, dest: Path) -> None:
+    """The one commit (its full name) of `repo` at `dest`, whole or not at all."""
+    tmp = dest.with_name(dest.name + ".partial")
+    if tmp.exists():
+        shutil.rmtree(tmp)
+    tmp.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["git", "init", "-q", str(tmp)], check=True)
+    subprocess.run(["git", "-C", str(tmp), "fetch", "-q", "--depth", "1", repo, commit], check=True)
+    subprocess.run(["git", "-C", str(tmp), "checkout", "-q", "FETCH_HEAD"], check=True)
+    tmp.rename(dest)
 
 
 def ensure(cfg: Config, update_pretext: bool = True) -> Path:
     """Check out the pinned skill (once) and run its setup.  Returns the skill directory."""
     if not cfg.skill_override and not (cfg.skill / "SKILL.md").exists():
-        d = cfg.skill_dir
-        d.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["git", "init", "-q", str(d)], check=True)
-        subprocess.run(["git", "-C", str(d), "fetch", "-q", "--depth", "50", SKILL_REPO, SKILL_BRANCH], check=True)
-        subprocess.run(["git", "-C", str(d), "checkout", "-q", SKILL_COMMIT], check=True)
+        _check_out(SKILL_REPO, SKILL_COMMIT, cfg.skill_dir)
     if update_pretext:
         drop_broken_venv()
         subprocess.run(["bash", str(cfg.skill / "scripts/setup.sh")], check=False)
@@ -27,14 +35,7 @@ def ensure_redraw(cfg: Config) -> Path:
     """Check out the pinned prefigure-redraw skill (once), for figures jobs.  Returns its directory."""
     d = cfg.redraw_skill
     if not cfg.redraw_override and not (d / "SKILL.md").exists():
-        tmp = d.with_name(d.name + ".partial")
-        if tmp.exists():
-            shutil.rmtree(tmp)
-        tmp.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["git", "init", "-q", str(tmp)], check=True)
-        subprocess.run(["git", "-C", str(tmp), "fetch", "-q", "--depth", "1", REDRAW_REPO, REDRAW_COMMIT], check=True)
-        subprocess.run(["git", "-C", str(tmp), "checkout", "-q", "FETCH_HEAD"], check=True)
-        tmp.rename(d)
+        _check_out(REDRAW_REPO, REDRAW_COMMIT, d)
     if not (d / "SKILL.md").exists():
         raise FileNotFoundError(f"no prefigure-redraw skill at {d} (THEON_REDRAW_SKILL?)")
     return d
@@ -57,7 +58,10 @@ def drop_broken_venv() -> None:
     """Remove the environment setup.sh leaves when Ubuntu has no python3-venv: it has no pip,
     and setup.sh would keep trying to fill it even after python3-venv is installed."""
     data = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
-    venv = data / "pdf-to-pretext" / "venv"
+    own, former = data / "scan-to-pretext", data / "pdf-to-pretext"
+    if not own.is_dir() and former.is_dir():
+        own = former       # a machine set up before the skill was renamed (its pretext-location.sh does the same)
+    venv = own / "venv"
     py = venv / "bin" / "python3"
     if py.exists() and subprocess.run([str(py), "-m", "pip", "--version"], capture_output=True).returncode != 0:
         shutil.rmtree(venv)

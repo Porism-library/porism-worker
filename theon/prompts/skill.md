@@ -17,12 +17,12 @@ merges what you propose.
   corrected transcription; `<!-- page N (PDF M) -->` comments mark the pages),
   `source/main.ptx` (the book's macros), `transcription/conventions.md` (the book's own
   rules), `transcription/review/` (every review record of the book), `figures.yml`.
-- **`pdf-to-pretext/`**: the transcription skill. `skill/pdf-to-pretext/SKILL.md` and its
+- **`scan-to-pretext/`**: the transcription skill. `skill/scan-to-pretext/SKILL.md` and its
   `references/` (above all `references/pitfalls.md`, "each entry is a mistake made once in a
   real transcription", and `references/scans.md`). It is a general skill, used beyond
-  Porism: write its rules for any scanned or born-digital mathematics.
+  Porism: write its rules for any scanned mathematics.
 - **`prefigure-redraw/`**: the figure-redraw skill (`SKILL.md` and its references), which
-  figures jobs load: how to redraw a scanned figure in PreFigure. Like pdf-to-pretext it is a
+  figures jobs load: how to redraw a scanned figure in PreFigure. Like scan-to-pretext it is a
   general skill: write its rules for any scanned figure.
 - **`porism-worker/`**: the worker. `theon/prompts/entry.md` (the transcriber's
   instructions, Porism's own rules), `theon/prompts/review.md` (the reviewers'),
@@ -48,12 +48,12 @@ merges what you propose.
    paragraph or one bullet, in the file the agent reads at that moment, written in the
    style of the text around it. Prefer sharpening a rule that exists to adding a new
    one; never add a second copy of a rule. Put general transcription knowledge in
-   pdf-to-pretext, and what is Porism's own choice (its conventions, numbering, review
+   scan-to-pretext, and what is Porism's own choice (its conventions, numbering, review
    process) in the worker's prompts. Do not reorganize, reword or "tidy" anything else.
    A change to `theon/freechecks.py` is for a false-alarm lesson about the worker's own
    checks only, and must keep the module's style; prefer the prompts otherwise.
 5. Do not quote long passages of a book in the skill: describe the construct, or write a
-   short example of your own (the pdf-to-pretext CONTRIBUTING rule).
+   short example of your own (the scan-to-pretext CONTRIBUTING rule).
 
 ## What to write
 

@@ -65,9 +65,9 @@ def test_only_the_skills_text_may_change():
     assert skilljob.editable(worker, "theon/freechecks.py")
     assert not skilljob.editable(worker, "theon/jobs/entry.py")
     assert not skilljob.editable(worker, "pyproject.toml")
-    assert skilljob.editable(p2p, "skill/pdf-to-pretext/references/pitfalls.md")
-    assert not skilljob.editable(p2p, "skill/pdf-to-pretext/scripts/build.sh")
-    assert p2p.base == "ocr-for-scans"
+    assert skilljob.editable(p2p, "skill/scan-to-pretext/references/pitfalls.md")
+    assert not skilljob.editable(p2p, "skill/scan-to-pretext/scripts/build.sh")
+    assert p2p.base == "main"
 
 
 def setup(tmp_path, monkeypatch, edit):
@@ -77,9 +77,9 @@ def setup(tmp_path, monkeypatch, edit):
         "porism-library/dickson-1901": git_repo(tmp_path / "r" / "book", {
             "source/entries/ch1.ptx": "<chapter/>\n", "transcription/review/ch1.yml": "entry: ch1\n",
             "assets/big.pdf": "x"}),
-        "porism-library/pdf-to-pretext": git_repo(tmp_path / "r" / "p2p", {
-            "skill/pdf-to-pretext/references/pitfalls.md": "# Pitfalls\n",
-            "skill/pdf-to-pretext/scripts/build.sh": "echo\n"}, branch="ocr-for-scans"),
+        "porism-library/scan-to-pretext": git_repo(tmp_path / "r" / "p2p", {
+            "skill/scan-to-pretext/references/pitfalls.md": "# Pitfalls\n",
+            "skill/scan-to-pretext/scripts/build.sh": "echo\n"}, branch="main"),
         "porism-library/porism-worker": git_repo(tmp_path / "r" / "worker", {
             "theon/prompts/entry.md": "Transcribe.\n", "theon/jobs/entry.py": "x = 1\n"}),
     }
@@ -121,16 +121,16 @@ def setup(tmp_path, monkeypatch, edit):
 
 def test_a_skill_job_opens_a_pull_request_per_changed_skill(tmp_path, monkeypatch):
     def edit(w):
-        (w / "pdf-to-pretext/skill/pdf-to-pretext/references/pitfalls.md").write_text("# Pitfalls\n\n- ∂ is not δ.\n")
+        (w / "scan-to-pretext/skill/scan-to-pretext/references/pitfalls.md").write_text("# Pitfalls\n\n- ∂ is not δ.\n")
         (w / "porism-worker/theon/jobs/entry.py").write_text("x = 2\n")          # not allowed: ignored
         (w / "proposal.md").write_text("# Tell ∂ from δ\n\nThe pattern.\n")
     cfg, opened, comments, _, seen = setup(tmp_path, monkeypatch, edit)
     out = skilljob.run(cfg, job(), log=lambda *a: None)
-    assert out.ok and out.pr == "https://github.com/porism-library/pdf-to-pretext/pull/1"
+    assert out.ok and out.pr == "https://github.com/porism-library/scan-to-pretext/pull/1"
     assert len(opened) == 1
     pr = opened[0]
-    assert pr["base"] == "ocr-for-scans" and pr["branch"] == "skill/lesson-41"
-    assert pr["files"] == {"skill/pdf-to-pretext/references/pitfalls.md": "# Pitfalls\n\n- ∂ is not δ.\n"}
+    assert pr["base"] == "main" and pr["branch"] == "skill/lesson-41"
+    assert pr["files"] == {"skill/scan-to-pretext/references/pitfalls.md": "# Pitfalls\n\n- ∂ is not δ.\n"}
     assert pr["title"] == "Skill: Tell ∂ from δ"
     assert "Closes porism-library/porism-catalog#41" in pr["body"] and "SKILL_COMMIT" in pr["body"]
     assert "no bot merges" in pr["body"]

@@ -761,7 +761,7 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
             files[f"transcription/entries/{eid}/{name}"] = (jobdir / name).read_text()
     spent = [r.get("cost_usd") for r in results if r.get("cost_usd") is not None]
     last_run = results[-1] if results else {}
-    made = {"worker": f"porism-worker {__version__}", "skill": f"pdf-to-pretext {skill.commit(cfg)}",
+    made = {"worker": f"porism-worker {__version__}", "skill": f"scan-to-pretext {skill.commit(cfg)}",
             "agent": agent.label(last_run), "model": models.used(results),
             "agent_runs": len(results), "cost_usd": round(sum(spent), 2) if spent else None, "tokens": agent.tokens(results),
             "minutes": round(sum(r.get("seconds") or 0 for r in results) / 60, 1)}
