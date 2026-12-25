@@ -4,7 +4,7 @@ Everything is read from the environment so that one command line needs no config
 
   THEON_CATALOG      the catalog repository (default porism-library/porism-catalog)
   THEON_STATE        local state: scan cache, job folders, logs (default ~/.local/state/theon)
-  THEON_SKILL        a pdf-to-pretext checkout to use instead of the pinned one
+  THEON_SKILL        a scan-to-pretext checkout to use instead of the pinned one
   THEON_REDRAW_SKILL a prefigure-redraw checkout to use instead of the pinned one (figures jobs)
   THEON_AGENT        the agent that does the work: claude (Claude Code, the default) or codex
   THEON_CODEX_MODEL  the model of every Codex run, reviews included (default: Codex's own default)
@@ -43,10 +43,11 @@ def public_domain_cutoff(today: dt.date | None = None) -> int:
     return year - 95
 
 
-SKILL_REPO = "https://github.com/porism-library/pdf-to-pretext"
-# The branch the pin is on, which skill jobs open their pull requests against.
-SKILL_BRANCH = "ocr-for-scans"
-SKILL_COMMIT = "21ef988"
+SKILL_REPO = "https://github.com/porism-library/scan-to-pretext"
+# The branch skill jobs open their pull requests against.
+SKILL_BRANCH = "main"
+# A full commit, so that it can be fetched by itself.
+SKILL_COMMIT = "c28f09badfd0fffacaa561c7ad28dd948daf8760"
 # The figure-redraw skill (figures jobs only), pinned to a full commit so that it can be
 # fetched by itself.  THEON_REDRAW_SKILL points at a checkout instead.
 REDRAW_REPO = "https://github.com/porism-library/prefigure-redraw"
@@ -92,12 +93,12 @@ class Config:
     def skill_dir(self) -> Path:
         if self.skill_override:
             return Path(self.skill_override).expanduser().resolve()
-        return self.state / "skill" / SKILL_COMMIT
+        return self.state / "skill" / SKILL_COMMIT[:12]
 
     @property
     def skill(self) -> Path:
         """The skill's own directory (the one holding SKILL.md)."""
-        return self.skill_dir / "skill" / "pdf-to-pretext"
+        return self.skill_dir / "skill" / "scan-to-pretext"
 
     @property
     def redraw_skill(self) -> Path:

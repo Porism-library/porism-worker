@@ -16,7 +16,7 @@ The book around it is already laid out: `source/main.ptx` (the book, with one
 `xi:include` per entry), `publication/publication.ptx`, and the other entries' files.
 `survey.yml` is the survey of the whole volume (page map, entries, notation, figures).
 
-## Method: the pdf-to-pretext skill, for one entry
+## Method: the scan-to-pretext skill, for one entry
 
 The skill's instructions are in its `SKILL.md`, in the folder named in `job.yml` under
 `skill`. Read them, and follow them for this entry, with these differences:

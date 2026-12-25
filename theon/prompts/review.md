@@ -16,7 +16,7 @@ only what you report, so a miss is worse than a doubtful report clearly marked a
   mathematics). Run each command alone, from this folder, exactly in that form.
 - `transcription/conventions.md` (if present): the book's own transcription rules, set by
   its reviewers. A departure from it is a finding.
-- The pdf-to-pretext skill (its folder is in `job.yml`): `references/pitfalls.md` lists the
+- The scan-to-pretext skill (its folder is in `job.yml`): `references/pitfalls.md` lists the
   usual transcription errors.
 
 ## The reviewers' standing rules

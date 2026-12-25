@@ -23,7 +23,7 @@ the real ones, and say plainly what you could not settle.
 - The scan: `transcription/pages/` (every page at 150 dpi), `./scan pagetext FIRST LAST`,
   `./scan zoom N LEFT TOP WIDTH HEIGHT NAME` (box in the page image's pixels, at most
   1300 px). Run each command alone, from this folder, exactly in that form.
-- The pdf-to-pretext skill (its folder is in `job.yml`) for PreTeXt markup.
+- The scan-to-pretext skill (its folder is in `job.yml`) for PreTeXt markup.
 
 ## Method
 

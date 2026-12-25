@@ -84,7 +84,7 @@ def test_links_go_to_hathitrust():
 
 
 def test_a_figure_is_published_as_a_stand_in_and_cut_again_from_the_scan(tmp_path):
-    root = Path(os.environ.get("THEON_TEST_SKILL", Path.home() / "znorwood2/pdf-to-pretext/skill/pdf-to-pretext"))
+    root = Path(os.environ.get("THEON_TEST_SKILL", Path.home() / "znorwood2/scan-to-pretext/skill/scan-to-pretext"))
     if not (root / "scripts/pdftool.py").exists():
         pytest.skip("no skill checkout")
     scan = tmp_path / "scan.pdf"

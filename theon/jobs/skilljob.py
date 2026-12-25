@@ -7,7 +7,7 @@ which only the catalog's reviewers may claim.
 
 The worker lays out, in one folder, the lesson, the books its examples come from (their
 transcriptions, review records and conventions), and the skills a change could go in:
-the pdf-to-pretext skill (at the branch the worker pins), the worker's own prompts and
+the scan-to-pretext skill (at the branch the worker pins), the worker's own prompts and
 checks, and the figure-redraw skill.  An agent studies the examples and edits only the
 skills' text files; it writes `proposal.md`.  The worker opens one pull request for each
 repository the agent changed, each closing the lesson.  It never merges: a person reviews
@@ -47,8 +47,8 @@ class Skill:
 
 def skills(org: str) -> list[Skill]:
     return [
-        Skill("pdf-to-pretext", f"{org}/pdf-to-pretext", SKILL_BRANCH, ("skill/pdf-to-pretext/*.md",),
-              ("skill/pdf-to-pretext/**/*.md",),
+        Skill("scan-to-pretext", f"{org}/scan-to-pretext", SKILL_BRANCH, ("skill/scan-to-pretext/*.md",),
+              ("skill/scan-to-pretext/**/*.md",),
               note="Workers run the skill at the commit `SKILL_COMMIT` in porism-worker's `theon/config.py`: "
                    "after merging, move that pin to the merge commit so that the change reaches them."),
         Skill("porism-worker", f"{org}/porism-worker", None,

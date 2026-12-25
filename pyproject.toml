@@ -1,7 +1,7 @@
 [project]
 name = "porism-worker"
 dynamic = ["version"]   # from the git commit: theon/version.py
-description = "Volunteer worker for Porism: converts public-domain mathematics scans to PreTeXt with pdf-to-pretext and Claude Code."
+description = "Volunteer worker for Porism: converts public-domain mathematics scans to PreTeXt with scan-to-pretext and Claude Code."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]

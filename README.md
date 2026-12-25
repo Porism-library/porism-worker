@@ -3,8 +3,7 @@
 The volunteer worker for Porism, a library of public-domain mathematics converted to
 [PreTeXt](https://pretextbook.org). It takes a job from the
 [catalog](https://github.com/porism-library/porism-catalog), does it with
-[pdf-to-pretext](https://github.com/porism-library/pdf-to-pretext) (branch `ocr-for-scans`)
-and the volunteer's own Claude Code or Codex login, and hands the result back as a pull request.
+[scan-to-pretext](https://github.com/porism-library/scan-to-pretext) and the volunteer's own Claude Code or Codex login, and hands the result back as a pull request.
 The command is `theon`.
 
 The plan is in the worker plan doc. The Tau Ceti worker is an analogy for it, not a
@@ -144,7 +143,7 @@ figures job keeps every must-fix finding its reviewers sent back in `figures.yml
 pattern seen in three entries or more becomes a `skill-lesson` issue. When a maintainer labels
 one `accepted`, the queue gets a **skill job** (`skill/lesson-<n>`), which only the catalog's
 reviewers may claim. The worker lays out the lesson, the books its examples come from, and the
-skills (pdf-to-pretext at the pinned branch, this worker's prompts and checks, the
+skills (scan-to-pretext at its main branch, this worker's prompts and checks, the
 prefigure-redraw skill); an agent, which may change only the skills' text and run no command,
 studies the examples and makes the smallest change that would have prevented them
 (`theon/prompts/skill.md`). The worker opens one pull request per repository changed (branch
@@ -163,7 +162,7 @@ A survey job:
 3. Fetches the scan, from Internet Archive only (or uses one you added by hand), by the identifier on the record, and
    checks it against the archive's md5 (and the record's sha256 if one is pinned). Scans
    are cached under `~/.local/state/theon/scans`, never committed.
-4. Lays out a pdf-to-pretext project, which OCRs the scan with Tesseract, and rejects the
+4. Lays out a scan-to-pretext project, which OCRs the scan with Tesseract, and rejects the
    scan if the median OCR confidence of its prose is under 80 (tentative). Only words of
    four or more letters count, because formulas and tables read badly on any scan: the
    Peirce integral table, a good scan, has a median word confidence of 58 but prose at 89.
@@ -187,7 +186,7 @@ An entry job (`theon/jobs/entry.py`) transcribes one entry into the volume's own
 1. Claims the job, fetches the scan, and lays it out once per volume (OCR included).
 2. Copies the book repository at its default branch into a working folder and puts the scan's
    page images and OCR beside it (ignored by git, never pushed).
-3. Runs Claude Code on the entry prompt (`theon/prompts/entry.md`): the pdf-to-pretext skill's
+3. Runs Claude Code on the entry prompt (`theon/prompts/entry.md`): the scan-to-pretext skill's
    method for one entry, writing only `source/entries/<id>.ptx`, macros in `source/main.ptx`,
    cropped figures `assets/<id>-*` and its manifest and notes. It may zoom, read fonts, crop and
    validate, nothing else.
@@ -257,7 +256,7 @@ Codex uses its Linux sandbox, which the `Windows` workflow checks as well.
 ```sh
 uv tool install git+https://github.com/porism-library/porism-worker@TAG   # the newest release's tag
 theon doctor                 # tools and logins
-theon setup                  # gets the pinned pdf-to-pretext and PreTeXt
+theon setup                  # gets the pinned scan-to-pretext and PreTeXt
 theon jobs                   # what is open, and who holds what
 theon work --once --dry-run  # a survey done locally: no claim, no PR, no comments
 theon work --once            # claim one job, do it, submit it
@@ -390,7 +389,7 @@ inside a container (as Tau Ceti's `--bubble` does) is planned next.
 
 ## License
 
-Apache License 2.0 (see `LICENSE`). pdf-to-pretext is GPL and is run as a separate program,
+Apache License 2.0 (see `LICENSE`). scan-to-pretext is GPL and is run as a separate program,
 never vendored.
 
 ## Close-ups (a trial)

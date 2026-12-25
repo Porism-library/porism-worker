@@ -198,7 +198,7 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     provenance = {
         "book_id": job.book_id,
         "surveyed": _now(),
-        "made_with": {"worker": f"porism-worker {__version__}", "skill": f"pdf-to-pretext {skill.commit(cfg)}",
+        "made_with": {"worker": f"porism-worker {__version__}", "skill": f"scan-to-pretext {skill.commit(cfg)}",
                       "agent": agent.label(last),
                       "model": models.used(results), "agent_runs": len(results),
                       "cost_usd": round(sum(spent), 2) if spent else None, "tokens": agent.tokens(results),
