@@ -32,14 +32,20 @@ def _squash(lines: list[str]) -> str:
     return re.sub(r"\s+", "", "".join(lines))
 
 
-def changes(before: str, after: str) -> list[dict]:
+def _respace(lines: list[str]) -> str:
+    return " ".join(" ".join(lines).split())
+
+
+def changes(before: str, after: str, *, spaces: bool = False) -> list[dict]:
     """Every place where the entry differs, apart from white space: its PDF page (None before
-    the first page comment), the lines taken out and the lines put in."""
+    the first page comment), the lines taken out and the lines put in.  With `spaces`, also
+    where a space was added or removed (but not where lines were only broken elsewhere)."""
+    same = _respace if spaces else _squash
     a, b = before.splitlines(), after.splitlines()
     pa, pb = _pages(a), _pages(b)
     out = []
     for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
-        if tag == "equal" or _squash(a[i1:i2]) == _squash(b[j1:j2]):
+        if tag == "equal" or same(a[i1:i2]) == same(b[j1:j2]):
             continue
         pages = {p for p in pb[j1:j2] + pa[i1:i2] if p is not None}
         if not pages:
@@ -83,8 +89,8 @@ def unexplained(before: str, after: str, decisions: list[dict]) -> list[dict]:
 
 def unmade(before: str, after: str, decisions: list[dict]) -> list[dict]:
     """`fixed` decisions on pages where nothing changed: the agent says it corrected the
-    entry there and did not."""
-    touched = {p + k for c in changes(before, after) for p in c["pdf_pages"]
+    entry there and did not.  A fix may be one space, so changes of spacing count here."""
+    touched = {p + k for c in changes(before, after, spaces=True) for p in c["pdf_pages"]
                for k in range(-REACH, REACH + 1)}
     return [d for d in decisions if d.get("verdict") == "fixed"
             and decision_pages(d) and not (decision_pages(d) & touched)]

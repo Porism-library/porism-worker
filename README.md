@@ -197,8 +197,11 @@ An entry job (`theon/jobs/entry.py`) transcribes one entry into the volume's own
    book clean (offline, so `jing` is needed: `brew install jing-trang`). One retry with the errors.
    Checks that cost no tokens (`theon/freechecks.py`) add warnings: a word that looks like OCR
    damage, judged by the book's own vocabulary ("cquation", "tbat", "iu"); inner pages where the
-   scan sets formulas on their own lines and the transcription has no display; relation signs
-   the book's conventions do not name. A macro defined twice with different bodies is an error.
+   scan sets formulas on their own lines and the transcription has no display (pages of tables,
+   figures or index entries are not judged); relation signs the book's conventions do not name.
+   A word or sign that the review of another entry looked up and found right is not reported
+   again. A macro defined twice with different bodies is an error, and so is a `sidebyside`
+   wider than the page.
    When the pull request is finished, the same findings go to the fixing agent beside the
    reviewers' (`findings-checks.yml`), so no reviewer is paid to find them.
    After the fixing agent, its edits are held against its decisions (`theon/fixcheck.py`): a

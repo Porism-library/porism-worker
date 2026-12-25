@@ -62,3 +62,43 @@ def test_a_macro_defined_twice_differently_is_an_error():
     main = "<pretext><docinfo><macros>\n%s\n</macros></docinfo></pretext>"
     rep = check_entry("ch1", "chapter", ENTRY, main % a, main % (a + "\n" + b), None, range(5, 7), book_text=BOOK)
     assert any("asympbar" in e for e in rep.errors) and rep.facts["free_checks"] == 6
+
+
+def test_pages_of_tables_figures_and_index_entries_are_not_judged_for_displays():
+    tsv = _tsv(_page(5, 0) + _page(6, 3) + _page(7, 0))
+    page = '<c><!-- page 1 (PDF 5) --><p>a</p><!-- page 2 (PDF 6) -->%s<!-- page 3 (PDF 7) --><p>b</p></c>'
+    assert [f["pdf_page"] for f in fc.display_gaps(page % "<p><m>x</m></p><ul><li>a</li></ul>", tsv, range(5, 8))] == [6]
+    for other in ("<tabular><row><cell>p = 97</cell></row></tabular>", '<figure><image source="f"/></figure>', "<li>Abel, 3</li>" * 20):
+        assert fc.display_gaps(page % other, tsv, range(5, 8)) == []
+
+
+def test_kept_spellings_descriptions_and_foreign_words_are_not_damage():
+    def found(body):
+        return [(f["pdf_page"], f["transcribed"]) for f in fc.ocr_damage(f"<c><!-- page 1 (PDF 5) -->{body}</c>", BOOK)]
+    assert found("<p>the cquation</p>") == [(5, "cquation")]
+    assert found('<p>the cquation</p><!-- As printed: "a cquation" (a worn e) -->') == []
+    assert found('<p>the cquation</p><!-- "cquation": so printed. -->') == []
+    assert found("<image><description><p>the cquation</p></description></image>") == []
+    assert found('<p><foreign xml:lang="fr">cquation<!-- page 2 (PDF 6) --></foreign> tbat</p>') == [(6, "tbat")]
+
+
+def test_a_word_on_several_pages_is_one_finding():
+    got = fc.ocr_damage("<c><!-- page 1 (PDF 5) --><p>cquation cquation</p><!-- page 2 (PDF 6) --><p>cquation</p></c>", BOOK)
+    assert len(got) == 1 and got[0]["pdf_page"] == 5 and "PDF 6" in got[0]["where"]
+
+
+def test_what_an_earlier_review_found_right_is_not_asked_again():
+    def review(**d):
+        return [{"entry": "ch0", "decisions": [{"reviewers": ["checks"], "verdict": "rejected", "where": "", "note": "", **d}]}]
+    conv = "| ≻ | `\\succ` |"
+    def found(reviews):
+        return [f["transcribed"] for f in fc.all_findings("<c><!-- page 1 (PDF 5) --><p>the cquation <m>a \\sim b</m></p></c>",
+                book_text=BOOK, tsv_text=None, pages=range(5, 6), conventions_md=conv, reviews=reviews)]
+    assert found(None) == ["cquation", "\\sim"]
+    assert found(review(where="every \\sim in the entry", note="the ordinary negation sign")) == ["cquation"]
+    assert found(review(where='footnote 2, "the cquation"')) == ["\\sim"]
+    # Not settled: a misprint of that page, a correction, a reviewer's finding, a sign only in the note.
+    assert len(found(review(where='"the cquation"', note="kept as printed"))) == 2
+    assert len(found(review(where="every \\sim in the entry", verdict="fixed"))) == 2
+    assert len(found(review(where="every \\sim in the entry", reviewers=["claude"]))) == 2
+    assert len(found(review(where="*20", note="the page has \\prec, not \\sim"))) == 2
