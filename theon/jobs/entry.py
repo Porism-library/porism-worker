@@ -229,6 +229,18 @@ def loose_list_text(root: ET.Element) -> list[str]:
     return out
 
 
+def unpaired_delimiters(root: ET.Element) -> list[str]:
+    """The formulas in which \\left and \\right do not pair up.  LaTeX stops at one, so the
+    book gets no PDF, and the web page shows an error in place of the formula."""
+    out = []
+    for e in root.iter():
+        if e.tag in ("m", "me", "men", "mrow"):
+            tex = " ".join("".join(e.itertext()).split())
+            if len(re.findall(r"\\left(?![a-zA-Z])", tex)) != len(re.findall(r"\\right(?![a-zA-Z])", tex)):
+                out.append(tex)
+    return out
+
+
 def check_entry(entry_id: str, element: str, entry_xml: str, base_main: str, new_main: str,
                 tsv_text: str | None, pages: range, *, own_title: str | None = None,
                 next_title: str | None = None, book_text: str | None = None,
@@ -266,6 +278,11 @@ def check_entry(entry_id: str, element: str, entry_xml: str, base_main: str, new
         rep.errors.append(f"{len(loose)} list item(s) have text beside a paragraph or a nested list, which PreTeXt "
                           "drops, and the web build fails; put the text and the nested list together in one <p>, as "
                           f"<li><p>text <ul>...</ul></p></li>: {'; '.join(t[:40] for t in loose[:10])}")
+    unpaired = unpaired_delimiters(root)
+    if unpaired:
+        rep.errors.append(f"{len(unpaired)} formula(s) have a \\left without its \\right, or the reverse, which stops "
+                          "the book's PDF; if the page prints only one delimiter, keep it so with \\biggl( or "
+                          f"\\biggr), which need no partner: {'; '.join(t[:80] for t in unpaired[:10])}")
     if without_macros(new_main) != without_macros(base_main):
         rep.errors.append("source/main.ptx was changed outside docinfo/macros")
     removed = [l for l in macro_lines(base_main) if l not in macro_lines(new_main)]

@@ -177,3 +177,15 @@ def test_text_beside_a_nested_list():
     rep = check_entry("ch1", "chapter", GOOD.replace("</chapter>", "<p><ul><li>a<ul><li>b</li></ul></li></ul></p></chapter>"),
                       MAIN, MAIN, None, range(15, 17))
     assert any("nested list" in e for e in rep.errors)
+
+
+def test_left_without_right():
+    import xml.etree.ElementTree as ET
+    from theon.jobs.entry import unpaired_delimiters
+    def unpaired(tex):
+        return unpaired_delimiters(ET.fromstring(f"<p><md><mrow>{tex}</mrow></md></p>"))
+    assert unpaired(r"\left(\frac{a}{m}x' \pm \left(b\right)y'") == [r"\left(\frac{a}{m}x' \pm \left(b\right)y'"]
+    assert unpaired(r"\left.\frac{a}{b}\right| \leftarrow c \rightarrow \biggl(d") == []
+    rep = check_entry("ch1", "chapter", GOOD.replace("</chapter>", r"<p><m>\left(a</m></p></chapter>"),
+                      MAIN, MAIN, None, range(15, 17))
+    assert any("without its \\right" in e for e in rep.errors)
