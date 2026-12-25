@@ -8,9 +8,13 @@ as warnings on the entry's pull request:
     uses often ("cquation", "tbat", "iu").  The vocabulary is the scan's own text, so the
     check needs no dictionary and works in any language.
   - displays: pages where the scan sets formulas on lines of their own and the
-    transcription has no display, or far fewer over the whole entry.
+    transcription has no display, or far fewer over the whole entry.  Pages of tables,
+    figures or index entries are left out: their lines are short and set apart as well.
   - symbols: relation commands the entry uses that the book's conventions do not name.
   - macros: a macro the entry defines differently from one already in the book.
+
+A sign or a word that an earlier review of the same book looked up and found right is not
+asked about again (`settled`).
 """
 from __future__ import annotations
 
@@ -32,6 +36,8 @@ RELATIONS = {
 }
 # The same sign under two names: naming either in the conventions covers both.
 SAME = ({"le", "leq"}, {"ge", "geq"})
+# How a transcriber's comment says that an odd spelling is the page's own.
+KEPT = re.compile(r"misprint|\b(?:as|so) printed\b", re.I)
 
 
 def finding(pdf_page, where: str, kind: str, severity: str, transcribed: str, scan_shows: str,
@@ -45,6 +51,26 @@ def strip_tags(xml_text: str) -> str:
     text = re.sub(r"<!--.*?-->", " ", xml_text, flags=re.S)
     text = re.sub(r"<(m|md|mrow|me|men)\b[^>]*>.*?</\1>", " ", text, flags=re.S)
     return re.sub(r"<[^>]+>", " ", text)
+
+
+def settled(reviews: list[dict]) -> tuple[set[str], set[str]]:
+    """(signs, words) that these checks reported in the book's other entries and the fixing
+    agent, looking at the page, found right: LaTeX commands and lower-case words.
+
+    Only the decision's `where` counts, which names what was asked about; its `note` may name
+    the wrong reading too.  A word kept because the page misprints it settles nothing: the
+    same letters in another entry may be a misreading."""
+    signs: set[str] = set()
+    words: set[str] = set()
+    for review in reviews:
+        for d in review.get("decisions") or []:
+            if not isinstance(d, dict) or d.get("verdict") != "rejected" or "checks" not in (d.get("reviewers") or []):
+                continue
+            where = str(d.get("where") or "")
+            signs |= _commands(where) & RELATIONS
+            if not KEPT.search(f"{where} {d.get('note') or ''}"):
+                words |= {w.lower() for q in re.findall(r"""["“'‘]([^"”'’]+)["”'’]""", where) for w in WORD.findall(q)}
+    return signs, words
 
 
 def by_page(entry_xml: str) -> list[tuple[int | None, str]]:
@@ -99,26 +125,36 @@ def damaged_word(word: str, vocab: Counter) -> str | None:
     return best
 
 
-def ocr_damage(entry_xml: str, book_text: str) -> list[dict]:
+def ocr_damage(entry_xml: str, book_text: str, known: set[str] = frozenset()) -> list[dict]:
+    """One finding for each suspect word, naming every page it stands on.  `known`: words an
+    earlier review of the book found right."""
     vocab = vocabulary(book_text)
-    # A misprint the transcriber has already confirmed on the page and kept, with a comment
-    # that quotes it (`<!-- Misprint in the original: "tban" for "than" -->`), is not reported.
-    kept = {w.lower() for c in re.findall(r"<!--(.*?)-->", entry_xml, flags=re.S) if "misprint" in c.lower()
-            for w in re.findall(r'["“]([^"”]+)["”]', c)}
-    out: list[dict] = []
-    seen: set[tuple[int | None, str]] = set()
-    for page, chunk in by_page(entry_xml):
+    # An odd spelling the transcriber has already confirmed on the page and kept, with a comment
+    # that quotes it (`<!-- As printed: "tban" -->`), is not reported.
+    kept = {w.lower() for c in re.findall(r"<!--(.*?)-->", entry_xml, flags=re.S) if KEPT.search(c)
+            for q in re.findall(r'["“]([^"”]+)["”]', c) for w in WORD.findall(q)}
+    # Not the book's words: the transcriber's descriptions of figures, and quotations in a
+    # language of which the book's vocabulary knows little.  Their page comments stay.
+    text = re.sub(r"<(description|shortdescription|foreign)\b[^>]*>.*?</\1>",
+                  lambda m: " ".join(c.group(0) for c in PAGE_COMMENT.finditer(m.group(0))) or " ", entry_xml, flags=re.S)
+    found: dict[str, tuple[str, list[int | None]]] = {}
+    for page, chunk in by_page(text):
         for word in WORD.findall(strip_tags(chunk)):
             if word[:1].isupper() and len(word) <= 3:
                 continue                                   # initials, roman numerals
-            if word.lower() in kept:
+            if word.lower() in kept or word.lower() in known:
                 continue
             right = damaged_word(word, vocab)
-            if right and (page, word) not in seen:
-                seen.add((page, word))
-                out.append(finding(page, f'the word "{word}"', "text", "minor", word,
-                                   f'probably "{right}", which the book prints {vocab[right]} times; '
-                                   f'"{word}" looks like OCR damage (check the page)'))
+            if right:
+                pages = found.setdefault(word, (right, []))[1]
+                if page not in pages:
+                    pages.append(page)
+    out = []
+    for word, (right, pages) in found.items():
+        also = f" (also on PDF {', '.join(map(str, pages[1:]))})" if len(pages) > 1 else ""
+        out.append(finding(pages[0], f'the word "{word}"{also}', "text", "minor", word,
+                           f'probably "{right}", which the book prints {vocab[right]} times; '
+                           f'"{word}" looks like OCR damage (check the page)'))
     return out
 
 
@@ -172,12 +208,21 @@ def display_lines(tsv_text: str, pages: range) -> dict[int, int]:
     return out
 
 
+def set_apart(chunk: str) -> bool:
+    """Whether a page's transcription holds a table, a figure or a long list (an index).  Their
+    headings, rows, axis labels and captions are short lines too, which the scan's layout
+    does not tell from formulas."""
+    return bool(re.search(r"<(row|image|figure)\b", chunk)) or len(re.findall(r"<li\b", chunk)) >= 20
+
+
 def display_gaps(entry_xml: str, tsv_text: str, pages: range) -> list[dict]:
     expect = display_lines(tsv_text, pages)
     have: Counter = Counter()
     for page, chunk in by_page(entry_xml):
         if page is not None:
             have[page] += len(re.findall(r"<md\b", chunk))
+            if set_apart(chunk):
+                expect[page] = 0
     out: list[dict] = []
     total_expect, total_have = sum(expect.values()), sum(have.values())
     # The first and last pages are often shared with a neighbouring entry, whose displays
@@ -205,15 +250,17 @@ def _math(entry_xml: str) -> str:
     return " ".join(m.group(2) for m in re.finditer(r"<(m|md|mrow|me|men)\b[^>]*>(.*?)</\1>", entry_xml, flags=re.S))
 
 
-def unruled_symbols(entry_xml: str, conventions_md: str | None, main_text: str = "") -> list[dict]:
+def unruled_symbols(entry_xml: str, conventions_md: str | None, known: set[str] = frozenset()) -> list[dict]:
     """Relation commands (and book macros used as relations are not known here) that the
     entry uses and the conventions do not name.  Nothing to say while the book has no
-    conventions, or conventions that rule on no relation sign at all."""
+    conventions, or conventions that rule on no relation sign at all.  `known`: signs an
+    earlier review of the book looked up and found right."""
     if not conventions_md:
         return []
     named = _commands(conventions_md)
     if not named & RELATIONS:
         return []
+    named |= known
     for group in SAME:
         if named & group:
             named |= group
@@ -242,11 +289,13 @@ def macro_clashes(lines: list[str]) -> list[str]:
 
 
 def all_findings(entry_xml: str, *, book_text: str | None, tsv_text: str | None, pages: range,
-                 conventions_md: str | None) -> list[dict]:
+                 conventions_md: str | None, reviews: list[dict] | None = None) -> list[dict]:
+    """`reviews`: the reviews of the book's other entries (transcription/review/*.yml)."""
     out: list[dict] = []
+    signs, words = settled(reviews or [])
     if book_text:
-        out += ocr_damage(entry_xml, book_text)
+        out += ocr_damage(entry_xml, book_text, words)
     if tsv_text:
         out += display_gaps(entry_xml, tsv_text, pages)
-    out += unruled_symbols(entry_xml, conventions_md)
+    out += unruled_symbols(entry_xml, conventions_md, signs)
     return out

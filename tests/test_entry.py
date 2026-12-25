@@ -189,3 +189,44 @@ def test_left_without_right():
     rep = check_entry("ch1", "chapter", GOOD.replace("</chapter>", r"<p><m>\left(a</m></p></chapter>"),
                       MAIN, MAIN, None, range(15, 17))
     assert any("without its \\right" in e for e in rep.errors)
+
+
+def test_panels_wider_than_the_page():
+    import xml.etree.ElementTree as ET
+    from theon.jobs.entry import wide_sidebysides
+    def wide(attrs, group=""):
+        s = f"<sidebyside {attrs}><!-- two --><p/><p/></sidebyside>"
+        return wide_sidebysides(ET.fromstring(f"<section>{f'<sbsgroup {group}>{s}</sbsgroup>' if group else s}</section>"))
+    assert wide('widths="48% 54%" valign="bottom"') == ['widths="48% 54%" (102% in all)']
+    assert wide('width="51%"') and wide('widths="48% 48%" margins="5%"') and wide("", 'widths="60% 50%"')
+    for fits in ('widths="45% 51%"', 'widths="45% 45%" margins="5%"', 'widths="48% 48%" margins="4% 0%"',
+                 'widths="33.4% 33.3%"', 'width="50%"', 'margins="10%"', 'widths="45% 45%" margins="auto"'):
+        assert wide(fits) == []
+    assert wide('widths="40% 40%"', 'widths="60% 50%"') == []
+    rep = check_entry("ch1", "chapter", GOOD.replace("</chapter>", '<sidebyside widths="48% 54%"><p>a</p><p>b</p></sidebyside></chapter>'),
+                      MAIN, MAIN, None, range(15, 17))
+    assert any("wider than the page" in e for e in rep.errors)
+
+
+def test_a_crops_picture_is_kept_in_short_lines():
+    import base64
+    from theon.jobs.entry import short_lines
+    data = base64.b64encode(bytes(range(256)) * 3)
+    lines = b"\n".join(data[i:i + 64] for i in range(0, len(data), 64))
+    svg = b'<svg><image xlink:href="data:image/png;base64,\n' + lines + b'"/><path d="M104 126.7H232V253.7H104Z' + b"M1 2" * 20 + b'"/></svg>'
+    short = short_lines(svg)
+    start, end = short.index(b"base64,") + 7, short.index(b'"/><path')
+    assert base64.b64decode(short[start:end]) == bytes(range(256)) * 3
+    assert max(map(len, short[start:end].split(b"\n"))) == 32
+    assert short[end:] == svg[svg.index(b'"/><path'):] and short_lines(short) == short
+
+
+def test_the_reviews_of_the_books_other_entries(tmp_path):
+    from theon.jobs.entry import other_reviews
+    d = tmp_path / "transcription" / "review"
+    d.mkdir(parents=True)
+    (d / "ch1.yml").write_text("entry: ch1\ndecisions: []\n")
+    (d / "ch2.yml").write_text("entry: ch2\ndecisions: []\n")
+    (d / "ch3.yml").write_text('entry: "ch3\n')
+    assert [r["entry"] for r in other_reviews(tmp_path, "ch1")] == ["ch2"]
+    assert other_reviews(tmp_path / "none", "ch1") == []

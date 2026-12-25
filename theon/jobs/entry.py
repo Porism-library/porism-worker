@@ -241,10 +241,72 @@ def unpaired_delimiters(root: ET.Element) -> list[str]:
     return out
 
 
+def _percents(value: str) -> list[float] | None:
+    """The numbers of a list of percentages ("48% 54%"); None when it is anything else."""
+    parts = value.split()
+    if not parts or not all(re.fullmatch(r"\d+(\.\d+)?%", p) for p in parts):
+        return None
+    return [float(p[:-1]) for p in parts]
+
+
+def wide_sidebysides(root: ET.Element) -> list[str]:
+    """The <sidebyside>s whose panels and margins add up to more than the page, which the
+    schema allows and PreTeXt's build stops at.  Widths and margins given on an <sbsgroup>
+    hold for the <sidebyside>s in it."""
+    group = {id(s): g for g in root.iter("sbsgroup") for s in g.iter("sidebyside")}
+    out = []
+    for e in root.iter("sidebyside"):
+        def given(*names: str) -> tuple[str, str] | None:
+            return next(((n, v) for at in (e, group.get(id(e))) if at is not None
+                         for n in names if (v := at.get(n))), None)
+        panels = sum(1 for c in e if isinstance(c.tag, str))
+        got = given("widths", "width")
+        widths = _percents(got[1]) if got else None
+        if not got or not widths:
+            continue
+        if got[0] == "width":
+            widths = widths[:1] * panels
+        margins = _percents((given("margins") or ("", "auto"))[1]) or [0.0]     # auto: what is left over
+        total = sum(widths) + (margins[0] + margins[-1] if panels > 1 else 0)
+        if total > 100.001:
+            out.append(f'{got[0]}="{got[1]}" ({total:g}% in all)')
+    return out
+
+
+# A picture inside an SVG, as MuPDF writes it: base64 in lines of 64 characters.
+EMBEDDED = re.compile(rb'(data:image/[a-z+]+;base64,)([A-Za-z0-9+/=\s]+)')
+
+
+def short_lines(svg: bytes) -> bytes:
+    """An SVG with the pictures in it broken into lines of 32 characters, the pictures
+    unchanged.  GitHub refuses a push in which something looks like an access token, and it
+    has twice taken a line of a crop for one of Dropbox's, which are 64 characters or more."""
+    def wrap(m: re.Match) -> bytes:
+        data = b"".join(m.group(2).split())
+        return m.group(1) + b"\n" + b"\n".join(data[i:i + 32] for i in range(0, len(data), 32)) + b"\n"
+    return EMBEDDED.sub(wrap, svg)
+
+
+def other_reviews(work: Path, entry_id: str) -> list[dict]:
+    """The records of the AI reviews of the book's other entries."""
+    out = []
+    for p in sorted((work / "transcription" / "review").glob("*.yml")):
+        if p.stem == entry_id:
+            continue
+        try:
+            review = load_yaml(p.read_text())
+        except Exception:  # noqa: BLE001  (a record written by hand that does not parse: do without it)
+            continue
+        if isinstance(review, dict):
+            out.append(review)
+    return out
+
+
 def check_entry(entry_id: str, element: str, entry_xml: str, base_main: str, new_main: str,
                 tsv_text: str | None, pages: range, *, own_title: str | None = None,
                 next_title: str | None = None, book_text: str | None = None,
-                conventions_md: str | None = None, authors: list[str] | None = None) -> EntryReport:
+                conventions_md: str | None = None, authors: list[str] | None = None,
+                reviews: list[dict] | None = None) -> EntryReport:
     from theon import freechecks
     rep = EntryReport()
     try:
@@ -283,6 +345,10 @@ def check_entry(entry_id: str, element: str, entry_xml: str, base_main: str, new
         rep.errors.append(f"{len(unpaired)} formula(s) have a \\left without its \\right, or the reverse, which stops "
                           "the book's PDF; if the page prints only one delimiter, keep it so with \\biggl( or "
                           f"\\biggr), which need no partner: {'; '.join(t[:80] for t in unpaired[:10])}")
+    wide = wide_sidebysides(root)
+    if wide:
+        rep.errors.append(f"{len(wide)} <sidebyside>(s) are wider than the page, which stops the build: {'; '.join(wide[:10])}; "
+                          "make the widths (and margins) add up to 100% or less, keeping their proportions")
     if without_macros(new_main) != without_macros(base_main):
         rep.errors.append("source/main.ptx was changed outside docinfo/macros")
     removed = [l for l in macro_lines(base_main) if l not in macro_lines(new_main)]
@@ -302,7 +368,7 @@ def check_entry(entry_id: str, element: str, entry_xml: str, base_main: str, new
     # Checks that cost nothing (theon.freechecks): warnings here, and findings for the fixing
     # agent when the entry's pull request is finished.
     free = freechecks.all_findings(entry_xml, book_text=book_text, tsv_text=tsv_text, pages=pages,
-                                   conventions_md=conventions_md)
+                                   conventions_md=conventions_md, reviews=reviews)
     rep.facts["free_checks"] = len(free)
     for f in free:
         where = f"PDF {f['pdf_page']}, " if f.get("pdf_page") else ""
@@ -584,13 +650,15 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     own_title = str(se.get("title")) if shares_first else None
     next_title = str(after.get("title")) if shares_last and after else None
 
+    reviews = other_reviews(work, eid)
+
     def check() -> EntryReport:
         rep = check_entry(eid, element, entry_path.read_text(), base_main,
                           (work / "source" / "main.ptx").read_text(), tsv_text, pages,
                           own_title=own_title, next_title=next_title,
                           book_text=_read(work / "transcription" / "original.txt"),
                           conventions_md=_read(work / "transcription" / "conventions.md"),
-                          authors=authors)
+                          authors=authors, reviews=reviews)
         if rep.ok:
             ok, out = run_validation(cfg, work)
             rep.facts["validation"] = "clean" if ok else "failed"
@@ -685,6 +753,9 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
             files[f"assets/{p.name}"] = p.read_bytes()
     if fetch.images_stay_here(cfg, job.scan):
         files.update(tools.stand_ins(skill.python(cfg), work / "assets", f"{eid}-figure-", cfg.work / job.slug / "stand-ins"))
+    for name, data in files.items():
+        if name.endswith(".svg") and isinstance(data, bytes):
+            files[name] = short_lines(data)
     for name in ("manifest.md", "notes.md"):
         if (jobdir / name).exists():
             files[f"transcription/entries/{eid}/{name}"] = (jobdir / name).read_text()

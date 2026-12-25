@@ -53,3 +53,13 @@ def test_one_decision_may_cover_several_pages():
     for decisions in (listed, named):
         assert fixcheck.unexplained(BEFORE, after, decisions) == []
         assert fixcheck.unmade(BEFORE, after, decisions) == []
+
+
+def test_a_fix_of_one_space_was_made():
+    before = BEFORE.replace("Hence the result.", "<m>x</m>,<pubtitle>Annals</pubtitle>")
+    after = before.replace(",<pubtitle>", ", <pubtitle>")
+    decisions = [{"pdf_page": 21, "verdict": "fixed"}]
+    assert fixcheck.unmade(before, after, decisions) == []
+    # Nor is it an edit to report where no decision names it; and lines broken elsewhere fix nothing.
+    assert fixcheck.unexplained(before, after, []) == []
+    assert fixcheck.unmade(BEFORE, BEFORE.replace("Hence the", "Hence\n   the"), decisions) == decisions
