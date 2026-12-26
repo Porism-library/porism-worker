@@ -40,7 +40,11 @@ Go through the scan's figure part by part, then the redraw part by part:
   bars), on the same side of the same point or line. Check each against the text around
   the figure.
 - **Annotations**: they describe the redraw correctly in the text's terms and name the
-  symbols as the labels print them.
+  symbols as the labels print them. Then read `./fig annotations`, the tree as a listener
+  walks it with the arrow keys, against the text: every part the text speaks of can be
+  found, the parts are grouped as the text uses them, and every incidence the text relies on
+  is stated. A wrong statement, a part the text uses that cannot be found, or a missing
+  incidence is `must-fix`; a grouping you would have chosen differently is `minor`.
 
 Ignore the type of the labels, a line's width differing by a unit, and lines along the
 crop's very edge that are the edge of the page or of the cut.

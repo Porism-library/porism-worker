@@ -51,7 +51,7 @@ SKILL_COMMIT = "019af3b9363837b49dd21ee6f21cfe09cb138055"
 # The figure-redraw skill (figures jobs only), pinned to a full commit so that it can be
 # fetched by itself.  THEON_REDRAW_SKILL points at a checkout instead.
 REDRAW_REPO = "https://github.com/porism-library/prefigure-redraw"
-REDRAW_COMMIT = "4e509411d4ef9732e76d1357f87bdc13b3454362"
+REDRAW_COMMIT = "b620f82208930862a24a89df6767c0be062db251"
 
 # Tesseract's language names for the catalog's language codes.
 TESSERACT_LANG = {"en": "eng", "de": "deu", "fr": "fra", "la": "lat", "it": "ita",

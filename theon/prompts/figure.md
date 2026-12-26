@@ -23,8 +23,9 @@ the figure is in it as a crop of the scan. Your diagram will replace the crop.
    line, curve, point, dot, arrowhead and label in the figure, and how they meet.
 2. Measure: `./fig sample` along columns and rows, `./fig zoom` where things cross or are
    small. Settle every label's characters by zooming in.
-3. Write **`FIGDIR/diagram.xml`**: one `<diagram>` element, as the skill says, with an
-   annotation for each part.
+3. Write **`FIGDIR/diagram.xml`**: one `<diagram>` element, as the skill says, with
+   annotations grouped as the text uses the parts; `./fig annotations` prints them as a
+   reader meets them and lists what to correct.
 4. `./fig build`, then look at `FIGDIR/compare.png`. Correct and build again until the
    overlay shows nothing misplaced, missing or extra beyond a line's width and the
    difference of type in the labels. Usually three to six builds do it; stop when another
