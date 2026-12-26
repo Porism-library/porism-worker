@@ -229,16 +229,35 @@ def loose_list_text(root: ET.Element) -> list[str]:
     return out
 
 
+def formulas(root: ET.Element) -> list[str]:
+    return [" ".join("".join(e.itertext()).split()) for e in root.iter() if e.tag in ("m", "me", "men", "mrow")]
+
+
 def unpaired_delimiters(root: ET.Element) -> list[str]:
     """The formulas in which \\left and \\right do not pair up.  LaTeX stops at one, so the
     book gets no PDF, and the web page shows an error in place of the formula."""
-    out = []
-    for e in root.iter():
-        if e.tag in ("m", "me", "men", "mrow"):
-            tex = " ".join("".join(e.itertext()).split())
-            if len(re.findall(r"\\left(?![a-zA-Z])", tex)) != len(re.findall(r"\\right(?![a-zA-Z])", tex)):
-                out.append(tex)
-    return out
+    return [tex for tex in formulas(root) if len(re.findall(r"\\left(?![a-zA-Z])", tex))
+            != len(re.findall(r"\\right(?![a-zA-Z])", tex))]
+
+
+# Commands that a letter after them can run into (\\cdot PQ typed as \\cdotPQ), and the real
+# commands that begin with one of them.
+RUN_INTO = re.compile(r"(?<!\\)\\(?:cdot|times|ldots|cdots|quad|alpha|beta|gamma|delta|epsilon|theta|lambda|sigma"
+                      r"|omega|Gamma|Delta|Sigma|Omega|partial)[a-zA-Z]+")
+REAL_COMMANDS = {"\\cdots", "\\cdotp"}
+
+
+def run_together(root: ET.Element, macros: list[str]) -> list[str]:
+    """Commands that do not exist because a letter after them was typed without a space.  LaTeX
+    stops at one, and the web page shows its name in red."""
+    defined = {name for line in macros for name in re.findall(r"\\[a-zA-Z]+", line)}
+    found = {c for tex in formulas(root) for c in RUN_INTO.findall(tex)}
+    return sorted(found - REAL_COMMANDS - defined)
+
+
+def marks_in_text(root: ET.Element) -> list[str]:
+    """The formulas with an alignment mark inside \\text, such as \\text{\\amp c.}: LaTeX stops at one."""
+    return [tex for tex in formulas(root) if re.search(r"\\text\{[^{}]*\\amp(?![a-zA-Z])", tex)]
 
 
 def _percents(value: str) -> list[float] | None:
@@ -349,6 +368,14 @@ def check_entry(entry_id: str, element: str, entry_xml: str, base_main: str, new
     if wide:
         rep.errors.append(f"{len(wide)} <sidebyside>(s) are wider than the page, which stops the build: {'; '.join(wide[:10])}; "
                           "make the widths (and margins) add up to 100% or less, keeping their proportions")
+    joined = run_together(root, macro_lines(new_main))
+    if joined:
+        rep.errors.append("these commands do not exist, because the letter after them needs a space before it "
+                          f"(\\cdot PQ, not \\cdotPQ), and they stop the book's PDF: {', '.join(joined[:10])}")
+    marks = marks_in_text(root)
+    if marks:
+        rep.errors.append(f"{len(marks)} formula(s) have the alignment mark \\amp inside \\text, which stops the book's "
+                          f"PDF; a printed ampersand is \\&amp; there: {'; '.join(x[:80] for x in marks[:10])}")
     if without_macros(new_main) != without_macros(base_main):
         rep.errors.append("source/main.ptx was changed outside docinfo/macros")
     removed = [l for l in macro_lines(base_main) if l not in macro_lines(new_main)]
