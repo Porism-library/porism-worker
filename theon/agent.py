@@ -9,7 +9,8 @@ What the agent can do is decided here, not by the volunteer's own Claude Code se
   - the only commands it may run are the ones the job names (./scan, theon/tools, and for
     entries the skill's validate.sh), inside Claude Code's Bash sandbox, which may not
     fall back to running unsandboxed;
-  - no web tools and no MCP servers; the scan is already on disk;
+  - its only tools are Read, Write, Edit and Bash: no web tools and no MCP servers; the scan is
+    already on disk;
   - the GitHub login stays outside: GitHub tokens are removed from its environment, and
     the worker, not the agent, does every push and comment.
 This is the v1 lockdown.  Running the agent phase inside a container (as Tau Ceti's
@@ -48,6 +49,11 @@ class AgentResult:
 
 AGENTS = ("claude", "codex")
 
+# The only tools Claude Code offers the agent.  Without this list every request also carries
+# the descriptions of its other tools (Workflow, Skill, ScheduleWakeup, ...), most of the
+# fixed part of a request, and in 2,000 logged runs no agent called one of them.
+CLAUDE_TOOLS = ("Read", "Write", "Edit", "Bash")
+
 
 def run(prompt: str, workdir: Path, log: Path, *, backend: str = "claude", **kw) -> AgentResult:
     if backend == "codex":
@@ -72,7 +78,7 @@ def label(run: dict) -> str:
 
 
 def settings(workdir: Path, readable: list[Path], writable: list[str], commands: list[str]) -> dict:
-    allow = ["Read(./**)", "Glob", "Grep"]
+    allow = ["Read(./**)"]
     allow += [f"Read(/{Path(p).resolve()}/**)" for p in readable]     # "//" = absolute path
     allow += [f"Edit(./{w})" for w in writable]          # Edit rules cover Write too
     # The same files by absolute path ("//" starts an absolute path in a rule): agents often
@@ -102,9 +108,15 @@ def settings(workdir: Path, readable: list[Path], writable: list[str], commands:
 
 def clean_env() -> dict[str, str]:
     """No GitHub credentials, and no trace of an enclosing Claude Code session (when theon
-    itself is run from one), so the agent starts as a fresh session of its own."""
-    return {k: v for k, v in os.environ.items()
-            if k not in SECRET_ENV and k not in ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ID")}
+    itself is run from one), so the agent starts as a fresh session of its own.
+
+    And the prompt cache kept for 5 minutes: on a Claude plan Claude Code keeps it for an hour,
+    and writing it costs 2 times the input price instead of 1.25.  An agent here hardly ever
+    waits 5 minutes between two requests (never in 379 figure runs)."""
+    env = {k: v for k, v in os.environ.items()
+           if k not in SECRET_ENV and k not in ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ID")}
+    env.setdefault("FORCE_PROMPT_CACHING_5M", "1")
+    return env
 
 
 def claude_command(prompt: str, claude: str | None = None) -> list[str]:
@@ -124,6 +136,7 @@ def run_claude(prompt: str, workdir: Path, log: Path, *, readable: list[Path], w
     env = clean_env()
     cmd = claude_command(prompt, claude) + [
         "--settings", json.dumps(settings(workdir, readable, writable, commands)),
+        "--tools", ",".join(CLAUDE_TOOLS),
         "--disallowedTools", "WebFetch", "WebSearch", "Task", "Agent"]
     for p in readable:
         cmd += ["--add-dir", str(p)]
