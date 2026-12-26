@@ -230,3 +230,17 @@ def test_the_reviews_of_the_books_other_entries(tmp_path):
     (d / "ch3.yml").write_text('entry: "ch3\n')
     assert [r["entry"] for r in other_reviews(tmp_path, "ch1")] == ["ch2"]
     assert other_reviews(tmp_path / "none", "ch1") == []
+
+
+def test_commands_run_together_and_marks_in_text():
+    import xml.etree.ElementTree as ET
+    from theon.jobs.entry import marks_in_text, run_together
+    def root(tex):
+        return ET.fromstring(f"<p><md><mrow>{tex}</mrow></md></p>")
+    assert run_together(root(r"PN \cdotON + BC \cdotS_A \cdots \cdot A \\alphabet"), []) == [r"\cdotON", r"\cdotS"]
+    assert run_together(root(r"\Sigmastar \amp = \alpha"), [r"\newcommand{\Sigmastar}{\Sigma^*}"]) == []
+    assert len(marks_in_text(root(r"f(x) \amp = \tan x + \text{\amp c.}"))) == 1
+    assert marks_in_text(root(r"\umbral{1 \amp 2} \amp = \text{\&amp;c.}")) == []
+    rep = check_entry("ch1", "chapter", GOOD.replace("</chapter>", r"<p><m>a \cdotB + \text{\amp c.}</m></p></chapter>"),
+                      MAIN, MAIN, None, range(15, 17))
+    assert any("\\cdotB" in e for e in rep.errors) and any("inside \\text" in e for e in rep.errors)
