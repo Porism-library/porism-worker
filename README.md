@@ -267,7 +267,7 @@ theon stop                   # stop a running worker after its current step
 ```
 
 The [newest release](https://github.com/porism-library/porism-worker/releases/latest) and the
-[Contribute page](https://porism-library.github.io/porism-catalog/contribute/#run) give the first line with its tag
+[Contribute page](https://porism-library.org/contribute/#run) give the first line with its tag
 filled in.
 
 **Versions and updates.** The version is the date and UTC time of the commit the worker was built

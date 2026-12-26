@@ -31,7 +31,7 @@ from theon.config import TESSERACT_LANG, Config
 # worker inside WSL2, where it is an ordinary Linux machine (.github/workflows/windows.yml).
 WINDOWS_NOTE = ("the worker does not run on native Windows: Claude Code's sandbox needs macOS, Linux "
                 "or WSL2. Install WSL2 with Ubuntu (`wsl --install` in PowerShell) and run the worker "
-                "inside it, following the Windows steps at https://porism-library.github.io/porism-catalog/contribute/")
+                "inside it, following the Windows steps at https://porism-library.org/contribute/")
 
 
 def native_windows() -> bool:
