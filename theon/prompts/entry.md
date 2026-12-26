@@ -146,7 +146,9 @@ READING
      page's own numbers. A display gets `number="yes"` only when its printed label is the
      next number in the article's run (1, 2, 3, ...). Write any other printed label by hand at
      the end of the display: `\tag{15a}`, `\tag{A}`, `\tag{10'}` (primes as apostrophes),
-     `\tag*{(30)'}` when the prime stands outside the brackets; a display of several lines
+     `\tag*{(30)'}` when the prime stands outside the brackets, `\tag{$\dagger$}` and
+     `\tag{$7^*$}` with dollar signs around a symbol or a superscript, since `\tag` sets its
+     label as text and the PDF stops without them; a display of several lines
      with a hand label has no numbered lines; an article that restarts its numbering in each
      section is hand-labelled throughout. A reference to a hand-labelled display is an `xref`
      with `text="custom"` and the printed label: `<xref ref="..." text="custom">(15a)</xref>`.
