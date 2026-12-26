@@ -141,8 +141,17 @@ def label_for(source: str) -> str:
     return f"{source}-diagram"
 
 
+# Characters PreTeXt's extra validation refuses in text.  It lets them through in its own <m>, but
+# a PreFigure label's <m> is in PreFigure's namespace, so there it refuses them too; Principia
+# Mathematica writes R\u2018x for "the R of x".  MathJax sets every such label, and draws \unicode{x2018}
+# exactly as it draws the character.
+REFUSED_IN_LABELS = re.compile("[\u00b0\u00d7\u2013\u2014\u2018\u2019\u201c\u201d]")
+
+
 def diagram_body(diagram_xml: str) -> str:
-    return re.sub(r"^\s*<\?xml[^>]*\?>\s*", "", diagram_xml).strip()
+    body = re.sub(r"^\s*<\?xml[^>]*\?>\s*", "", diagram_xml).strip()
+    return re.sub(r"<m>.*?</m>", lambda m: REFUSED_IN_LABELS.sub(
+        lambda c: "\\unicode{x%04X}" % ord(c.group()), m.group()), body, flags=re.S)
 
 
 def splice(entry_text: str, fig: Figure, diagram_xml: str) -> str:
