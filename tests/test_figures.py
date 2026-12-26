@@ -204,3 +204,9 @@ def test_redraw_one_starts_a_crop_from_a_draft_and_reviews_first(tmp_path, monke
     assert roles == ["review.yml"]                    # straight to review: no drawing
     assert r["passed"] and r["changed"] and r["diagram"] == DIAGRAM   # a crop, so passing changes the book
 
+
+def test_quote_marks_in_a_labels_math_are_written_so_that_the_book_validates():
+    label = "<label><m>\\mathrm{D}\\text{\u2018}R \\text{\u201c}</m></label>"
+    note = "<annotation text=\"the reader\u2019s\"/>"
+    assert F.diagram_body(label + note) == (
+        "<label><m>\\mathrm{D}\\text{\\unicode{x2018}}R \\text{\\unicode{x201C}}</m></label>" + note)
