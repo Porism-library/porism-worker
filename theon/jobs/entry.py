@@ -20,6 +20,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import unicodedata
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -116,6 +117,11 @@ def words(text: str) -> list[str]:
     return [w.lower().strip(".,;:") for w in re.findall(r"[^\W\d_]{4,}[.,;:]?", text)]
 
 
+def _plain(word: str) -> str:
+    """The word without its accents."""
+    return "".join(c for c in unicodedata.normalize("NFD", word) if not unicodedata.combining(c))
+
+
 def entry_text(xml_text: str) -> str:
     """The words of the transcription: element text, without comments or tags."""
     root = ET.fromstring(xml_text.encode())
@@ -154,15 +160,14 @@ def heading_at(words_on_page: list[str], title: str, *, with_label: bool = False
 def coverage(tsv_text: str, pages: range, transcribed: str, *, own_title: str | None = None,
              next_title: str | None = None) -> dict:
     """How many of the scan's prose words on these pages appear in the transcription, page by
-    page.
+    page.  Accents are ignored: a text layer read in another language than the entry's (a
+    French article in a German volume) has "serie" for "série".
 
     A first page shared with the previous entry (own_title given) is counted from this
     entry's heading on; a last page shared with the next entry (next_title given) up to the
     next entry's heading.  A shared page whose heading cannot be found is left out of the
     total, unless no other page is left."""
-    have: dict[str, int] = {}
-    for w in words(transcribed):
-        have[w] = have.get(w, 0) + 1
+    have = {_plain(w) for w in words(transcribed)}
     rows_by_page: dict[int, list[tuple[str, bool]]] = {}
     for row in csv.DictReader(io.StringIO(tsv_text), delimiter="\t"):
         try:
@@ -196,7 +201,7 @@ def coverage(tsv_text: str, pages: range, transcribed: str, *, own_title: str | 
         ws = [w.lower().strip(".,;:") for w, prose in rows[lo:hi] if prose]
         if len(ws) < 20:
             continue
-        found = sum(1 for w in ws if have.get(w))
+        found = sum(1 for w in ws if _plain(w) in have)
         result[p] = round(found / len(ws), 3)
     # Edge pages count when they were cut at a heading, or when the entry has no inner pages;
     # an uncut edge page may hold a neighbour's or the front or back matter's words.
