@@ -67,6 +67,15 @@ def test_coverage_counts_inner_pages():
     assert cov["by_page"][1] == 1.0 and cov["by_page"][2] == 0.4 and cov["overall"] == 0.4
 
 
+def test_coverage_ignores_accents():
+    """A French article in a German volume: the text layer, read as German, drops the accents."""
+    rows = ["page\tblock\tline\tconf\tleft\ttop\twidth\theight\ttext"]
+    for w in ["serie", "zero", "designant", "möthode", "omise"] * 5:
+        rows.append(f"1\t1\t1\t95\t0\t0\t1\t1\t{w}")
+    cov = coverage("\n".join(rows), range(1, 2), "La série zéro, désignant une méthode")
+    assert cov["overall"] == 0.6      # neither a wrong letter nor a word left out is forgiven
+
+
 def _tsv(pages):
     rows = ["page\tblock\tline\tconf\tleft\ttop\twidth\theight\ttext"]
     for p, text in pages.items():
