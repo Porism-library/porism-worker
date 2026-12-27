@@ -63,3 +63,13 @@ def test_a_fix_of_one_space_was_made():
     # Nor is it an edit to report where no decision names it; and lines broken elsewhere fix nothing.
     assert fixcheck.unexplained(before, after, []) == []
     assert fixcheck.unmade(BEFORE, BEFORE.replace("Hence the", "Hence\n   the"), decisions) == decisions
+
+
+def test_an_edit_to_a_comment_alone_is_not_a_change_to_report():
+    after = BEFORE.replace("Further remarks.", "<!-- faint: kept as read -->Further remarks.")
+    assert fixcheck.changes(BEFORE, after) and fixcheck.unexplained(BEFORE, after, []) == []
+    reworded = after.replace("faint: kept", "worn: kept")
+    assert fixcheck.unexplained(after, reworded, []) == []
+    # Text put into a comment is gone from the page.
+    hidden = BEFORE.replace("<p>Further remarks.</p>", "<!-- <p>Further remarks.</p> -->")
+    assert len(fixcheck.unexplained(BEFORE, hidden, [])) == 1

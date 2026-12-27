@@ -32,6 +32,15 @@ def _squash(lines: list[str]) -> str:
     return re.sub(r"\s+", "", "".join(lines))
 
 
+COMMENT = re.compile(r"<!--.*?-->", re.S)
+
+
+def _printed(lines: list[str]) -> str:
+    """The lines without their XML comments, which no reader sees.  A comment that begins or
+    ends outside these lines is left in, so a change to it still counts."""
+    return _squash([COMMENT.sub("", "\n".join(lines))])
+
+
 def _respace(lines: list[str]) -> str:
     return " ".join(" ".join(lines).split())
 
@@ -77,10 +86,13 @@ def decision_pages(d: dict) -> set[int]:
 
 def unexplained(before: str, after: str, decisions: list[dict]) -> list[dict]:
     """The changed places that no `fixed` decision accounts for.  A change is accounted for
-    when a `fixed` decision names its page, or the page before or after it."""
+    when a `fixed` decision names its page, or the page before or after it.  An edit to XML
+    comments alone is not one: the agent notes there why it rejected a finding."""
     fixed = {p for d in decisions if d.get("verdict") == "fixed" for p in decision_pages(d)}
     out = []
     for c in changes(before, after):
+        if _printed(c["removed"]) == _printed(c["added"]):
+            continue
         near = {p + k for p in c["pdf_pages"] for k in range(-REACH, REACH + 1)}
         if not (near & fixed):
             out.append(c)

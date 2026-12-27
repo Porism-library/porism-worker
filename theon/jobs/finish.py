@@ -507,8 +507,11 @@ def merge_commit(repo: str, pr: int, sha: str, *, tries: int = 5, pause: float =
     return why
 
 
-def checks_then_merge(repo: str, pr: int, sha: str, *, wait: float = 900) -> str | None:
-    """Merge an entry's commit once its checks pass; why it was not merged, or None."""
+def checks_then_merge(repo: str, pr: int, sha: str, *, wait: float = 2700) -> str | None:
+    """Merge an entry's commit once its checks pass; why it was not merged, or None.
+
+    The checks take about two minutes.  When GitHub's package mirror is slow, installing TeX
+    Live alone can take 40, and nothing tries the merge again later."""
     try:
         why = failing_checks(repo, sha, wait=wait)
     except gh.GitHubError as e:
