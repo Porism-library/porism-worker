@@ -26,7 +26,7 @@ from functools import lru_cache
 from importlib import resources
 from pathlib import Path
 
-from theon import __version__, agent, models, skill, tesseract, tools, windows
+from theon import __version__, agent, markup, models, skill, tesseract, tools, windows
 from theon.catalog import Job, load_yaml, read_file
 from theon.checks import PROSE_WORD
 from theon.config import Config
@@ -422,7 +422,11 @@ def run_validation(cfg: Config, project: Path) -> tuple[bool, str]:
     res = subprocess.run(["bash", str(cfg.skill / "scripts" / "validate.sh"), str(project)],
                          capture_output=True, text=True)
     out = (res.stdout + res.stderr).strip()
-    return res.returncode == 0, out
+    tags = [f"{path.relative_to(project)}:{line}: \\tag{{{label}}}: a \\tag's label is text, so this stops the "
+            f"PDF; put its symbols in dollar signs, as in \\tag{{$\\dagger$}}"
+            for path in sorted((project / "source").rglob("*.ptx"))
+            for line, label in markup.tags_needing_math(path.read_text(errors="replace"))]
+    return res.returncode == 0 and not tags, "\n".join([out, *tags]).strip()
 
 
 # ---------------------------------------------------------------- the job
