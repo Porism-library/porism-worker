@@ -12,7 +12,7 @@ This is what makes a cheaper prompt, model or tool safe to try: run the entry, s
 read symbol differences per page beside dollars per page.
 
 The key is a comparison only, never a source for a transcription: such editions correct
-misprints and modernise notation, which Porism's fidelity rule forbids.
+misprints and modernise notation without saying where.
 """
 from __future__ import annotations
 

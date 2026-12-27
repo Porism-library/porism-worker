@@ -43,6 +43,9 @@ finished by the worker that did it:
   An agent then settles every finding on the page image: fixed, rejected as a false alarm,
   or a question it cannot settle. The worker validates the book, pushes the fixes and a
   record of the decisions (`transcription/review/<entry>.yml`), comments what was decided,
+  corrects apparent misprints of the original with a note at each that gives what was printed
+  (a corrected formula also needs a second agent that arrives at the same correction without
+  being shown it; otherwise the text stays as printed),
   looks once more at what is left on the Internet Archive's full-size photographs, opens an
   issue labelled `question` for what a person must still decide (the transcription keeps the
   most likely reading meanwhile, with a [?] note on the page where the doubt could change the

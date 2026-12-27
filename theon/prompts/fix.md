@@ -59,12 +59,54 @@ decision.
 
 Mind PreTeXt's placement rules when you fix: `paragraphs` cannot stand inside an
 `introduction` (a run-in head there opens its `p`), and `sc` is not allowed inside a
-footnote. The same finding from both reviewers is one decision. Misprints that are really on the
-page are kept as printed with an XML comment saying so. Keep every other part of the file
+footnote. The same finding from both reviewers is one decision. Never mend a misprint in the
+text without its decision (see "Slips of the original" below). Keep every other part of the file
 unchanged, and keep it valid PreTeXt. The worker compares the file before and after with
 your decisions: a change on a page where no decision says `fixed`, or a `fixed` decision
 where nothing changed, stops the merge. If you see an error no reviewer reported, add a
 decision for it (reviewers `[]`) and fix it.
+
+## Slips of the original
+
+Everything above is about what the page prints. Once the entry says that, look at what the page itself
+has wrong: the reviewers' findings of kind `misprint`, the comments in the entry that say "as printed",
+and the list in `transcription/entries/ENTRY/notes.md` of what looks wrong in the original. Porism
+corrects a slip that the author or publisher would have put on an errata page and mended in a second
+printing: a misspelled word, a wrong sign, letter, subscript or bracket. Each gets a note that gives
+what was printed. Correct one only when you are as sure of it as that "tben" means "then":
+
+- the page is clear (zoomed; a reader's pencil or ink is not print);
+- only one correction works;
+- for a formula, the mathematics around it forces the change, and you can say how in one sentence;
+- nothing else has to change. If later steps rely on what is printed, it is the author's mistake.
+
+An old spelling ("coördinates"), an unusual or inconsistent notation, missing punctuation at a display,
+and old grammar are not slips. Leave them, with no note.
+
+**Never make such a correction in the text yourself.** Leave the entry as the page prints it, put the
+comment `<!-- CORRECTED 1 -->` (then 2, 3, ...) in the running text where the note should stand,
+under the same rules as `<!-- READING 1 -->` (inside a `p`, directly after the word it concerns; for
+a display, after the words just before it; for a slip inside a footnote, after that footnote), take
+out the old comment that says "as printed", and give the decision `misprint` as below. The worker has a
+second reviewer work out each formula independently, then makes the correction and writes the note, or
+leaves the text as printed. Make the smallest change that sets the slip right, even where it leaves a
+bracket that is no longer needed: the two of you must arrive at the same formula. One decision for each
+place, even when a slip recurs. A speck can turn a full stop into a comma or a dot into an accent, so
+compare a doubtful mark with others on the page before you call it a slip.
+
+- **Suspected, but not certain:** in a formula, a `question` with its `reader_note`, as above. If it
+  could not change the meaning, keep the comment and give no decision.
+- **The author's errata.** `errata` in `job.yml` names the entries that hold the author's own list, with
+  their PDF pages. Read the list on the page images, find the items for this entry's pages, and give
+  each a decision `misprint` with `source: errata`. Check each one first: such lists have mistakes of
+  their own, and some copies already print the correction. Then it is a `question`, or nothing. An
+  erratum that adds an argument or a reference stays in the list. The list itself is never corrected.
+- **A mistake in the mathematics** (a false statement, a gap that breaks a proof) stays as it is. Give a
+  `question` whose note begins "Possible mathematical error:" and says what is false and why, without
+  a `reading`: a mathematician decides whether readers get a note.
+
+A footnote whose `xml:id` contains `-corrected-` is such a note from an earlier review, not the
+author's. The text beside it is meant to differ from the page as the note says: leave both.
 
 ## What to write
 
@@ -93,6 +135,29 @@ decisions:
     reader_note: 'In display (4) the exponent of $x$ is blotted in the scan. We read $x^2$, which the next line needs.'
 summary: "<one or two sentences>"
 ```
+
+A slip of the original to be corrected is a decision of this form:
+
+```yaml
+  - pdf_page: 126
+    where: "display (325)"
+    reviewers: [claude]          # [] when only you saw it
+    severity: meaning            # a formula is always `meaning`; a misspelled word is `minor`
+    verdict: misprint
+    correction: 1                # the number in <!-- CORRECTED 1 -->
+    source: page                 # page | errata (the author's own list asks for it)
+    printed: '\frac{\psi + \bar{\epsilon}}{\Theta} = \bar{\eta}'     # the entry's source, exactly; must stand there once
+    corrected: '\frac{\psi - \bar{\epsilon}}{\Theta} = \bar{\eta}'   # the same with the correction, and nothing else changed
+    prints: '$\psi + \bar{\epsilon}$'      # for the note: the smallest piece that shows the slip
+    means: '$\psi - \bar{\epsilon}$'
+    reason: 'Equations [[ch9-eq-326]] and [[ch9-eq-331]] require the minus sign.'
+    note: "the full-size zoom shows a plus; (326) follows from (324) only with a minus, and (331) differentiates (325) with one"
+```
+
+`prints`, `means` and `reason` go into the note: "The original prints (`prints`), an apparent misprint.
+(`reason`)". Put mathematics between dollar signs, a word between quotation marks (`prints: '"tben"'`), and
+a reference to a numbered display of this entry as its `xml:id` in double square brackets. A misspelled
+word needs no `reason`.
 
 A `reader_note` is one to three plain sentences for a mathematician reading the page: what
 is unclear, what we read, and why. Put mathematics between dollar signs; use no other markup.

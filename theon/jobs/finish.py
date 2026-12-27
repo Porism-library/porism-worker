@@ -20,9 +20,10 @@ import subprocess
 from importlib import resources
 from pathlib import Path
 
-from theon import agent, gh, models, readings, skill, tools
+from theon import agent, corrections, gh, models, readings, skill, tools
 from theon.catalog import Job, load_yaml
 from theon.config import Config
+from theon.record import dumps
 
 PILOT_RULES = ("This is the book's first entry (its pilot): the entries after it are transcribed "
                "in parallel and follow conventions.md alone. Where a finding shows a book-wide "
@@ -126,11 +127,17 @@ def comment_md(eid: str, reviews: list[dict], decisions: list[dict], valid: bool
              f"{f' by {settled_by}' if settled_by else ''}:",
              f"{count['fixed']} fixed, {count['rejected']} rejected as false alarms, "
              f"{count['question']} left as questions.", ""]
+    slips = corrections.misprints(decisions)
     if summary:
         lines += [summary.strip(), ""]
     fixed = [d for d in decisions if d.get("verdict") == "fixed"]
     if fixed:
         lines += ["Fixed:", questions_md(fixed, links), ""]
+    if slips:
+        lines += ["Slips of the original, corrected with a note that gives what was printed (a second reviewer "
+                  "arrived at each corrected formula independently, unless the author's errata ask for it):",
+                  *(f"{row} Corrected from {d['prints']} to {d['means']}."
+                    for row, d in zip(questions_md(slips, links).split("\n"), slips)), ""]
     qs = [d for d in decisions if d.get("verdict") == "question"]
     if qs:
         lines += ["**Questions for a person** (the transcription keeps the most likely reading):",
@@ -156,15 +163,50 @@ def ask(repo: str, title: str, about: str, questions: list[dict], links) -> str 
 
 
 def photographs(scan, links, decisions: list[dict], folder: Path, log=print) -> list[int]:
-    """Fetch the full-size photographs of the pages the questions are about; the pages got."""
+    """Fetch the full-size photographs of the pages these decisions are about; the pages got."""
     from theon.sources import ia
-    pages = sorted({d["pdf_page"] for d in readings.questions(decisions) if isinstance(d.get("pdf_page"), int)})
+    pages = sorted({d["pdf_page"] for d in decisions if isinstance(d.get("pdf_page"), int)})
     if not pages or scan.provider != "internet-archive" or not links.deep:
         return []
     got = [p for p in pages if ia.page_photo(scan.provider_id, p, folder / f"{p:03d}.jpg")]
     if len(got) < len(pages):
         log(f"no full-size photograph of PDF page(s) {', '.join(str(p) for p in pages if p not in got)}")
     return got
+
+
+def second_look(cfg: Config, work: Path, eid: str, text: str, asked: list[dict], *, scan, links, logfile: Path,
+                model=None, max_usd=None, log=print) -> list[dict]:
+    """The checks of a second agent on suspected misprints.  It works in a folder of its own, which
+    holds the entry as printed and the scan, and nothing that says what the correction would be."""
+    from theon.jobs.entry import _link_scan
+    desk = work.parent / "second"
+    if desk.exists():
+        shutil.rmtree(desk)
+    shutil.copytree(work / "source", desk / "source")
+    _link_scan(work, desk)
+    if (work / "transcription" / "conventions.md").exists():
+        shutil.copy2(work / "transcription" / "conventions.md", desk / "transcription" / "conventions.md")
+    (desk / "source" / "entries" / f"{eid}.ptx").write_text(corrections.blind(text))
+    out = desk / "transcription" / "second"
+    out.mkdir(parents=True)
+    (out / "places.yml").write_text(dumps({"places": asked}))
+    photos = photographs(scan, links, asked, out / "fullsize", log)
+    note = (f"On PDF pages {', '.join(map(str, photos))} it cuts from the archive's full-size photograph, "
+            "about 400 dpi, which is sharper than the page images." if photos else "")
+    cmd = tools.install_scan(desk, skill.python(cfg), cfg.skill, pdf="transcription/original.pdf",
+                             text="transcription/original.txt", zoom_dir="transcription/second/zoom",
+                             full_dir="transcription/second/fullsize")
+    prompt = resources.files("theon").joinpath("prompts/second-look.md").read_text()
+    log(f"a second reviewer looks at {len(asked)} suspected misprint(s) in formulas")
+    res = agent.run(prompt.replace("PHOTO_NOTE", note).replace("ENTRY", eid), desk,
+                    logfile.with_name(logfile.stem + "-second.jsonl"), readable=[cfg.skill],
+                    writable=["transcription/second/**"], commands=[cmd], model=model, max_usd=max_usd,
+                    backend=cfg.agent, floor=True)
+    try:
+        got = load_yaml((out / "checks.yml").read_text()) if res.ok else None
+    except Exception:  # noqa: BLE001  (not there, or not YAML: nothing is confirmed)
+        got = None
+    return [c for c in (got.get("checks") if isinstance(got, dict) else None) or [] if isinstance(c, dict)]
 
 
 def supersede(repo: str, clone: Path, base: str, eid: str, pr: int, info: dict, log=print) -> tuple[int, str]:
@@ -294,7 +336,7 @@ def run(cfg: Config, book_id: str, eid: str, pr: int, *, reviewers=("claude", "c
         "book_id": book_id, "book_title": job.title, "language": job.language,
         "entry": {"id": eid, "title": str(se.get("title")), "printed_pages": str(se.get("pages") or ""),
                   "pdf_pages": f"{first}-{last}", "file": f"source/entries/{eid}.ptx"},
-        "pilot": pilot, "skill": str(cfg.skill),
+        "pilot": pilot, "skill": str(cfg.skill), "errata": corrections.errata_entries(survey),
         "findings_files": [f"transcription/review/{eid}/findings-{r['agent']}.yml" for r in reviews],
         "commands": {"pagetext": "./scan pagetext FIRST [LAST]", "zoom": "./scan zoom N LEFT TOP WIDTH HEIGHT NAME"},
     }, indent=2, ensure_ascii=False) + "\n")
@@ -319,7 +361,7 @@ def run(cfg: Config, book_id: str, eid: str, pr: int, *, reviewers=("claude", "c
     links = ScanLinks.for_scan(job.scan.provider, job.scan.provider_id, (survey or {}).get("pdf_pages"),
                                job.scan.inserted)
     asked = len(readings.questions(decisions))
-    photos = photographs(job.scan, links, decisions, rdir / "fullsize", log)
+    photos = photographs(job.scan, links, readings.questions(decisions), rdir / "fullsize", log)
     if photos:
         log(f"looking again at {asked} question(s) on full-size photographs of {len(photos)} page(s)")
         kept = (work / "source" / "entries" / f"{eid}.ptx").read_text(), resolution_file.read_text()
@@ -359,20 +401,35 @@ def run(cfg: Config, book_id: str, eid: str, pr: int, *, reviewers=("claude", "c
     from theon import fixcheck
     entry_rel = f"source/entries/{eid}.ptx"
     before, marked = _read(clone / entry_rel), _read(work / entry_rel)
-    after = readings.without_marks(marked)
+    after = readings.without_marks(corrections.without_marks(marked))
     stray = fixcheck.unexplained(before, after, decisions)
     unmade = fixcheck.unmade(before, after, decisions)
     if stray or unmade:
         log(f"the fixing agent changed {len(stray)} place(s) no finding names, and left "
             f"{len(unmade)} 'fixed' decision(s) without a change")
+    def fits(text: str) -> bool:
+        (work / entry_rel).write_text(text)
+        return run_validation(cfg, work)[0]
+    # Slips of the original: corrected, each with a note, where a second agent that has not seen
+    # the correction arrives at the same one (theon/corrections.py).
+    if corrections.misprints(decisions):
+        def second(asked: list[dict]) -> list[dict]:
+            return second_look(cfg, work, eid, marked, asked, scan=job.scan, links=links, logfile=logfile,
+                               model=model, max_usd=max_usd, log=log)
+        if valid:
+            marked = corrections.settle(marked, eid, decisions, fits, second, log=log)
+        else:
+            for d in corrections.misprints(decisions):
+                marked = corrections.leave(d, marked, "the book did not validate", noted=False)
+        log(f"{len(corrections.misprints(decisions))} slip(s) of the original corrected, with a note")
+        after = readings.without_marks(marked)
+        resolution["decisions"] = decisions
+        resolution_file.write_text(dumps(resolution))
     # The questions go into one issue; where the answer could change the meaning, the page
     # says so in a note that links to it (theon/readings.py).
     questions = readings.questions(decisions)
     issue_url = None
     if questions:
-        def fits(text: str) -> bool:
-            (work / entry_rel).write_text(text)
-            return run_validation(cfg, work)[0]
         misplaced = readings.misplaced(marked, eid, decisions, fits) if valid else set()
         issue_url = ask(repo, f"Questions from the AI review of {eid}", f"#{pr}", questions, links)
         log(f"questions: {len(questions)}, in {issue_url or '?'}")
