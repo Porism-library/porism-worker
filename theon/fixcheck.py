@@ -84,19 +84,30 @@ def decision_pages(d: dict) -> set[int]:
     return pages
 
 
+def _put_back(change: dict, decisions: list[dict]) -> bool:
+    """Whether the agent only put back what the page prints, where the entry had quietly set a
+    slip right, and gave a `misprint` for it: making the correction must give the old text."""
+    text = "\n".join(change["added"])
+    for d in decisions:
+        if d.get("verdict") == "misprint" and d.get("printed") and d.get("corrected"):
+            text = text.replace(str(d["printed"]), str(d["corrected"]), 1)
+    return _printed([text]) == _printed(change["removed"])
+
+
 def unexplained(before: str, after: str, decisions: list[dict],
                 verdicts: tuple[str, ...] = ("fixed",)) -> list[dict]:
     """The changed places that no `fixed` decision accounts for.  A change is accounted for
     when a `fixed` decision names its page, or the page before or after it.  An edit to XML
     comments alone is not one: the agent notes there why it rejected a finding.  Misprints
-    count too (`verdicts`) once the worker has corrected them (theon/corrections.py)."""
+    count too (`verdicts`) once the worker has corrected them (theon/corrections.py); before that,
+    only where the entry had the correction already and the agent put the slip back."""
     fixed = {p for d in decisions if d.get("verdict") in verdicts for p in decision_pages(d)}
     out = []
     for c in changes(before, after):
         if _printed(c["removed"]) == _printed(c["added"]):
             continue
         near = {p + k for p in c["pdf_pages"] for k in range(-REACH, REACH + 1)}
-        if not (near & fixed):
+        if not (near & fixed) and not _put_back(c, decisions):
             out.append(c)
     return out
 
