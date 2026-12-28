@@ -136,3 +136,18 @@ def test_an_accent_with_and_without_braces_is_the_same():
 
 def test_a_note_has_plain_apostrophes():
     assert "the p's" in readings.note_ptx("x", "over the p\u2019s")
+
+
+def test_a_missing_space_between_words_is_a_change():
+    d = {"printed": "attract eachother", "corrected": "attract each other", "correction": 1, "prints": "x", "means": "y"}
+    assert corrections.unusable(d, "will attract eachother<!-- CORRECTED 1 -->") is None
+    d = {**d, "printed": "\\alpha x", "corrected": "\\alpha\\, x"}
+    assert "nothing" in corrections.unusable(d, "\\alpha x<!-- CORRECTED 1 -->")
+
+
+def test_a_note_in_a_table_is_a_table_note():
+    d = {"verdict": "misprint", "correction": 1, "printed": "5677", "corrected": "5627", "prints": "5677", "means": "5627"}
+    text = "<tabular><row><cell>5677<!-- CORRECTED 1 --></cell></row></tabular>"
+    out = corrections.made(text, "tables", [d])
+    assert "<cell>5627<tn>Corrected (Porism note, not in the original). The original prints 5677" in out
+    assert out.endswith("</tn></cell></row></tabular>") and "<fn" not in out

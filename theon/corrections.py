@@ -76,7 +76,8 @@ def unusable(d: dict, text: str) -> str | None:
         return "the decision does not say what the note should give"
     if [int(m.group(1)) for m in MARK.finditer(text)].count(k) != 1:
         return "the place of the note is not marked"
-    if normal(printed) == normal(corrected):
+    words = [" ".join(MATHS.sub("", x).split()) for x in (printed, corrected)]     # "each other" is not "eachother"
+    if normal(printed) == normal(corrected) and ("\\" in printed or words[0] == words[1]):
         return "the correction changes nothing"
     if text.count(printed) != 1:
         return f"the printed text stands {text.count(printed)} times in the entry"
@@ -165,6 +166,11 @@ def made(text: str, eid: str, decisions: list[dict], skip: set[int] = frozenset(
         k = int(m.group(1))
         if k not in todo:
             return m.group(0)
+        before = m.string[:m.start()]
+        if before.rfind("<tabular") > before.rfind("</tabular>"):
+            # PreTeXt has no footnotes in a table: a table note is set below it, and takes no xml:id.
+            own = re.sub(r"^<fn[^>]*>|</fn>$", "", readings.note_ptx("x", note(todo[k])))
+            return f"<tn>Corrected (Porism note, not in the original). {own}</tn>"
         n += 1
         return readings.note_ptx(f"{eid}-corrected-{n}", note(todo[k]))
 
