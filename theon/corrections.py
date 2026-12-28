@@ -169,10 +169,10 @@ def made(text: str, eid: str, decisions: list[dict], skip: set[int] = frozenset(
         before = m.string[:m.start()]
         if before.rfind("<tabular") > before.rfind("</tabular>"):
             # PreTeXt has no footnotes in a table: a table note is set below it, and takes no xml:id.
-            own = re.sub(r"^<fn[^>]*>|</fn>$", "", readings.note_ptx("x", note(todo[k])))
+            own = re.sub(r"^<fn[^>]*>|</fn>$", "", readings.note_ptx("x", note(todo[k]), entry=text))
             return f"<tn>Corrected (Porism note, not in the original). {own}</tn>"
         n += 1
-        return readings.note_ptx(f"{eid}-corrected-{n}", note(todo[k]))
+        return readings.note_ptx(f"{eid}-corrected-{n}", note(todo[k]), entry=text)
 
     return MARK.sub(put, text)
 
