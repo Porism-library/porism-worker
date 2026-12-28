@@ -131,7 +131,9 @@ READING
    - **An apparent misprint is usually an OCR error.** Before recording anything as "looks
      wrong in the original", zoom into it and confirm that the page prints it that way.
      "cquation" for "equation", "scq." for "seq.", "tbat" for "that" are the OCR's, not the
-     printer's: transcribe the word the page shows. Keep only true misprints as printed.
+     printer's: transcribe the word the page shows. Keep only true misprints as printed, each
+     with a comment `<!-- As printed: ... -->` that says what looks wrong and what it should be.
+     Do not correct them: the review does that, with a note for the reader.
    - **A faint or broken mark that does not change the meaning** (a speck that might be a
      comma, a worn accent, a hairline bar) is kept at its sensible reading with a comment
      saying what the page shows. Put it in your notes, but do not raise it as a question

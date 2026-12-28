@@ -37,13 +37,20 @@ only what you report, so a miss is worse than a doubtful report clearly marked a
   higher than medium unless the two shapes are unmistakable.
 - Quotation marks must be `<q>`/`<sq>`, dashes `<mdash/>`/`<ndash/>`.
 - A footnote whose `xml:id` contains `-reading-` is the project's own note on an uncertain
-  reading, not the author's: do not report it as added text.
+  reading, not the author's: do not report it as added text. So is one whose `xml:id`
+  contains `-corrected-`: there the text is meant to differ from the page, and the note gives
+  what was printed. Report it only if the page does not print what the note says.
 - An apparent misprint kept "as printed" must really be on the page: report it if the
   page shows the correct word (an OCR error carried over).
 - The transcription must not be more correct than the page. Look for places where it has
   quietly mended the original: a misprinted symbol or word set right, a missing bracket
   supplied, old notation modernised (a printed δ written as ∂). Each is a finding (kind
-  `addition` or `math`), however sensible the change.
+  `addition` or `math`), however sensible the change, unless a `-corrected-` note stands there.
+- Where the page itself has a slip (a misspelled word; a wrong sign, letter, subscript or
+  bracket that the mathematics around it contradicts), report that too, as kind `misprint`:
+  `transcribed` is what the page prints, `scan_shows` is what it should be and why. It is no
+  fault of the transcription. A later step corrects it, with a note, if it is certain. An old
+  spelling or an unusual notation is not a slip.
 - A faint mark that does not change the meaning, kept at its sensible reading with a
   comment, is not a finding. Neither is a line-end hyphen resolved by the entry's own
   spelling elsewhere, nor a short radical whose extent follows the mathematics (see the
@@ -83,7 +90,7 @@ pages_checked: [<every PDF page you compared>]
 findings:
   - pdf_page: 23
     where: "§ 4, display (2)"            # enough for a person to find it
-    kind: math        # math | text | omission | addition | structure | markup | convention | reference
+    kind: math        # math | text | omission | addition | structure | markup | convention | reference | misprint
     severity: meaning # meaning (changes the mathematics or sense) | minor (typography, markup)
     transcribed: "..."    # what the transcription has (quote the source)
     scan_shows: "..."     # what the page shows
