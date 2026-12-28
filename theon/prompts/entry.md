@@ -85,6 +85,11 @@ READING
    if it is in your entry): `<xref ref="ch4-fn-2" text="custom">p. 18</xref>` (`text="custom"`, or PreTeXt adds its own number). Where the target is in
    another entry, write the printed words and `<!-- XREF: ch2, § 7, page 18 (PDF 32), what it points to -->`, naming the
    smallest numbered thing it stands in.
+   **Cited works.** Put the title of every book and journal the entry cites in `<pubtitle>`,
+   as printed and however short (`<pubtitle>Math. Ann.</pubtitle>`), with nothing between it
+   and the volume, year and page after it but what the page prints. A script reads these
+   citations in every book, and turns them into links when the library has the work. Write no
+   link and no `XREF` comment for them yourself.
 5. **Macros.** You may add macros the entry needs to `docinfo/macros` in
    `source/main.ptx`, one per line. Change nothing else in that file, and never change or
    remove a macro that is already there; reuse it where it fits.

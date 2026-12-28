@@ -60,6 +60,9 @@ only what you report, so a miss is worse than a doubtful report clearly marked a
   later, so that is not a finding. Report it only if the comment is missing or names the
   wrong target, or the printed words differ from the page.
 
+- A citation inside `<url href="https://porism-library.org/..." visual="">` is a link a script
+  made to another book of the library: not a finding.
+
 ## Method
 
 Go through the entry page by page, in order. For each PDF page: read the transcription's

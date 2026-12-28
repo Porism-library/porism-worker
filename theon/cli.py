@@ -351,6 +351,24 @@ def xrefs_cmd(cfg: Config, args) -> int:
     return 0
 
 
+def citations_cmd(cfg: Config, args) -> int:
+    """Read every citation in the library's books, link those to works it has: no agent, no tokens."""
+    from collections import Counter
+    from theon import citations
+    out = citations.link_library(args.books, args.catalog, write=args.write, reports=args.reports,
+                                 live=None if args.no_site else citations.fetcher())
+    if args.csv:
+        Path(args.csv).write_text(citations.index_csv(out.citations))
+    for c in out.citations:
+        if c.href:
+            print(f"{c.book}/{c.entry}, p. {c.page}: {c.printed} -> {c.href}")
+    made = sum(bool(c.href) for c in out.citations)
+    print(f"{len(out.citations)} citation(s); {made} link(s) {'made' if args.write else 'can be made (--write makes them)'}")
+    for why, n in Counter(c.why for c in out.citations if not c.href).most_common():
+        print(f"  {n:5} {why}")
+    return 0
+
+
 def glyphs_cmd(cfg: Config, args) -> int:
     """Draw a glyph sheet from a survey (or any YAML with `conventions` that carry crops)."""
     from pathlib import Path
@@ -524,6 +542,14 @@ def main(argv: list[str] | None = None) -> None:
     xr.add_argument("--report", metavar="FILE", help="write what was done as Markdown, for a pull request")
     xr.add_argument("--verbose", action="store_true", help="list the references that stay comments, and why")
     xr.set_defaults(fn=xrefs_cmd)
+    ci = sub.add_parser("citations", help="find the citations in the library's books, and link those to works it has (no agent, no tokens)")
+    ci.add_argument("books", help="a folder of book checkouts, each named by its record id")
+    ci.add_argument("catalog", help="a checkout of the catalog")
+    ci.add_argument("--write", action="store_true", help="change the entries (default: only say what would change)")
+    ci.add_argument("--csv", metavar="FILE", help="write every citation there, as the catalog's citations.csv")
+    ci.add_argument("--reports", metavar="DIR", help="write one Markdown report per changed book there, for its pull request")
+    ci.add_argument("--no-site", action="store_true", help="do not check that each place is on the site already")
+    ci.set_defaults(fn=citations_cmd)
     gl = sub.add_parser("glyphs", help="draw a book's glyph sheet from its survey and scan (no agent, no tokens)")
     gl.add_argument("scan", help="the scan (PDF)")
     gl.add_argument("survey", help="the survey (YAML) whose conventions carry crops")

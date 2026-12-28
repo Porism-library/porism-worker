@@ -1,0 +1,75 @@
+# Journals that the library's books cite, and how they are printed there.  `theon citations`
+# reads it.  `as`: regular expressions on the printed words, in lower case, without accents and
+# with single spaces; the longest match wins.  `series`: the journal restarts its volume numbers
+# in each series, so a citation must agree with the volume's year.
+- name: Mathematische Annalen
+  as: ['math(?:ematische|em|\.)?\.? ?ann(?:alen|al|\.)?', 'annalen \(clebsch\)']
+- name: Journal für die reine und angewandte Mathematik
+  as: ['crelle(?:[''’]?s)?(?: ?(?:journal|journ\.|j\.))?', 'journ(?:al|\.)? (?:fur|f\.) (?:(?:die|d\.) )?(?:r(?:eine|\.) (?:und|u\.) ang(?:ewandte|ew\.|\.) )?math(?:ematik|\.)?', 'jour\. (?:fur|f\.) math(?:ematik|\.)?', 'cr\. j\.?']
+- name: Acta Mathematica
+  as: ['acta math(?:ematica|em\.|\.)?']
+- name: Annals of Mathematics
+  as: ['annals of math(?:ematics|\.)?']
+  series: true
+- name: American Journal of Mathematics
+  as: ['amer(?:ican|\.) jour(?:nal|n\.|\.)(?: of math(?:ematics|\.)?| math\.)?', 'am\. j(?:ourn)?\.? (?:of )?math\.?']
+- name: Transactions of the American Mathematical Society
+  as: ['trans(?:actions|\.) (?:of the )?am(?:erican|er\.|\.) (?:math(?:ematical|\.) soc(?:iety|\.)|m\. ?s\.?)']
+- name: Bulletin of the American Mathematical Society
+  as: ['bull(?:etin|\.) (?:of the )?am(?:erican|er\.|\.) (?:math(?:ematical|\.) soc(?:iety|\.)|m\. ?s\.?)']
+- name: American Mathematical Monthly
+  as: ['am(?:erican|er\.|\.) math(?:ematical|\.) monthly']
+- name: Proceedings of the London Mathematical Society
+  as: ['proc(?:eedings|eed\.|\.) (?:of the )?lond(?:on|\.) math(?:ematical|\.) soc(?:iety|\.)?']
+  series: true
+- name: Comptes rendus de l'Académie des sciences
+  as: ['comptes[ -]rendus(?: (?:de l[''’]acad\w*\.?(?: des sc\w*\.?)?|paris|hebd\w*\.?))?', 'c\. ?r\.?']
+- name: Journal de mathématiques pures et appliquées
+  as: ['liouville[''’]s j(?:ournal|ourn\.|\.)', 'jour(?:nal|n\.|\.) de (?:liouville|math(?:ematiques|\.)?(?: pures et app\w*\.?)?)']
+  series: true
+- name: Messenger of Mathematics
+  as: ['mess(?:enger|\.) (?:of )?math(?:ematics|\.)?']
+  series: true
+- name: Quarterly Journal of Mathematics
+  as: ['quar(?:terly|t\.|\.) jour(?:nal|n\.|\.)(?: of math(?:ematics|\.)?| math\.)?']
+- name: Philosophical Transactions of the Royal Society
+  as: ['phil(?:osophical|\.) trans(?:actions|\.)?']
+- name: Philosophical Magazine
+  as: ['phil(?:osophical|\.) mag(?:azine|\.)?']
+  series: true
+- name: Annalen der Physik
+  as: ['ann(?:alen|\.) (?:der|d\.) phys(?:ik|\.)?']
+  series: true
+- name: Annalen der Physik und Chemie (Wiedemann)
+  as: ['wied(?:emanns|\.)? ann(?:alen|\.)?']
+- name: Annali di matematica pura ed applicata
+  as: ['annali di mat(?:ematica|em\.|\.)?']
+  series: true
+- name: Rendiconti del Circolo Matematico di Palermo
+  as: ['rend(?:iconti|\.) (?:del )?circ(?:olo|\.) mat(?:ematico|\.)(?: di)? palermo', 'palermo rend(?:iconti|\.)', 'circolo di palermo']
+- name: Mathematische Zeitschrift
+  as: ['math(?:ematische|\.) zeits(?:chrift|chr\.|ch\.|\.)?']
+- name: Fundamenta Mathematicae
+  as: ['fund(?:amenta|\.) math(?:ematicae|\.)?']
+- name: Annales scientifiques de l'École Normale Supérieure
+  as: ['ann(?:ales|\.)(?: sc\w*\.?)? de l[''’]ec(?:ole|\.) norm(?:ale|\.)(?: sup\w*\.?)?']
+  series: true
+- name: Bulletin de la Société Mathématique de France
+  as: ['bull(?:etin|\.) (?:de la )?soc(?:iete|\.) math(?:ematique|\.) (?:de )?france']
+- name: Bulletin des sciences mathématiques
+  as: ['bull(?:etin|\.) des sc(?:iences|\.) math(?:ematiques|em\.|\.)?']
+  series: true
+- name: Nouvelles annales de mathématiques
+  as: ['nouv(?:elles|\.) ann(?:ales|\.) (?:de )?math(?:ematiques|\.)?']
+  series: true
+- name: Archiv der Mathematik und Physik
+  as: ['arch(?:iv|\.) (?:der |d\. )?math(?:ematik|\.)?(?: (?:und|u\.))? phys(?:ik|\.)?']
+  series: true
+- name: Monatshefte für Mathematik und Physik
+  as: ['monatsh(?:efte|\.) (?:(?:fur|f\.) )?math(?:ematik|\.)?(?: (?:und|u\.))? phys(?:ik|\.)?']
+- name: Zeitschrift für Mathematik und Physik
+  as: ['zeitschr(?:ift|\.) (?:(?:fur|f\.) )?math(?:ematik|\.)?(?: (?:und|u\.))? phys(?:ik|\.)?']
+- name: Giornale di matematiche
+  as: ['giornale di mat(?:ematiche|ematica|\.)?']
+- name: Biometrika
+  as: ['biometrika']
