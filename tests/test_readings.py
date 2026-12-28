@@ -77,3 +77,11 @@ def test_a_note_names_a_formula_without_a_number_by_its_label():
     assert ref("p-1") == '<xref ref="p-1" text="custom">this paragraph</xref>'
     # What PreTeXt numbers itself, it also names itself.
     assert ref("d") == '<xref ref="d"/>' and ref("t") == '<xref ref="t"/>'
+
+
+def test_a_quotation_with_mathematics_in_it_is_marked_whole():
+    out = readings.note_ptx("n", 'The original prints "faces $S$", an apparent misprint. The same '
+                                 'statement reads "faces of $S$ with points" and “sphere” elsewhere.')
+    assert "prints <q>faces <m>S</m></q>, an apparent" in out
+    assert "reads <q>faces of <m>S</m> with points</q> and <q>sphere</q> elsewhere" in out
+    assert "<q>see <xref " in readings.note_ptx("n", 'Compare "see [[ch1-p]]".', entry='<p xml:id="ch1-p">')

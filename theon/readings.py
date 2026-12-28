@@ -14,6 +14,8 @@ from xml.sax.saxutils import escape, quoteattr
 
 MARK = re.compile(r"[ \t]*<!--\s*READING\s+(\d+)\s*-->")
 MATHS = re.compile(r"\$([^$]+)\$")
+# A quotation, with any mathematics in it whole.
+QUOTED = re.compile(r'[“"]((?:\$[^$]+\$|[^”"$])*)[”"]')
 REF = re.compile(r"\[\[([A-Za-z][\w.-]*)\]\]")          # [[ch9-eq-331]], a link inside the entry
 DISPLAY = re.compile(r"<(md|mrow|me)\b([^>]*)>")
 LABEL = re.compile(r"\\tag(\*?)\s*\{((?:[^{}]|\{[^{}]*\})*)\}")
@@ -51,17 +53,18 @@ def ref_ptx(target: str, entry: str) -> str:
 
 
 def plain_ptx(text: str, entry: str = "") -> str:
-    """Plain words as PreTeXt: [[id]] is a cross-reference into `entry`, quotation marks are
-    markup, and the schema wants a plain apostrophe."""
-    text = REF.sub(lambda m: ref_ptx(m.group(1), entry), escape(text.replace("\u2019", "'")))
-    return re.sub(r'[“"]([^”"<>]*)[”"](?![^<>]*>)', r"<q>\1</q>", text)
+    """Plain words as PreTeXt: [[id]] is a cross-reference into `entry`, and the schema wants a
+    plain apostrophe."""
+    return REF.sub(lambda m: ref_ptx(m.group(1), entry), escape(text.replace("\u2019", "'")))
 
 
 def note_ptx(xml_id: str, note: str, url: str | None = None, *, entry: str = "") -> str:
-    """The footnote.  `note` is plain text with mathematics between dollar signs; `entry` is the
-    entry it stands in, where its references lead."""
-    parts = MATHS.split(" ".join(note.split()))
+    """The footnote.  `note` is plain text with mathematics between dollar signs, and its quotation
+    marks become markup, also around words with mathematics in them; `entry` is the entry it
+    stands in, where its references lead."""
+    parts = MATHS.split(QUOTED.sub("\ue000\\1\ue001", " ".join(note.split())))
     body = "".join(f"<m>{escape(p)}</m>" if i % 2 else plain_ptx(p, entry) for i, p in enumerate(parts))
+    body = body.replace("\ue000", "<q>").replace("\ue001", "</q>")
     link = (f' <url href={quoteattr(url)} visual="the question on GitHub">See the question on GitHub</url>'
             if url else "")
     return f'<fn xml:id="{xml_id}">{body}{link}</fn>'
