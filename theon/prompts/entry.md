@@ -43,7 +43,9 @@ the working directory, exactly in that form: no `cd`, no shell variables, no pip
 or inline scripts (they are refused, and each refusal costs a turn).
 
 - `./scan pagetext FIRST LAST` prints the OCR text of your PDF pages, page by page. Use it
-  instead of reading or splitting `transcription/original.txt`.
+  instead of reading or splitting `transcription/original.txt`. For Latin, or wherever that
+  text is poor, also run `./scan pagetext FIRST LAST library`: the text the scan came with,
+  often better for Latin. Both are only guides to the words; the page image decides.
 READING
 
 ## Rules for an entry inside a book

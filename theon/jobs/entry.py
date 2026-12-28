@@ -652,7 +652,8 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         "entry_after": neighbour(entries[idx + 1] if idx + 1 < len(entries) else None),
         "skill": str(cfg.skill),
         "commands": {
-            "pagetext": "./scan pagetext FIRST [LAST]   (OCR text of PDF pages, each headed)",
+            "pagetext": "./scan pagetext FIRST [LAST] [library]   (OCR text of PDF pages, each headed; "
+                        "library: the text the scan came with)",
             "zoom": f"./scan zoom N LEFT TOP WIDTH HEIGHT NAME [--dpi D]   "
                     f"(writes transcription/entries/{eid}/zoom/NAME.png, at most 1300 px)",
             "lines": "./scan lines N",
