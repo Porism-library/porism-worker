@@ -4,7 +4,8 @@ Run with the skill's Python (it needs PyMuPDF), from a small shell script the wo
 so that every call is the same short command with no shell variables, `cd`, heredocs or
 inline Python, all of which the agent's permissions refuse.
 
-    ./scan pagetext FROM [TO]                 the OCR text of PDF pages FROM..TO, each headed
+    ./scan pagetext FROM [TO] [library]       the OCR text of PDF pages FROM..TO, each headed;
+                                              with `library`, the text the scan came with
     ./scan zoom PAGE LEFT TOP WIDTH HEIGHT NAME [--dpi N]
                                               a region (pixels of the 150-dpi page image) as
                                               ZOOMDIR/NAME.png, at most 1300 px on its longer side
@@ -158,9 +159,15 @@ def main(argv: list[str]) -> None:
         usage()
     cmd, rest = args[0], args[1:]
     if cmd == "pagetext":
+        source = cfg["text"]
+        if rest[-1:] == ["library"]:
+            rest = rest[:-1]
+            source = os.path.join(os.path.dirname(source), "library.txt")
         if not 1 <= len(rest) <= 2 or not all(r.isdigit() for r in rest):
-            usage("pagetext takes one or two PDF page numbers")
-        texts = page_texts(cfg["text"])
+            usage("pagetext takes one or two PDF page numbers, then `library` for the scan's own text")
+        if source != cfg["text"] and not os.path.exists(source):
+            sys.exit("this scan came with no text of its own; use pagetext without `library`")
+        texts = page_texts(source)
         first, last = int(rest[0]), int(rest[-1])
         for p in range(first, last + 1):
             if 1 <= p <= len(texts):

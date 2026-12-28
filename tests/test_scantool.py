@@ -30,6 +30,12 @@ def test_install_scan_and_pagetext(tmp_path):
     assert settings["skill_scripts"] == str(tmp_path / "skill" / "scripts")
     out = subprocess.run(["./scan", "pagetext", "2", "3"], cwd=work, capture_output=True, text=True, check=True)
     assert out.stdout == "===== PDF page 2 =====\nTwo words\n===== PDF page 3 =====\nthree\n"
+    library = ["./scan", "pagetext", "2", "3", "library"]
+    none = subprocess.run(library, cwd=work, capture_output=True, text=True)
+    assert none.returncode != 0 and "no text of its own" in none.stderr
+    (work / "transcription" / "library.txt").write_text("I\fduo verba\ftres\n")
+    out = subprocess.run(library, cwd=work, capture_output=True, text=True, check=True)
+    assert out.stdout == "===== PDF page 2 =====\nduo verba\n===== PDF page 3 =====\ntres\n"
     assert subprocess.run(["./scan", "validate"], cwd=work).returncode == 0
     bad = subprocess.run(["./scan", "pagetext", "x"], cwd=work, capture_output=True, text=True)
     assert bad.returncode != 0 and "pagetext takes" in bad.stderr
