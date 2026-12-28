@@ -177,3 +177,15 @@ def test_a_maintainers_own_review_job_is_taken_only_once_it_is_left_over(only_en
     lock = loop.JobLock(cfg, replace(job(1), job_id="book1/ch1"))
     assert lock.acquire()
     assert loop.pick(cfg, [review(13)], dry_run=False) is None
+
+
+def test_the_pilot_is_the_article_the_catalog_ranks_highest(tmp_path, monkeypatch):
+    from theon.jobs import entry, finish
+    monkeypatch.setattr(entry, "book_repo", lambda cfg, job: "porism-library/pilot-test")
+    monkeypatch.setattr(finish, "entry_prs", lambda repo: [])
+    monkeypatch.setattr(loop, "_pilot_cache", {})
+    record = {"contents": [{"id": e, "kind": "article"} for e in ("a", "b", "c")]}
+    jobs = [replace(job(n, kind="entry"), book_id="v", entry_id=e, record=record) for n, e in enumerate(("a", "b", "c"))]
+    allowed = lambda js: [j.entry_id for j in js if loop.pilot_allows(Config(), j, js, None)]
+    assert allowed(jobs) == ["a"]
+    assert allowed([jobs[0], replace(jobs[1], priority=990), jobs[2]]) == ["b"]
