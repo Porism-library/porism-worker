@@ -450,6 +450,25 @@ exactly one element of that entry carries the label named, and the printed words
 same number. The printed words become the link's text. The catalog's *Link references*
 workflow runs it on every book and opens the pull requests.
 
+## Citations of other works: `theon citations`
+
+The books cite each other: Dickson's *History* cites articles of Gauss's *Disquisitiones*, and the
+*Annals* cite pages of the *Annalen*. `theon citations BOOKS CATALOG` reads every citation in a folder of
+book checkouts, with no agent and no tokens, and says which lead to a work the library has; `--write` makes
+those the links `<url href="https://porism-library.org/..." visual="">`, around the printed words, which stay
+as they are. `--csv FILE` writes every citation, linked or not, as the catalog's `citations.csv`. The
+catalog runs it every day, so a book added later is matched against the citations already there.
+
+- **Journals** are matched by name, volume, year and page (`theon/journals.yml` has the names as books print
+  them). The page leads to the paragraph where it begins, which gets an `xml:id` such as `koebe-1910-page-71`.
+  Without a page, the author or the title must point to one article of the volume.
+- **Books** are matched by title and author. A page or article number is used only where the
+  edition is sure: the citation gives this edition's year, or the record's `cited_as` says the numbers hold.
+  Otherwise the link goes to the book's front page.
+- Another series of the journal, a volume later than the citing book, and anything ambiguous get no link; the
+  `note` column says why.
+- A link is made only once its address is on the site, so one that needs a new `xml:id` comes a run later.
+
 ## Measuring a change: `theon score` and `theon cost`
 
 Neither runs an agent or spends a token.
