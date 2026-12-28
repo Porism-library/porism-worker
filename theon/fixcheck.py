@@ -84,11 +84,13 @@ def decision_pages(d: dict) -> set[int]:
     return pages
 
 
-def unexplained(before: str, after: str, decisions: list[dict]) -> list[dict]:
+def unexplained(before: str, after: str, decisions: list[dict],
+                verdicts: tuple[str, ...] = ("fixed",)) -> list[dict]:
     """The changed places that no `fixed` decision accounts for.  A change is accounted for
     when a `fixed` decision names its page, or the page before or after it.  An edit to XML
-    comments alone is not one: the agent notes there why it rejected a finding."""
-    fixed = {p for d in decisions if d.get("verdict") == "fixed" for p in decision_pages(d)}
+    comments alone is not one: the agent notes there why it rejected a finding.  Misprints
+    count too (`verdicts`) once the worker has corrected them (theon/corrections.py)."""
+    fixed = {p for d in decisions if d.get("verdict") in verdicts for p in decision_pages(d)}
     out = []
     for c in changes(before, after):
         if _printed(c["removed"]) == _printed(c["added"]):

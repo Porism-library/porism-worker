@@ -14,6 +14,7 @@ from xml.sax.saxutils import escape, quoteattr
 
 MARK = re.compile(r"[ \t]*<!--\s*READING\s+(\d+)\s*-->")
 MATHS = re.compile(r"\$([^$]+)\$")
+REF = re.compile(r"\[\[([A-Za-z][\w.-]*)\]\]")          # [[ch9-eq-331]], a link inside the entry
 NOTE_ID = re.compile(r'xml:id="[^"]*-reading-(\d+)"')
 
 
@@ -25,12 +26,20 @@ def without_marks(text: str) -> str:
     return MARK.sub("", text)
 
 
-def note_ptx(xml_id: str, note: str, url: str) -> str:
+def plain_ptx(text: str) -> str:
+    """Plain words as PreTeXt: [[id]] is a cross-reference, quotation marks are
+    markup, and the schema wants a plain apostrophe."""
+    text = REF.sub(r'<xref ref="\1"/>', escape(text.replace("\u2019", "'")))
+    return re.sub(r'[“"]([^”"<>]*)[”"](?![^<>]*>)', r"<q>\1</q>", text)
+
+
+def note_ptx(xml_id: str, note: str, url: str | None = None) -> str:
     """The footnote.  `note` is plain text with mathematics between dollar signs."""
     parts = MATHS.split(" ".join(note.split()))
-    body = "".join(f"<m>{escape(p)}</m>" if i % 2 else escape(p) for i, p in enumerate(parts))
-    return (f'<fn xml:id="{xml_id}">{body} '
-            f'<url href={quoteattr(url)} visual="the question on GitHub">See the question on GitHub</url></fn>')
+    body = "".join(f"<m>{escape(p)}</m>" if i % 2 else plain_ptx(p) for i, p in enumerate(parts))
+    link = (f' <url href={quoteattr(url)} visual="the question on GitHub">See the question on GitHub</url>'
+            if url else "")
+    return f'<fn xml:id="{xml_id}">{body}{link}</fn>'
 
 
 def with_notes(text: str, eid: str, decisions: list[dict], url: str,

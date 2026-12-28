@@ -17,7 +17,8 @@ on one of these pages:
    the mathematics requires may decide which reading is kept, but is not by itself evidence of
    what is printed: say which of the two you rely on.
 
-Change nothing else in the entry, and no other decision. Every rule you were given before still
+Leave decisions of verdict `misprint` and their `<!-- CORRECTED k -->` marks as they are, and
+change nothing else in the entry, and no other decision. Every rule you were given before still
 holds:
 
 ---

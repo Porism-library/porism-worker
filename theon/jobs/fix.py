@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path
 
-from theon import __version__, agent, fixcheck, gh, models, skill, tools
+from theon import __version__, agent, corrections, fixcheck, gh, models, skill, tools
 from theon.catalog import Job, load_reviewers, load_yaml
 from theon.config import Config
 from theon.jobs.entry import Outcome, _link_scan, _read, book_repo, pdf_range, run_validation
@@ -44,7 +44,7 @@ STRUCTURE = ("part", "chapter", "section", "subsection", "subsubsection", "parag
              "article", "introduction", "conclusion", "theorem", "lemma", "corollary", "proposition",
              "definition", "axiom", "remark", "example", "exercise", "exercises", "exercisegroup",
              "proof", "figure", "image", "table", "tabular")
-READING_NOTE = re.compile(r'<fn xml:id="[^"]*-reading-\d+">.*?</fn>', re.S)
+OUR_NOTE = re.compile(r'<fn xml:id="[^"]*-(?:reading|corrected)-\d+">.*?</fn>', re.S)
 
 
 @dataclass
@@ -96,8 +96,8 @@ def requests_md(requests: list[Request]) -> str:
 
 def structure(xml: str) -> tuple[Counter, list[str]]:
     """What a correction must leave alone: the divisions and blocks, and every xml:id, leaving
-    out the project's own notes on doubtful readings."""
-    text = re.sub(r"<!--.*?-->", "", READING_NOTE.sub("", xml), flags=re.S)
+    out the project's own notes on doubtful readings and corrected slips."""
+    text = re.sub(r"<!--.*?-->", "", OUR_NOTE.sub("", xml), flags=re.S)
     return (Counter(re.findall(rf"<({'|'.join(STRUCTURE)})\b", text)), re.findall(r'xml:id="([^"]*)"', text))
 
 
@@ -110,9 +110,9 @@ def problems(before: str, after: str, decisions: list[dict], requests: list[Requ
         out.append(f"no decision on {', '.join(f'#{n}' for n in sorted(missing))}")
     if any(d.get("issue") not in asked for d in decisions):
         out.append("a decision names an issue that is not part of this job")
-    if any(d.get("verdict") not in ("fixed", "rejected", "person") for d in decisions):
+    if any(d.get("verdict") not in ("fixed", "misprint", "rejected", "person") for d in decisions):
         out.append("a decision has no verdict")
-    if any(d.get("verdict") == "fixed" and not fixcheck.decision_pages(d) for d in decisions):
+    if any(d.get("verdict") in ("fixed", "misprint") and not fixcheck.decision_pages(d) for d in decisions):
         out.append("a correction names no page")
     if structure(before) != structure(after):
         out.append("the corrections change the entry's structure, not only what is printed")
@@ -125,7 +125,7 @@ def problems(before: str, after: str, decisions: list[dict], requests: list[Requ
 
 def settled(decisions: list[dict], number: int) -> bool:
     mine = [d for d in decisions if d.get("issue") == number]
-    return bool(mine) and all(d.get("verdict") in ("fixed", "rejected") for d in mine)
+    return bool(mine) and all(d.get("verdict") in ("fixed", "misprint", "rejected") for d in mine)
 
 
 def line(d: dict, links: ScanLinks) -> str:
@@ -156,6 +156,7 @@ def person_md(decisions: list[dict], number: int, links: ScanLinks) -> str:
 def pr_md(job: Job, title: str, decisions: list[dict], requests: list[Request], links: ScanLinks,
           summary: str, made_by: str = "") -> str:
     kinds = {"fixed": "**Corrected** (the text differed from the scan, or a reviewer's answer settled it):",
+             "misprint": "**Slips of the original, corrected** (each with a note that gives what was printed):",
              "rejected": "**Unchanged** (the text already has what the scan prints):"}
     out = [f"Settles what was reported or answered about **{title}** in *{job.title}*, for catalog job {job.job_id}.", ""]
     if summary:
@@ -166,7 +167,7 @@ def pr_md(job: Job, title: str, decisions: list[dict], requests: list[Request], 
             out += [head, *rows, ""]
     for r in requests:
         if settled(decisions, r.number):
-            fixed = any(d.get("issue") == r.number and d["verdict"] == "fixed" for d in decisions)
+            fixed = any(d.get("issue") == r.number and d["verdict"] in ("fixed", "misprint") for d in decisions)
             out.append(f"{'Fixes' if fixed else 'Closes'} #{r.number}")
         elif any(d.get("issue") == r.number and d.get("verdict") != "person" for d in decisions):
             out.append(f"Part of #{r.number}, which stays open for a person.")
@@ -298,8 +299,16 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         ask_agent(cfg, desk, VALIDATE_AGAIN.replace("ERRORS", vout[-4000:]), writable, "-validate",
                   model=model, max_usd=max_usd, log=log, floor=not dry_run)
         valid, vout = run_validation(cfg, desk.work)
-    after = desk.entry.read_text()
+    marked = desk.entry.read_text()
+    after = corrections.without_marks(marked)
     wrong = problems(before, after, decisions, requests) + ([] if valid else ["the book no longer validates"])
+    if not wrong and corrections.misprints(decisions):
+        def fits(text: str) -> bool:
+            desk.entry.write_text(text)
+            return run_validation(cfg, desk.work)[0]
+        # The fix's review is the second reviewer (run_review), before anything is merged.
+        after = corrections.settle(marked, eid, decisions, fits, verdict="person", log=log)
+    desk.entry.write_text(after)
     if dry_run:
         body = pr_md(job, desk.title, decisions, requests, desk.links, str(resolution.get("summary") or ""), made_by)
         (desk.work.parent / "PR.md").write_text(body)
@@ -316,8 +325,9 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         from theon.record import dumps
         record = {"entry": eid, "job": job.job_id, "decisions": decisions, "summary": resolution.get("summary") or ""}
         files = {f"source/entries/{eid}.ptx": after, record_path(job): dumps(record)}
-        fixed = sum(1 for d in done if d["verdict"] == "fixed")
-        title = f"{desk.title}: " + (f"{fixed} correction{'s' if fixed != 1 else ''} from the scan" if fixed
+        fixed = sum(1 for d in done if d["verdict"] in ("fixed", "misprint"))
+        slips = len(corrections.misprints(done))
+        title = f"{desk.title}: " + (f"{fixed} correction{'s' if fixed != 1 else ''}{'' if slips else ' from the scan'}" if fixed
                                      else "reports checked, text unchanged")
         pr = submit.open_pr(cfg, repo, f"fix/{eid}", files, title=title, message=title,
                             body=pr_md(job, desk.title, decisions, requests, desk.links,
@@ -336,7 +346,7 @@ def verdict(checks: list[dict], decisions: list[dict]) -> list[str]:
     out = [f"{c.get('where') or 'a change'}: the scan shows {c.get('scan_shows')}"
            for c in checks if c.get("verdict") != "right"]
     seen = {c.get("issue") for c in checks}
-    need = {d.get("issue") for d in decisions if d.get("verdict") in ("fixed", "rejected")}
+    need = {d.get("issue") for d in decisions if d.get("verdict") in ("fixed", "misprint", "rejected")}
     return out + [f"#{n} was not checked" for n in sorted(need - seen)]
 
 
@@ -382,7 +392,7 @@ def run_review(cfg: Config, job: Job, *, model: str | None = None, max_usd: floa
     wrong = verdict(checks, decisions)
     if structure(old) != structure(new):
         wrong.append("the corrections change the entry's structure")
-    if fixcheck.unexplained(old, new, decisions):
+    if fixcheck.unexplained(old, new, decisions, ("fixed", "misprint")):
         wrong.append("the entry is changed where no decision says so")
     if not run_validation(cfg, clone)[0]:
         wrong.append("the book does not validate")
