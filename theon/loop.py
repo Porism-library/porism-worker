@@ -253,10 +253,12 @@ def pilot_allows(cfg: Config, job: catalog.Job, jobs: list[catalog.Job], cannot:
         _pilot_cache[repo] = (time.time(), state)
     if state == "pilot":
         # The pilot is the book's first chapter (or article) that nobody holds yet; once one
-        # is claimed, the rest wait.
+        # is claimed, the rest wait.  When the catalog ranks one article above the rest of its
+        # volume (curated.yml), that one goes first.
         book_jobs = {str(j.entry_id): j for j in jobs if j.kind == "entry" and j.book_id == job.book_id}
         held = [e for e in eligible if e in book_jobs and book_jobs[e].claim.status == "claimed"]
         free = [e for e in eligible if e in book_jobs and book_jobs[e].claim.status == "open"]
+        free.sort(key=lambda e: -book_jobs[e].priority)      # stable: equal ranks keep the book's order
         if not held and free and str(job.entry_id) == free[0]:
             return True
     if state != "open" and cannot is not None:

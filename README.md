@@ -35,7 +35,8 @@ finished by the worker that did it:
   a job wrongly, an agent settles each finding on the page image and corrects the survey,
   the survey's checks run again, and the pull request is merged (`theon finish-survey`).
 - **The pilot entry.** A book's first entry goes alone; its other entries wait (the loop
-  skips them) until it is merged. Its review may add book-wide rules to
+  skips them) until it is merged. It is the first chapter or article, or the one the catalog
+  ranks highest when it moved a single article up. Its review may add book-wide rules to
   `transcription/conventions.md`, so the entries transcribed in parallel afterwards all
   follow the same rules.
 - **Each entry.** After opening the entry's pull request, the worker has two fresh reviewers
