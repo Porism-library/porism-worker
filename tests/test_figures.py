@@ -85,6 +85,15 @@ def test_state_settles_after_a_redraw_or_two_tries():
     assert F.load_state(text)["b"]["jobs"] == 1
 
 
+def test_a_batch_takes_untried_figures_first_and_keeps_the_books_order():
+    figs = [F.Figure(f"f{i}", "ch1", None, None, None, None, None, "", "", "") for i in range(6)]
+    names = lambda state, limit: [f.source for f in F.batch(figs, state, limit)]
+    tried = {"f0": {"jobs": 1}, "f3": {"jobs": 1}}
+    assert names(tried, 3) == ["f1", "f2", "f4"]
+    assert names(tried, 5) == ["f0", "f1", "f2", "f4", "f5"]      # in order: splicing goes from the end
+    assert names(tried, None) == names({}, 50) == [f"f{i}" for i in range(6)]
+
+
 def test_read_review_counts_must_fix(tmp_path):
     p = tmp_path / "review.yml"
     assert F.read_review(p)["ok"] is False

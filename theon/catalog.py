@@ -24,6 +24,7 @@ PRIORITY_MARKER = re.compile(r"<!-- porism-priority: (-?\d+) -->")
 PR_MARKER = re.compile(r"<!-- porism-pr: (https://github\.com/[\w.-]+/[\w.-]+/pull/\d+) -->")
 TRANSCRIBER_MARKER = re.compile(r"<!-- porism-transcriber: ([\w-]+) -->")
 REPORTS_MARKER = re.compile(r"<!-- porism-reports: ([\d ]+) -->")
+FIGURES_LIMIT_MARKER = re.compile(r"<!-- porism-figures-limit: (\d+) -->")
 LESSON_ISSUE_MARKER = re.compile(r"<!-- porism-lesson-issue: (\d+) -->")
 # The order a round takes work in (the worker plan's cascade; later kinds come later).
 KIND_ORDER = ["review", "skill", "fix", "entry", "figures", "survey", "scout"]
@@ -59,6 +60,7 @@ class Job:
     reports: list[int] = field(default_factory=list)   # readers' report jobs: issues in the book repository
     reviewers: list[str] | None = None  # review, skill and fix jobs: who may claim them (the catalog's reviewers.yml)
     opened: str | None = None           # review jobs: when the catalog opened the issue
+    limit: int | None = None            # figures jobs: how many figures of a big set to take this time (None: all)
     lesson: int | None = None           # skill jobs: the catalog's skill-lesson issue
 
     @property
@@ -190,6 +192,8 @@ def list_jobs(repo: str, with_claims: bool = True) -> list[Job]:
         rm = REPORTS_MARKER.search(issue.get("body") or "")
         if rm:
             job.reports = [int(n) for n in rm.group(1).split()]
+        if kind == "figures" and (fm := FIGURES_LIMIT_MARKER.search(issue.get("body") or "")):
+            job.limit = int(fm.group(1))
         if kind == "fix":
             job.reviewers = reviewers
         if kind == "review":

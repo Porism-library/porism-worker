@@ -112,9 +112,11 @@ the PDF (a whole book can need a member library's login). Give your worker the f
 ### Figures: redrawn in PreFigure, reviewed, swapped in
 
 An entry keeps each figure as a crop of the scan (`assets/<entry>-figure-K.pdf`). Once a
-book's entries are all in, the catalog queues a **figures job** for it (`<book>/figures`),
-behind every transcription job of equal rank; a reader's report about a figure queues one for
-that entry (`<book>/<entry>/figures-<n>`). For each crop the worker
+book's entries are all in, the catalog queues a **figures job** for it (`<book>/figures`) and
+says where it comes in the queue; a reader's report about a figure queues one for
+that entry (`<book>/<entry>/figures-<n>`). A big set comes in batches: the job's issue says how
+many figures to take, those no job has tried yet first, and the catalog opens a new job for the
+next ones once the batch is merged. For each crop the worker
 
 1. has an agent redraw it as a PreFigure diagram in the crop's own coordinates (one unit = a
    crop pixel at 300 dpi, y up), with the **prefigure-redraw skill** ([porism-library/prefigure-redraw](https://github.com/porism-library/prefigure-redraw),
