@@ -61,3 +61,19 @@ def test_a_cut_off_photograph_is_fetched_again(monkeypatch, tmp_path):
     monkeypatch.setattr(ia, "_open", lambda url: io.BytesIO(answers.pop(0)))
     assert ia.page_photo("x", 9, tmp_path / "f" / "009.jpg")
     assert (tmp_path / "f" / "009.jpg").read_bytes().endswith(b"\xff\xd9") and not answers
+
+
+def test_a_note_names_a_formula_without_a_number_by_its_label():
+    entry = ('<p xml:id="p-1">a</p><md><mrow xml:id="a">x \\tag{14}</mrow><mrow xml:id="b">y</mrow></md>'
+             '<md xml:id="c">z \\tag{$\\alpha$}</md><md number="yes"><mrow xml:id="d">w</mrow></md>'
+             '<md><mrow xml:id="e">v \\tag*{\\text{[A]}}</mrow></md><theorem xml:id="t"/>')
+
+    def ref(target):
+        return readings.plain_ptx(f"[[{target}]]", entry)
+    assert ref("a") == '<xref ref="a" text="custom">(14)</xref>'
+    assert ref("b") == '<xref ref="b" text="custom">this formula</xref>'
+    assert ref("c") == '<xref ref="c" text="custom">(<m>\\alpha</m>)</xref>'
+    assert ref("e") == '<xref ref="e" text="custom">[A]</xref>'
+    assert ref("p-1") == '<xref ref="p-1" text="custom">this paragraph</xref>'
+    # What PreTeXt numbers itself, it also names itself.
+    assert ref("d") == '<xref ref="d"/>' and ref("t") == '<xref ref="t"/>'
