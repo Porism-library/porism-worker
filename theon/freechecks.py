@@ -15,6 +15,10 @@ as warnings on the entry's pull request:
 
 A sign or a word that an earlier review of the same book looked up and found right is not
 asked about again (`settled`).
+
+Only the displays and macros are reported (`all_findings`).  The suspect words and the
+unnamed relation signs were nearly always right on the page: of about 290 such findings, 2
+led to a fix, and a reviewer had reported both.  Their functions stay, unreported.
 """
 from __future__ import annotations
 
@@ -290,12 +294,11 @@ def macro_clashes(lines: list[str]) -> list[str]:
 
 def all_findings(entry_xml: str, *, book_text: str | None, tsv_text: str | None, pages: range,
                  conventions_md: str | None, reviews: list[dict] | None = None) -> list[dict]:
-    """`reviews`: the reviews of the book's other entries (transcription/review/*.yml)."""
+    """`reviews`: the reviews of the book's other entries (transcription/review/*.yml).
+
+    Neither `ocr_damage` nor `unruled_symbols` is run (see the module's docstring), so
+    `book_text`, `conventions_md` and `reviews` are no longer read; callers may still pass them."""
     out: list[dict] = []
-    signs, words = settled(reviews or [])
-    if book_text:
-        out += ocr_damage(entry_xml, book_text, words)
     if tsv_text:
         out += display_gaps(entry_xml, tsv_text, pages)
-    out += unruled_symbols(entry_xml, conventions_md, signs)
     return out
