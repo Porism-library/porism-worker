@@ -122,13 +122,14 @@ READING
    - A formula the original sets on its own line is a display, `<md>` (an `<mrow>` for each
      line of a display of several lines), never an `<m>` inside the sentence. Before you
      finish, count the displays on each of your pages and check that your file has as many.
-   - A term set off in the print (italic, bold, letterspaced) where the text defines or names
-     it is `<term>`, not `<em>`: "is called a `<term>limit point</term>`", "by a
-     `<term>set of points</term>` we mean", "heißt `<term>abgeschlossen</term>`". Decide by
-     the sentence, since print uses the same italic for a definition and for stress. Each
-     alternative name is a `<term>` of its own. Inside a `<definition>` the defined term is a
-     `<term>` even if the print does not set it off; elsewhere, a term the print does not set
-     off stays plain.
+   - A term is `<term>` where the text defines or names it, **whether or not the print sets it
+     off**: "is called a `<term>limit point</term>`", "by a `<term>set of points</term>` we
+     mean", "heißt `<term>abgeschlossen</term>`", and in plain type "We define a
+     `<term>group</term>` to be". Decide by the sentence, never by the type: print uses the
+     same italic for a definition and for stress, and often none for a definition. Each
+     alternative name is a `<term>` of its own. Assigning a letter ("let M be the maximum") is
+     not a definition of a term. Before you finish, read the entry once for definitions in
+     plain type ("we say that", "we mean by", "is known as", "means that").
    - Other italic words in the prose are `<em>`: a stressed word, a statement set in italic, a
      later use of a term. Titles of books and journals, in footnotes too, are `<pubtitle>`.
    - Look-alike relation signs are different mathematics: ≻ is not >, ≼ is not ≺, < is not
