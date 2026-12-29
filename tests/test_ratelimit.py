@@ -22,6 +22,8 @@ def fake_gh(monkeypatch, answers, remaining=0, reset_in=600):
     calls, slept, left = [], [], list(answers)
 
     def run(cmd, **kw):
+        if cmd[2] == "--help":
+            return subprocess.CompletedProcess(cmd, 0, "", "")
         if cmd[2] == "rate_limit":
             core = {"remaining": remaining, "reset": time.time() + reset_in}
             return subprocess.CompletedProcess(cmd, 0, json.dumps({"resources": {"core": core}}), "")
