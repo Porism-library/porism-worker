@@ -69,6 +69,13 @@ only what you report, so a miss is worse than a doubtful report clearly marked a
 
 - A citation inside `<url href="https://porism-library.org/..." visual="">` is a link a script
   made to another book of the library: not a finding.
+- Some things the page prints PreTeXt cannot express, and the skill says where they go
+  instead: a footnote on a title, a section's number or a theorem's heading hangs on the
+  first words after it; a heading over several sections opens the first of them as a
+  paragraph; a display inside a footnote or a table note becomes inline; a footnote of
+  several paragraphs becomes one. Where a comment records such a move, it is not a
+  finding, even though the page places the item differently. Report it only if the comment
+  is missing, or the moved words or mathematics differ from the page.
 
 ## Method
 
