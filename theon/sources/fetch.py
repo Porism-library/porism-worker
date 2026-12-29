@@ -8,9 +8,11 @@ download at a time, with a User-Agent that names the project and never the volun
 from __future__ import annotations
 
 import hashlib
+import http.client
 import json
 import shutil
 import subprocess
+import urllib.error
 from pathlib import Path
 
 from theon.catalog import Scan
@@ -19,6 +21,18 @@ from theon.config import Config
 
 class ScanUnavailable(RuntimeError):
     pass
+
+
+class DownloadCut(ScanUnavailable):
+    """What arrived is not the whole file: another try can bring it."""
+
+
+def temporary(e: Exception) -> bool:
+    """Whether a failed request says nothing about the scan itself: the server's own error, too
+    many requests, or a connection that failed or was cut."""
+    if isinstance(e, urllib.error.HTTPError):
+        return e.code >= 500 or e.code in (408, 425, 429)
+    return isinstance(e, (DownloadCut, OSError, http.client.HTTPException, json.JSONDecodeError))
 
 
 def sha256_of(path: Path) -> str:
