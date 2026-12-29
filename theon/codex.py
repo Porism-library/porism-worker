@@ -29,7 +29,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from theon import __version__, models
+from theon import __version__, billing, models
 from theon.agent import SECRET_ENV, AgentResult
 
 # Prepended to every job prompt.  The prompts were written for Claude Code; these lines say
@@ -191,7 +191,7 @@ def run(prompt: str, workdir: Path, log: Path, *, readable: list[Path], writable
     if floor and (why := models.problem(model, "codex")):
         raise models.TooLight(f"not started: {why}")
     env = {k: v for k, v in os.environ.items()
-           if k not in SECRET_ENV and not k.startswith("CODEX_THREAD") and k not in ("CODEX_SANDBOX", "CODEX_CI")}
+           if k not in SECRET_ENV and k not in (billing.KEY, billing.OUR_KEY) and not k.startswith("CODEX_THREAD") and k not in ("CODEX_SANDBOX", "CODEX_CI")}
     log.parent.mkdir(parents=True, exist_ok=True)
     last = log.with_suffix(".last.txt")
     before = snapshot(workdir)

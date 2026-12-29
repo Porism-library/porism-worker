@@ -11,6 +11,8 @@ What the agent can do is decided here, not by the volunteer's own Claude Code se
     fall back to running unsandboxed;
   - its only tools are Read, Write, Edit and Bash: no web tools and no MCP servers; the scan is
     already on disk;
+  - it runs on the volunteer's Claude plan, or on an API key only when they chose that
+    (theon/billing.py), and the commands it runs never see the key;
   - the GitHub login stays outside: GitHub tokens are removed from its environment, and
     the worker, not the agent, does every push and comment.
 This is the v1 lockdown.  Running the agent phase inside a container (as Tau Ceti's
@@ -20,12 +22,14 @@ from __future__ import annotations
 
 import json
 import os
+import signal
 import subprocess
+import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from theon import models
+from theon import billing, models
 
 SECRET_ENV = ("GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN",
               "GIT_ASKPASS", "SSH_AUTH_SOCK")
@@ -116,7 +120,7 @@ def clean_env() -> dict[str, str]:
     env = {k: v for k, v in os.environ.items()
            if k not in SECRET_ENV and k not in ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ID")}
     env.setdefault("FORCE_PROMPT_CACHING_5M", "1")
-    return env
+    return billing.environment(env)
 
 
 def claude_command(prompt: str, claude: str | None = None) -> list[str]:
@@ -126,6 +130,29 @@ def claude_command(prompt: str, claude: str | None = None) -> list[str]:
             "--permission-mode", "dontAsk",
             "--setting-sources", "project,local",
             "--strict-mcp-config", "--mcp-config", json.dumps({"mcpServers": {}})]
+
+
+def stop(proc: subprocess.Popen, out) -> dict:
+    """Stop Claude Code and return its last word, which says what the run cost: it gives one
+    after an interrupt, and none after a plain kill."""
+    final: dict = {}
+    proc.send_signal(signal.SIGINT)
+    late = threading.Timer(20, proc.kill)
+    late.start()
+    try:
+        assert proc.stdout
+        for line in proc.stdout:
+            out.write(line.replace(billing.active.key, "[API key]") if billing.active else line)
+            try:
+                ev = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(ev, dict) and ev.get("type") == "result":
+                final = ev
+        proc.wait()
+    finally:
+        late.cancel()
+    return final
 
 
 def run_claude(prompt: str, workdir: Path, log: Path, *, readable: list[Path], writable: list[str],
@@ -142,6 +169,9 @@ def run_claude(prompt: str, workdir: Path, log: Path, *, readable: list[Path], w
         cmd += ["--add-dir", str(p)]
     if model:
         cmd += ["--model", model]
+    budget, rid = billing.active, None
+    if budget:
+        rid, max_usd = budget.start(max_usd)
     if max_usd:
         cmd += ["--max-budget-usd", str(max_usd)]
     log.parent.mkdir(parents=True, exist_ok=True)
@@ -149,6 +179,7 @@ def run_claude(prompt: str, workdir: Path, log: Path, *, readable: list[Path], w
     final: dict = {}
     init: dict = {}
     rate_events: list[dict] = []
+    answered = False                  # whether the model answered at all, so that the run cost something
     with open(log, "w") as out:
         # Its own session, so a Ctrl-C at the terminal reaches the worker, which decides
         # (first Ctrl-C: let the step finish; second: stop now), and not the agent directly.
@@ -157,7 +188,7 @@ def run_claude(prompt: str, workdir: Path, log: Path, *, readable: list[Path], w
         assert proc.stdout
         try:
             for line in proc.stdout:
-                out.write(line)
+                out.write(line.replace(budget.key, "[API key]") if budget else line)
                 try:
                     ev = json.loads(line)
                 except json.JSONDecodeError:
@@ -168,6 +199,8 @@ def run_claude(prompt: str, workdir: Path, log: Path, *, readable: list[Path], w
                     init = ev
                 elif ev.get("type") == "rate_limit_event":
                     rate_events.append({**ev, "observed_at": time.time()})
+                if ev.get("type") == "assistant" and (ev.get("message") or {}).get("model") != "<synthetic>":
+                    answered = True
                 if floor:
                     message = ev.get("message") if ev.get("type") == "assistant" else None
                     now = (message or {}).get("model") if message else init.get("model") if ev is init else None
@@ -176,12 +209,14 @@ def run_claude(prompt: str, workdir: Path, log: Path, *, readable: list[Path], w
                         raise models.TooLight(f"stopped: {why}")
             proc.wait()
         except (KeyboardInterrupt, models.TooLight):
-            proc.terminate()
-            try:
-                proc.wait(timeout=20)
-            except subprocess.TimeoutExpired:
-                proc.kill()
+            final = stop(proc, out) or final
             raise
+        finally:
+            if budget and rid:
+                cost = final.get("total_cost_usd")
+                budget.finish(rid, cost if cost is not None else None if answered else 0.0)
+    if budget and final.get("is_error") and billing.REFUSED.search(str(final.get("result", ""))):
+        budget.refused = str(final["result"])[:300].replace(budget.key, "[API key]")
     return AgentResult(
         ok=proc.returncode == 0 and not final.get("is_error", True),
         text=str(final.get("result", "")),

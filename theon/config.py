@@ -7,6 +7,9 @@ Everything is read from the environment so that one command line needs no config
   THEON_SKILL        a scan-to-pretext checkout to use instead of the pinned one
   THEON_REDRAW_SKILL a prefigure-redraw checkout to use instead of the pinned one (figures jobs)
   THEON_AGENT        the agent that does the work: claude (Claude Code, the default) or codex
+  THEON_BILLING      api to run Claude Code on an API key instead of a plan, like --api (default: plan)
+  THEON_BUDGET       with it, the most to spend, like --budget: 20/day, 100/week, 300/month, or 50 in all
+  THEON_ANTHROPIC_API_KEY  the key, for the worker alone (default: ANTHROPIC_API_KEY)
   THEON_CODEX_MODEL  the model of every Codex run, reviews included (default: Codex's own default)
   THEON_CODEX_EFFORT the reasoning effort of every Codex run: low, medium, high, ... (default: the
                      model's own default)

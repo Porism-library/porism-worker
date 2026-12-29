@@ -238,7 +238,7 @@ A scout job (`theon/jobs/scout.py`) proposes new volumes; it never adds them its
 
 ## Install and run
 
-Needs `git`, `gh` (logged in), Claude Code or Codex (logged in), Tesseract, and
+Needs `git`, `gh` (logged in), Claude Code or Codex (logged in, or Claude Code with an [API key](#an-api-key-instead-of-a-plan)), Tesseract, and
 [`uv`](https://docs.astral.sh/uv/). On macOS: `brew install gh tesseract tesseract-lang uv`
 (`tesseract-lang` adds every language besides English; without it the worker skips volumes in
 other languages, and `theon doctor` lists what is missing).
@@ -268,6 +268,7 @@ theon work --once --dry-run  # a survey done locally: no claim, no PR, no commen
 theon work --once            # claim one job, do it, submit it
 theon work --loop            # keep going, within the usage you allow, until stopped
 theon --version              # which version this is, down to the commit
+theon work --loop --api --budget 20/day   # the same, billed to your Anthropic API key
 theon usage                  # your plan's usage windows and whether a job would start
 theon stop                   # stop a running worker after its current step
 ```
@@ -371,6 +372,40 @@ of the second reviewer is full, that review is skipped and the other one goes ah
 model. Work folders and logs are in `~/.local/state/theon/` (`work/`, `logs/`). A dry
 run's result, and its pull request text, are in `work/<job>/result/`; a later real run
 reuses its survey if it still passes the checks, so the agent is not paid for twice.
+
+## An API key instead of a plan
+
+With a key from the [Claude Console](https://platform.claude.com) Claude Code bills every token, so the
+worker uses one only when you say so and say how much it may spend:
+
+```sh
+export ANTHROPIC_API_KEY=...          # or THEON_ANTHROPIC_API_KEY, which your own Claude Code never sees
+theon doctor --api --budget 20/day    # does the API take the key?
+theon work --loop --api --budget 20/day
+theon usage --api --budget 20/day     # what was spent, and which kinds of job may start
+```
+
+- **The budget** is `20/day`, `100/week` or `300/month` (the last 24 hours, 7 days or 30 days), several
+  of these with commas, or `50` for this run of the worker in all, which stops the loop when it is
+  spent. `THEON_BILLING=api` and `THEON_BUDGET=20/day` say the same for every command.
+- **A job starts** only when the budget has room for a large one of its kind: $15 for an entry or a set
+  of figures, $6 for a survey, $5 for a review or a fix, $3 for scouting (`JOB_USD` in `theon/billing.py`).
+  Kinds that cost more than the whole budget are left out, and the worker says so. `--job-usd 5` keeps
+  another amount free, for instance to take short articles on a small budget.
+- **A run cannot pass the budget.** Each agent run is given what is left as its limit, and never more
+  than $25 unless `--max-usd` says so. Claude Code checks the limit between requests, so a run can go over by
+  the last one. A job stopped this way is given back unfinished.
+- **What counts.** Claude Code's own figure for each run, at list price, kept in
+  `~/.local/state/theon/spend.jsonl`. A run whose cost is not known, because its worker was killed,
+  counts as its whole limit. Workers on one machine share the record; other machines, and anything else
+  that uses the key, are not in it. The bill is on the Console, where a
+  [spend limit](https://platform.claude.com/docs/en/api/rate-limits#setting-your-own-spend-limit) on the
+  key's workspace is the surest cap.
+- If the API turns the key down or its credit runs out, the worker stops instead of failing job after job.
+
+Without `--api` the worker runs on your plan and removes `ANTHROPIC_API_KEY` from the agent's
+environment, because `claude -p` would otherwise bill the key even with a plan logged in. `--api` is for
+Claude Code only; a Codex reviewer beside it still uses the ChatGPT plan.
 
 ## Safety
 

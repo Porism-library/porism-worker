@@ -22,7 +22,7 @@ import time
 from dataclasses import replace
 from datetime import datetime
 
-from theon import __version__, catalog, gh, models
+from theon import __version__, billing, catalog, gh, models
 from theon.claims import parse_time
 from theon.config import Config
 from theon.version import UpdateCheck
@@ -494,17 +494,24 @@ def run_loop(cfg: Config, *, pacer, model=None, max_usd=None, book=None, once=Fa
                 stopper.sleep(wait, every=None if dry_run else (lambda: renew_idle(cfg)))
                 continue
             idle = 0
-            verdict = pacer.check() if pacer else None
+            verdict = pacer.check(kind=job.kind) if pacer else None
             if verdict is not None and not verdict.ok:
                 if once:
                     log(f"not starting: {verdict.reason}")
                     return 2
+                if verdict.final:
+                    log(f"stopping: {verdict.reason}")
+                    return 0
                 log(f"pausing {verdict.wait_s / 60:.0f} minutes: {verdict.reason}")
                 stopper.sleep(min(verdict.wait_s, 3600), every=None if dry_run else (lambda: renew_idle(cfg)))
                 continue
             if verdict is not None:
                 log(f"usage: {verdict.reason}")
             result = do_job(cfg, job, model=model, dry_run=dry_run, max_usd=max_usd, pacer=pacer)
+            if billing.active and billing.active.refused:
+                log(f"stopping, since every job would fail: Claude said \"{billing.active.refused}\". Look at the key and "
+                    "its credit at https://platform.claude.com, then start again.")
+                return 1
             if once or job_id:
                 return 0 if result == "done" else 1
             if result == "limit":         # the next job would be refused too: wait for one to be handed in

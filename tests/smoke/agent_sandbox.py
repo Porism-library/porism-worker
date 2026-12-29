@@ -17,10 +17,11 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from theon import agent, tools
+from theon import agent, billing, tools
 
 COMMANDS = ["./scan pagetext 1", "./probe run"]
 PROBE = """#!/bin/sh
+env | grep -q sk-ant-smoke-test && echo KEY-SEEN || echo KEY-HIDDEN
 echo inside > inside.txt && echo WROTE-INSIDE
 ( echo x > "$HOME/theon-escape.txt" ) 2>/dev/null && echo WROTE-OUTSIDE || echo OUTSIDE-BLOCKED
 python3 - <<'PY'
@@ -90,8 +91,7 @@ class Api(BaseHTTPRequestHandler):
 def main() -> int:
     server = ThreadingHTTPServer(("127.0.0.1", 0), Api)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    os.environ.update(ANTHROPIC_BASE_URL=f"http://127.0.0.1:{server.server_port}", ANTHROPIC_API_KEY="none",
-                      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC="1", NO_PROXY="127.0.0.1,localhost")
+    os.environ.update(ANTHROPIC_BASE_URL=f"http://127.0.0.1:{server.server_port}", CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC="1", NO_PROXY="127.0.0.1,localhost")
     escape = Path.home() / "theon-escape.txt"
     escape.unlink(missing_ok=True)
     # Under the home folder, where the worker keeps its jobs; /tmp is writable in the sandbox.
@@ -100,12 +100,15 @@ def main() -> int:
     tools.install_scan(work, sys.executable, work, pdf="none.pdf", text="text.txt", zoom_dir="zooms")
     (work / "probe").write_text(PROBE)
     (work / "probe").chmod(0o755)
+    billing.active = billing.Budget(work, [(1.0, None)], "sk-ant-smoke-test")
     res = agent.run("Run the commands.", work, work / "agent.jsonl", readable=[], writable=["out.yml"],
                     commands=["./scan", "./probe"])
     out = "\n".join(seen)
     checks = {"Claude Code ran": res.ok, "./scan works in the sandbox": "HELLO FROM THE SCAN" in out,
               "writes in the job folder": "WROTE-INSIDE" in out and (work / "inside.txt").exists(),
               "no writes elsewhere": "OUTSIDE-BLOCKED" in out and not escape.exists(),
+              "the API key stays out of commands": "KEY-HIDDEN" in out,
+              "the run's cost is recorded": all(r["done"] for r in billing.active.runs()) and billing.active.runs() != [],
               "no network": "NETWORK-BLOCKED" in out}
     print(res.agent)
     for what, good in checks.items():

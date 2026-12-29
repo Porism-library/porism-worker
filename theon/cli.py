@@ -22,7 +22,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from theon import __version__, catalog, gh
+from theon import __version__, billing, catalog, gh
 from theon.config import TESSERACT_LANG, Config
 
 
@@ -80,6 +80,36 @@ def choose_model(cfg: Config, args) -> None:
     problem = codex.choice_problem(path) if path else None
     if problem:
         sys.exit(f"theon: {problem}")
+
+
+def choose_billing(cfg: Config, args) -> None:
+    """With --api, make every Claude Code run of this process bill the volunteer's key, within
+    the budget they name (theon/billing.py)."""
+    if not hasattr(args, "api"):            # a command that runs no agent
+        return
+    how = os.environ.get("THEON_BILLING", "plan")
+    if how not in ("plan", "api"):
+        sys.exit(f"THEON_BILLING is {how!r}: say plan or api")
+    if not args.api and (how == "plan" or cfg.agent == "codex"):
+        if args.budget or args.job_usd:
+            sys.exit("--budget and --job-usd go with --api")
+        return
+    if cfg.agent == "codex":
+        sys.exit("--api is for Claude Code so far; Codex runs on a ChatGPT plan")
+    key = billing.api_key()
+    if not key:
+        sys.exit("--api needs a key from https://platform.claude.com: export ANTHROPIC_API_KEY, or "
+                 "THEON_ANTHROPIC_API_KEY to keep it to the worker")
+    spec = args.budget or os.environ.get("THEON_BUDGET")
+    if not spec:
+        sys.exit("--api spends real money, so say how much: --budget 20/day, 100/week, 300/month, or 50 for this run in all")
+    try:
+        limits = billing.parse_budget(spec)
+    except ValueError as e:
+        sys.exit(f"theon: {e}")
+    if args.job_usd is not None and args.job_usd <= 0:
+        sys.exit("--job-usd: want dollars above 0")
+    billing.active = billing.Budget(cfg.state, limits, key, args.job_usd)
 
 
 def doctor(cfg: Config, args) -> int:
@@ -160,12 +190,19 @@ def doctor(cfg: Config, args) -> int:
         print(f"  {'?':8} worker version: GitHub did not say whether there is a newer one")
     from theon import pacer
     p = pacer.Pacer(cfg.state, pacer.flat(50), agent=cfg.agent)
-    got = p.probe() if (codex_path if cfg.agent == "codex" else shutil.which("claude")) else []
-    line(bool(got), "plan usage readable", ", ".join(f"{r.window} {r.used:.0f}%" for r in got)
+    if billing.active:
+        why = billing.active.key_problem()
+        line(not why, "Claude API key", why or f"{billing.active.describe()}")
+    elif cfg.agent == "claude" and billing.api_key():
+        line(True, "Claude API key", "found, but not used: the worker runs on your plan unless you say --api")
+    got = p.probe() if not billing.active and (codex_path if cfg.agent == "codex" else shutil.which("claude")) else []
+    if not billing.active:
+        line(bool(got), "plan usage readable", ", ".join(f"{r.window} {r.used:.0f}%" for r in got)
          or ("`codex app-server` gave no reading; the worker will not start jobs until it does"
              if cfg.agent == "codex" else
-             "`claude -p /usage` gave no reading; the worker will rely on its agents' rate-limit events"),
-         required=False)
+             "`claude -p /usage` gave no reading, and the worker will not start jobs without one; "
+             "is Claude Code logged in to a Pro or Max plan? (With an API key: --api)"),
+             required=False)
     skill_ok = (cfg.skill / "SKILL.md").exists()
     line(skill_ok, "scan-to-pretext skill", str(cfg.skill) if skill_ok else "run `theon setup`", required=False)
     if skill_ok:
@@ -212,7 +249,9 @@ def _find(cfg: Config, job_id: str) -> catalog.Job:
 def make_pacer(cfg: Config, args):
     from theon import pacer
     curve = pacer.parse_curve(args.pace) if args.pace else pacer.flat(args.max)
-    cfg.pace = (curve, args.margin)
+    cfg.pace = (curve, args.margin)       # also for a Codex reviewer beside a Claude Code that bills a key
+    if billing.active:
+        return billing.active
     return pacer.Pacer(cfg.state, curve, margin=args.margin, agent=cfg.agent)
 
 
@@ -223,13 +262,25 @@ def work(cfg: Config, args) -> int:
     if native_windows():
         sys.exit(f"theon: {WINDOWS_NOTE}")
     cfg.ensure()
+    kinds = kinds_arg(args)
+    if billing.active:
+        if why := billing.active.key_problem():
+            sys.exit(f"theon: not starting: {why}. Look at it at https://platform.claude.com")
+        print(f"Claude Code bills your API key: {billing.active.describe()}")
+        for kind, why in [(k, w) for k in kinds if (w := billing.active.never(k))]:
+            print(f"leaving out {why} (--job-usd says what to keep free for a job)")
+        kinds = tuple(k for k in kinds if not billing.active.never(k))
+        if not kinds:
+            sys.exit("theon: no job fits the budget")
+    elif cfg.agent == "claude" and billing.api_key():
+        print("An API key is set, but the worker runs on your Claude plan; --api --budget 20/day would use the key.")
     from theon import codex
     if cfg.agent == "codex" or (cfg.finish and "codex" in cfg.reviewers and codex.find()):
         print(f"Codex runs, reviews included, use {codex.describe()}"
               + ("" if all(codex.choice()) else " (fix both with THEON_CODEX_MODEL and THEON_CODEX_EFFORT)"))
     return loop.run_loop(cfg, pacer=make_pacer(cfg, args), model=args.model, max_usd=args.max_usd,
                          book=args.book, once=args.once, dry_run=args.dry_run, job_id=args.job,
-                         kinds=kinds_arg(args))
+                         kinds=kinds)
 
 
 def kinds_arg(args) -> tuple[str, ...]:
@@ -395,6 +446,12 @@ def stop(cfg: Config, args) -> int:
 
 def usage(cfg: Config, args) -> int:
     p = make_pacer(cfg, args)
+    if billing.active:
+        for period in ("day", "week", "month"):
+            print(f"last {billing.PERIODS[period] // 86400:2} day(s): ${billing.active.spent(period):.2f} at list price")
+        kinds = [k for k in billing.JOB_USD if p.check(kind=k).ok]
+        print("may start: " + (", ".join(kinds) or "nothing yet") + f" ({billing.active.describe()})")
+        return 0 if kinds else 2
     p.probe()
     for w, r in sorted(p.load().items()):
         from datetime import datetime
@@ -448,7 +505,7 @@ def main(argv: list[str] | None = None) -> None:
     w.add_argument("--skip-kinds", help="never these job kinds, comma-separated, e.g. scout")
     w.add_argument("--model", help=MODEL_HELP)
     w.add_argument("--effort", help=EFFORT_HELP)
-    w.add_argument("--max-usd", type=float, help="stop the agent past this cost (Claude Code with an API key)")
+    w.add_argument("--max-usd", type=float, help="stop any one agent run past this cost (Claude Code)")
     w.set_defaults(fn=work)
     d = sub.choices["doctor"]
     for parser in (w, u := sub.add_parser("usage", help="plan usage, and whether a job would start"), d):
@@ -562,6 +619,13 @@ def main(argv: list[str] | None = None) -> None:
     a.add_argument("file")
     a.add_argument("--certify", required=True, help="who supplies it and on what rights basis")
     a.set_defaults(fn=add_scan)
+    for parser in (w, u, d, r, f, fs, rs, fg):
+        parser.add_argument("--api", action="store_true", help="bill Claude Code to your Anthropic API key "
+                            "(ANTHROPIC_API_KEY) instead of a plan; needs --budget (default: THEON_BILLING)")
+        parser.add_argument("--budget", metavar="USD", help="with --api, the most to spend: 20/day, 100/week, 300/month "
+                            "(rolling), several with commas, or 50 for this run in all (default: THEON_BUDGET)")
+        parser.add_argument("--job-usd", type=float, metavar="USD", help="with --api, the dollars that must be "
+                            "left before a job starts (default: by kind, e.g. 15 for an entry)")
     args = p.parse_args(argv)
     cfg = Config()
     if getattr(args, "agent", None):
@@ -569,4 +633,5 @@ def main(argv: list[str] | None = None) -> None:
     if cfg.agent not in ("claude", "codex"):
         sys.exit(f"THEON_AGENT is {cfg.agent!r}: say claude or codex")
     choose_model(cfg, args)
+    choose_billing(cfg, args)
     sys.exit(args.fn(cfg, args))
