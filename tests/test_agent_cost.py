@@ -38,3 +38,10 @@ def test_the_prompt_cache_is_kept_for_five_minutes_unless_the_volunteer_says_oth
     assert seen(tmp_path)["cache"] == "1"
     monkeypatch.setenv("FORCE_PROMPT_CACHING_5M", "0")
     assert seen(tmp_path)["cache"] == "0"
+
+
+def test_a_run_with_no_commands_is_offered_no_shell(tmp_path, monkeypatch):
+    fake_claude(tmp_path, monkeypatch)
+    agent.run("x", tmp_path, tmp_path / "log.jsonl", readable=[], writable=[], commands=[])
+    argv = json.loads((tmp_path / "seen.json").read_text())["argv"]
+    assert argv[argv.index("--tools") + 1] == "Read,Write,Edit"
