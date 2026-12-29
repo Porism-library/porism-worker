@@ -14,6 +14,7 @@ from __future__ import annotations
 import dataclasses
 import datetime as dt
 import json
+import re
 import shutil
 import time
 import subprocess
@@ -50,9 +51,29 @@ footnote (write the word plainly, with a comment). Change nothing else, and do n
 `resolution.yml` except to correct a note."""
 
 
-def prompt_text(entry_id: str, pilot: bool) -> str:
+PROPOSED = """
+
+## Rules the transcriber proposes for the whole book
+
+From the entry's notes. Settle each one, whether or not a finding touches it: add it to
+`transcription/conventions.md` as a short rule with a reference page if it is sound and the
+conventions do not say it yet, corrected where the entry or the scan shows it should be;
+otherwise say in your `summary` why not. They need no entry in `decisions`.
+
+"""
+
+
+def proposed_rules(notes: str) -> str:
+    """The "Conventions to add" section of an entry's notes, or ""."""
+    m = re.search(r"^#+ *conventions to add\b[^\n]*\n(.*?)(?=^#+ |\Z)", notes, re.I | re.S | re.M)
+    text = m.group(1).strip() if m else ""
+    return "" if re.fullmatch(r"[-*\s]*(none|nothing|no new)\b[^\n]*", text, re.I) else text
+
+
+def prompt_text(entry_id: str, pilot: bool, proposed: str = "") -> str:
     text = resources.files("theon").joinpath("prompts/fix.md").read_text()
-    return text.replace("PILOT_RULES", PILOT_RULES if pilot else NOT_PILOT_RULES).replace("ENTRY", entry_id)
+    text = text.replace("PILOT_RULES", PILOT_RULES if pilot else NOT_PILOT_RULES).replace("ENTRY", entry_id)
+    return text + (PROPOSED + proposed + "\n" if pilot and proposed else "")
 
 
 def entry_prs(repo: str) -> list[dict]:
@@ -119,7 +140,7 @@ def questions_md(decisions: list[dict], links) -> str:
 
 
 def comment_md(eid: str, reviews: list[dict], decisions: list[dict], valid: bool, links, summary: str,
-               edits: str = "", settled_by: str = "") -> str:
+               edits: str = "", settled_by: str = "", not_added: str = "") -> str:
     count = {v: sum(1 for d in decisions if d.get("verdict") == v) for v in ("fixed", "rejected", "question")}
     by = ", ".join(f"{r['agent']} ({r['model'] + ', ' if r.get('model') else ''}{r.get('findings')} findings)"
                    for r in reviews)
@@ -134,14 +155,16 @@ def comment_md(eid: str, reviews: list[dict], decisions: list[dict], valid: bool
     if fixed:
         lines += ["Fixed:", questions_md(fixed, links), ""]
     if slips:
-        lines += ["Slips of the original, corrected with a note that gives what was printed (a second reviewer "
-                  "arrived at each corrected formula independently, unless the author's errata ask for it):",
+        lines += ["Slips of the original, corrected with a note that gives what was printed (a corrected formula or "
+                  "number only where a second reviewer arrived at it independently or the author's errata ask for it):",
                   *(f"{row} Corrected from {d['prints']} to {d['means']}."
                     for row, d in zip(questions_md(slips, links).split("\n"), slips)), ""]
     qs = [d for d in decisions if d.get("verdict") == "question"]
     if qs:
         lines += ["**Questions for a person** (the transcription keeps the most likely reading):",
                   questions_md(qs, links), ""]
+    if not_added:
+        lines += ["**Rules the transcriber proposed for the whole book, not added to `conventions.md`:**", not_added, ""]
     if edits:
         lines += [edits.rstrip(), "", "**Not merged: left for a person to look at.**", ""]
     lines.append("The book validates." if valid else "**The book does not validate after the fixes: not merged.**")
@@ -344,12 +367,14 @@ def run(cfg: Config, book_id: str, eid: str, pr: int, *, reviewers=("claude", "c
 
     # 3. The fixing agent.
     writable = [f"source/entries/{eid}.ptx", f"transcription/review/{eid}/**"]
+    proposed = proposed_rules(_read(work / "transcription" / "entries" / eid / "notes.md") or "") if pilot else ""
+    rules_before = _read(work / "transcription" / "conventions.md")
     if pilot:
         writable.append("transcription/conventions.md")
     stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H%M%SZ")
     logfile = cfg.logs / f"{stamp}-{name}.jsonl"
     log(f"fixing {eid} from {len(reviews)} review(s){' (pilot)' if pilot else ''}; log {logfile}")
-    res = agent.run(prompt_text(eid, pilot), work, logfile, readable=[cfg.skill], writable=writable,
+    res = agent.run(prompt_text(eid, pilot, proposed), work, logfile, readable=[cfg.skill], writable=writable,
                     commands=[scan_cmd], model=model, max_usd=max_usd, backend=cfg.agent, floor=True)
     resolution_file = rdir / "resolution.yml"
     resolution = load_yaml(resolution_file.read_text()) if resolution_file.exists() else None
@@ -368,7 +393,7 @@ def run(cfg: Config, book_id: str, eid: str, pr: int, *, reviewers=("claude", "c
         kept = (work / "source" / "entries" / f"{eid}.ptx").read_text(), resolution_file.read_text()
         again = resources.files("theon").joinpath("prompts/recheck.md").read_text()
         again = again.replace("PDF PAGES", "PDF pages " + ", ".join(map(str, photos))).replace("ENTRY", eid)
-        res3 = agent.run(again + prompt_text(eid, pilot), work, logfile.with_name(logfile.stem + "-recheck.jsonl"),
+        res3 = agent.run(again + prompt_text(eid, pilot, proposed), work, logfile.with_name(logfile.stem + "-recheck.jsonl"),
                          readable=[cfg.skill], writable=writable, commands=[scan_cmd], model=model,
                          max_usd=max_usd, backend=cfg.agent, floor=True)
         try:
@@ -463,7 +488,11 @@ def run(cfg: Config, book_id: str, eid: str, pr: int, *, reviewers=("claude", "c
         pr, remote = supersede(repo, clone, base, eid, pr, info, log)
     new_sha = submit._git(clone, "rev-parse", "HEAD").stdout.strip()
 
-    gh.comment(repo, pr, comment_md(eid, reviews, decisions, valid, links, str(resolution.get("summary") or ""),
+    if proposed and _read(work / "transcription" / "conventions.md") == rules_before:
+        log("none of the rules the transcriber proposed for the whole book was added to conventions.md")
+    else:
+        proposed = ""
+    gh.comment(repo, pr, comment_md(eid, reviews, decisions, valid, links, str(resolution.get("summary") or ""), not_added=proposed,
                                     edits=fixcheck.report_md(stray, unmade, links), settled_by=models.used([vars(res)])))
 
     merged = False

@@ -1,3 +1,4 @@
+from theon.jobs import finish
 from theon.jobs.finish import comment_md, pilot_state, prompt_text
 from theon.sources.links import ScanLinks
 
@@ -213,3 +214,14 @@ def test_entry_merge_waits_for_the_books_checks(monkeypatch):
     monkeypatch.setattr(finish, "failing_checks", lambda repo, sha, wait: None)
     assert finish.checks_then_merge("o/r", 1, "abc") is None
     assert merged == ["abc"]
+
+
+def test_a_pilots_proposed_rules_reach_the_fixing_agent_and_are_not_lost():
+    notes = "# Notes\n\n## Conventions to add\n\n- Articles: `section`, id\n  `chN-art-K`.\n- Epigraphs: `blockquote`.\n\n## More\n\nx\n"
+    rules = finish.proposed_rules(notes)
+    assert rules.startswith("- Articles") and rules.endswith("`blockquote`.")
+    assert finish.proposed_rules("## Conventions to add\n\n- None.\n") == "" == finish.proposed_rules("# Notes")
+    assert rules in finish.prompt_text("ch1", True, rules)
+    assert rules not in finish.prompt_text("ch2", False, rules)
+    md = comment_md("ch1", [], [], True, ScanLinks("internet-archive", "x", 10), "", not_added=rules)
+    assert "not added" in md and rules in md
