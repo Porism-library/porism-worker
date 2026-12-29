@@ -54,7 +54,7 @@ def books_pretext(cfg: Config) -> dict | None:
     last when GitHub does not answer; None when no version was ever read."""
     from theon import catalog
     kept = cfg.state / "pretext-version.json"
-    if _asked.get(cfg.catalog, 0) > time.monotonic() - ASK_AGAIN and kept.exists():
+    if _asked.get(cfg.catalog, float("-inf")) > time.monotonic() - ASK_AGAIN and kept.exists():
         return json.loads(kept.read_text())
     try:
         text = catalog.read_file(cfg.catalog, "pretext-version.json")

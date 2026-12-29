@@ -81,3 +81,13 @@ def test_a_checkout_of_your_own_wins(cfg, monkeypatch, tmp_path):
     cfg.pretext_override = str(tmp_path)
     assert not skill.ensure_pretext(cfg)
     assert os.environ["PRETEXT_HOME"] == str(tmp_path.resolve())
+
+
+def test_a_machine_just_started_asks_too(cfg, monkeypatch):
+    """The clock counts from the start of the machine, so it can be near zero."""
+    monkeypatch.setattr(skill.time, "monotonic", lambda: 5.0)
+    says(monkeypatch, PIN)
+    skill.books_pretext(cfg)
+    skill._asked.clear()
+    says(monkeypatch, {**PIN, "pretext": "2.60.0"})
+    assert skill.books_pretext(cfg)["pretext"] == "2.60.0"
