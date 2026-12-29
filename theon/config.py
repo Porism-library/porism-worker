@@ -5,6 +5,7 @@ Everything is read from the environment so that one command line needs no config
   THEON_CATALOG      the catalog repository (default porism-library/porism-catalog)
   THEON_STATE        local state: scan cache, job folders, logs (default ~/.local/state/theon)
   THEON_SKILL        a scan-to-pretext checkout to use instead of the pinned one
+  THEON_PRETEXT      a PreTeXt checkout to use instead of the version the books build with
   THEON_REDRAW_SKILL a prefigure-redraw checkout to use instead of the pinned one (figures jobs)
   THEON_AGENT        the agent that does the work: claude (Claude Code, the default) or codex
   THEON_BILLING      api to run Claude Code on an API key instead of a plan, like --api (default: plan)
@@ -53,6 +54,9 @@ SKILL_REPO = "https://github.com/porism-library/scan-to-pretext"
 SKILL_BRANCH = "main"
 # A full commit, so that it can be fetched by itself.
 SKILL_COMMIT = "3133f3cc00f23bba9781e259c94eca3c3674f877"
+# PreTeXt itself; which commit is the catalog's to say (pretext-version.json), for the books and
+# the worker alike.
+PRETEXT_REPO = "https://github.com/PreTeXtBook/pretext"
 # The figure-redraw skill (figures jobs only), pinned to a full commit so that it can be
 # fetched by itself.  THEON_REDRAW_SKILL points at a checkout instead.
 REDRAW_REPO = "https://github.com/porism-library/prefigure-redraw"
@@ -71,6 +75,7 @@ class Config:
     state: Path = field(default_factory=lambda: Path(os.environ.get(
         "THEON_STATE", Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "theon")))
     skill_override: str | None = field(default_factory=lambda: os.environ.get("THEON_SKILL"))
+    pretext_override: str | None = field(default_factory=lambda: os.environ.get("THEON_PRETEXT"))
     redraw_override: str | None = field(default_factory=lambda: os.environ.get("THEON_REDRAW_SKILL"))
     agent: str = field(default_factory=lambda: os.environ.get("THEON_AGENT", "claude"))
     transcriber: str | None = field(default_factory=lambda: os.environ.get("THEON_TRANSCRIBER") or None)

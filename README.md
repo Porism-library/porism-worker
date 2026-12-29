@@ -262,7 +262,7 @@ Codex uses its Linux sandbox, which the `Windows` workflow checks as well.
 ```sh
 uv tool install git+https://github.com/porism-library/porism-worker@TAG   # the newest release's tag
 theon doctor                 # tools and logins
-theon setup                  # gets the pinned scan-to-pretext and PreTeXt
+theon setup                  # gets the pinned scan-to-pretext, and PreTeXt at the books' version
 theon jobs                   # what is open, and who holds what
 theon work --once --dry-run  # a survey done locally: no claim, no PR, no comments
 theon work --once            # claim one job, do it, submit it
@@ -287,6 +287,12 @@ GitHub Release. `theon doctor`, and `theon work` when it starts and once an hour
 release is out and give the command to install it. To update, stop the worker, run that command, then
 `theon setup`, in case the pinned skills moved. (`uv tool upgrade` does nothing for a worker installed
 from a tag, which never changes.)
+
+**PreTeXt.** The worker checks transcriptions with the same PreTeXt, and draws figures with the same
+PreFigure, as the books are built with. The catalog names both in its `pretext-version.json`, which the
+worker reads at each job, so an upgrade there reaches books and workers together, with no worker release.
+The worker's copy is in its own state folder; it neither uses nor changes the PreTeXt that the
+scan-to-pretext skill keeps for use without the worker. `THEON_PRETEXT` names a checkout to use instead.
 
 Please give the version from `theon --version` when you report a problem.
 
