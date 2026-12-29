@@ -60,6 +60,10 @@ only what you report, so a miss is worse than a doubtful report clearly marked a
   comment, is not a finding. Neither is a line-end hyphen resolved by the entry's own
   spelling elsewhere, nor a short radical whose extent follows the mathematics (see the
   entry rules); report them only if the transcription contradicts the page or the sense.
+- The comma or full stop that ends a display is written inside its last `mrow`, at the end
+  of the line (`... \right].</mrow>`, `... m).</mrow>`), not in the text after `</md>`. Before
+  you report one as missing, read that `mrow` to its last character; often the mark comes
+  after a closing bracket or a `\quad (...)` condition at the end of a long line.
 - Printed numbers follow the entry rules: in a journal volume a display numbered by PreTeXt
   must have the printed label that is next in the article's run, and every other printed
   label must be a hand `\tag` with custom-text references; in a book, PreTeXt's
