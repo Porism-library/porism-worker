@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import subprocess
 import time
 from dataclasses import dataclass
@@ -79,6 +80,7 @@ class Verdict:
     ok: bool
     reason: str
     wait_s: float = 0.0
+    final: bool = False       # waiting will not help (a total budget is spent: theon/billing.py)
 
 
 class Pacer:
@@ -88,7 +90,7 @@ class Pacer:
         self.file = state / ("usage.json" if agent == "claude" else f"usage-{agent}.json")
         self.curve = curve
         self.margin = margin
-        self.claude = claude if claude != "claude" else __import__("os").environ.get("THEON_CLAUDE", "claude")
+        self.claude = claude if claude != "claude" else os.environ.get("THEON_CLAUDE", "claude")
         self.agent = agent
 
     # --- readings -------------------------------------------------------------------
@@ -120,9 +122,11 @@ class Pacer:
             if out:         # every window the plan has, so one it no longer has is dropped
                 self.save({r.window: r for r in out})
             return out
+        from theon import billing
         try:
+            # Without an API key, which would hide the plan: Claude Code then reports no windows.
             res = subprocess.run([self.claude, "-p", "/usage", "--output-format", "stream-json", "--verbose"],
-                                 capture_output=True, text=True, timeout=120)
+                                 env=billing.environment(dict(os.environ)), capture_output=True, text=True, timeout=120)
         except (OSError, subprocess.TimeoutExpired):
             return []
         out: list[Reading] = []
@@ -137,7 +141,8 @@ class Pacer:
         return out
 
     # --- the decision -----------------------------------------------------------------
-    def check(self, now: float | None = None) -> Verdict:
+    def check(self, now: float | None = None, job=None) -> Verdict:
+        """May a job start?  `job` matters only to a budget in dollars (theon/billing.py)."""
         now = now or time.time()
         readings = self.load()
         if not readings or any(now - r.observed_at > FRESH_SECONDS and now < r.resets_at

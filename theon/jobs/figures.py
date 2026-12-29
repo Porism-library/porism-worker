@@ -37,7 +37,7 @@ from dataclasses import dataclass, field
 from importlib import resources
 from pathlib import Path
 
-from theon import __version__, agent, models, skill, tools
+from theon import __version__, agent, billing, models, skill, tools
 from theon.catalog import Job, load_yaml
 from theon.config import Config
 from theon.jobs.entry import Outcome, _git, book_repo, run_validation
@@ -407,6 +407,12 @@ def redraw_one(cfg: Config, work: Path, f: Figure, *, py: str, prefig: str, mode
 
 # ---------------------------------------------------------------- the job
 
+def room_for_another(job: Job) -> bool:
+    """Whether a budget in dollars (theon/billing.py) should last for one more figure."""
+    budget = billing.active
+    return not budget or bool(job.reports) or budget.left() >= (budget.job_usd or billing.FIGURE_USD)
+
+
 def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = False,
         max_usd: float | None = None, log=print, pacer=None, only: list[str] | None = None,
         start_from: str | None = None) -> Outcome:
@@ -470,7 +476,12 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     py = skill.python(cfg)
     prefig = prefig_program(py)
     results: dict[str, dict] = {}
-    for f in todo:
+    for f in list(todo):
+        if results and not room_for_another(job):
+            # Hand in what is done; the catalog opens a new job for the rest.
+            log(f"the budget may not cover another figure: {len(todo) - len(results)} left for a later job")
+            todo = todo[:len(results)]
+            break
         log(f"figure {f.source} ({f.original or 'no label'}, {f.entry}, PDF {f.pdf_page})")
         results[f.source] = redraw_one(cfg, work, f, py=py, prefig=prefig, model=model, max_usd=max_usd,
                                        log=log, pacer=pacer, reports=reports)
