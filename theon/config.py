@@ -47,7 +47,7 @@ SKILL_REPO = "https://github.com/porism-library/scan-to-pretext"
 # The branch skill jobs open their pull requests against.
 SKILL_BRANCH = "main"
 # A full commit, so that it can be fetched by itself.
-SKILL_COMMIT = "019af3b9363837b49dd21ee6f21cfe09cb138055"
+SKILL_COMMIT = "3133f3cc00f23bba9781e259c94eca3c3674f877"
 # The figure-redraw skill (figures jobs only), pinned to a full commit so that it can be
 # fetched by itself.  THEON_REDRAW_SKILL points at a checkout instead.
 REDRAW_REPO = "https://github.com/porism-library/prefigure-redraw"
