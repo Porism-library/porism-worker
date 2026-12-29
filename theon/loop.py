@@ -187,7 +187,7 @@ def pick(cfg: Config, jobs: list[catalog.Job], *, dry_run: bool, book: str | Non
                 cannot[j.job_id] = f"{j.kind} jobs are for the catalog's reviewers (reviewers.yml), and {me} is not one"
     able = []
     for j in candidates:
-        why = precheck(j)
+        why = precheck(j) or (billing.active.never(j) if billing.active else None)
         if why is None:
             able.append(j)
         elif cannot is not None:
@@ -213,6 +213,9 @@ def pick(cfg: Config, jobs: list[catalog.Job], *, dry_run: bool, book: str | Non
     # Figures never go before transcription of equal rank: a book's text comes first.
     usable.sort(key=lambda j: (-j.priority, j.kind == "scout", j.kind == "figures",
                                j.scan is None or fetch.cached(cfg, j.scan) is None))
+    if billing.active:      # a job there is money for now, before waiting for room for a bigger one
+        left = billing.active.left()
+        usable = [j for j in usable if billing.active.need(j) <= left] or usable
     return usable[0] if usable else None
 
 
@@ -494,9 +497,9 @@ def run_loop(cfg: Config, *, pacer, model=None, max_usd=None, book=None, once=Fa
                 stopper.sleep(wait, every=None if dry_run else (lambda: renew_idle(cfg)))
                 continue
             idle = 0
-            verdict = pacer.check(kind=job.kind) if pacer else None
+            verdict = pacer.check(job=job) if pacer else None
             if verdict is not None and not verdict.ok:
-                if once:
+                if once or (job_id and verdict.final):
                     log(f"not starting: {verdict.reason}")
                     return 2
                 if verdict.final:
@@ -507,6 +510,8 @@ def run_loop(cfg: Config, *, pacer, model=None, max_usd=None, book=None, once=Fa
                 continue
             if verdict is not None:
                 log(f"usage: {verdict.reason}")
+            if billing.active:
+                billing.active.begin(job)
             result = do_job(cfg, job, model=model, dry_run=dry_run, max_usd=max_usd, pacer=pacer)
             if billing.active and billing.active.refused:
                 log(f"stopping, since every job would fail: Claude said \"{billing.active.refused}\". Look at the key and "

@@ -266,12 +266,7 @@ def work(cfg: Config, args) -> int:
     if billing.active:
         if why := billing.active.key_problem():
             sys.exit(f"theon: not starting: {why}. Look at it at https://platform.claude.com")
-        print(f"Claude Code bills your API key: {billing.active.describe()}")
-        for kind, why in [(k, w) for k in kinds if (w := billing.active.never(k))]:
-            print(f"leaving out {why} (--job-usd says what to keep free for a job)")
-        kinds = tuple(k for k in kinds if not billing.active.never(k))
-        if not kinds:
-            sys.exit("theon: no job fits the budget")
+        print(f"Claude Code bills your API key: {billing.active.describe()}; {billing.active.reach()}")
     elif cfg.agent == "claude" and billing.api_key():
         print("An API key is set, but the worker runs on your Claude plan; --api --budget 20/day would use the key.")
     from theon import codex
@@ -449,9 +444,8 @@ def usage(cfg: Config, args) -> int:
     if billing.active:
         for period in ("day", "week", "month"):
             print(f"last {billing.PERIODS[period] // 86400:2} day(s): ${billing.active.spent(period):.2f} at list price")
-        kinds = [k for k in billing.JOB_USD if p.check(kind=k).ok]
-        print("may start: " + (", ".join(kinds) or "nothing yet") + f" ({billing.active.describe()})")
-        return 0 if kinds else 2
+        print(f"{billing.active.describe()}; {billing.active.reach()}")
+        return 0
     p.probe()
     for w, r in sorted(p.load().items()):
         from datetime import datetime
@@ -625,7 +619,7 @@ def main(argv: list[str] | None = None) -> None:
         parser.add_argument("--budget", metavar="USD", help="with --api, the most to spend: 20/day, 100/week, 300/month "
                             "(rolling), several with commas, or 50 for this run in all (default: THEON_BUDGET)")
         parser.add_argument("--job-usd", type=float, metavar="USD", help="with --api, the dollars that must be "
-                            "left before a job starts (default: by kind, e.g. 15 for an entry)")
+                            "left before a job starts (default: near the most such a job has cost, by kind and pages, e.g. 15 for a 20-page entry)")
     args = p.parse_args(argv)
     cfg = Config()
     if getattr(args, "agent", None):

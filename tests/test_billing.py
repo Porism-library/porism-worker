@@ -32,6 +32,64 @@ def spend(b, usd, ago=0.0, pid=None, done=True):
         b.finish(rid, usd)
 
 
+def entry(n, kind="entry", eid="ch1", **kw):
+    """A job on an entry of n printed pages."""
+    record = {"contents": [{"id": eid, "pages": f"1-{n}"}]}
+    return catalog.Job(f"b/{eid}", kind, 1, "b", "t", "en", "us", catalog.Scan("internet-archive", "x", "auto"),
+                       record=record, entry_id=eid, **kw)
+
+
+SCOUT = catalog.Job("scout/1", "scout", 2, "scout", "t", "en", None, None)
+
+
+def test_a_job_needs_room_by_its_pages(tmp_path):
+    b = budget(tmp_path, "20/day")
+    assert b.need(entry(20)) == 15 and b.need(entry(4)) == 4.6 and b.need(entry(10, "review")) == 4.5
+    assert b.need(entry("?")) == billing.UNKNOWN_USD
+    assert b.never(entry(27)) is None and "$20.2" in b.never(entry(28))
+    front = entry(1)
+    front.record["contents"][0]["pages"] = "[iii]-xiv"
+    assert billing.pages(front) == 12
+
+
+def test_a_long_chapter_is_not_cut_off_by_the_limit_of_a_run(tmp_path):
+    b = budget(tmp_path, "100/week")
+    b.begin(entry(60))
+    assert b.start(None)[1] == 41.0
+    b = budget(tmp_path / "2", "100/week")
+    b.begin(entry(5))
+    assert b.start(None)[1] == billing.RUN_USD
+
+
+def test_the_loop_takes_what_the_budget_can_finish(tmp_path, monkeypatch):
+    monkeypatch.setenv("THEON_STATE", str(tmp_path))
+    monkeypatch.setattr(loop, "precheck", lambda j: None)
+    monkeypatch.setattr(loop, "pilot_allows", lambda *a: True)
+    b = budget(tmp_path, "20/day")
+    monkeypatch.setattr(billing, "active", b)
+    huge, big, small = (entry(90, eid="a", priority=9), entry(20, eid="b", priority=5), entry(4, eid="c"))
+    cannot = {}
+    take = lambda: loop.pick(Config(), [huge, big, small], dry_run=True, cannot=cannot)
+    assert take() is big and "more than the budget" in cannot["b/a"]
+    spend(b, 10.0)
+    assert take() is small                   # what is left would not finish the bigger one
+    spend(b, 9.0, ago=60)
+    assert take() is big and not b.check(job=big).ok      # nothing fits: wait for the first in line
+
+
+def test_a_figures_job_stops_between_figures(tmp_path, monkeypatch):
+    from theon.jobs.figures import room_for_another
+    figs = entry(1, "figures", eid=None)
+    assert room_for_another(figs)                          # on a plan
+    b = budget(tmp_path, "20")
+    monkeypatch.setattr(billing, "active", b)
+    assert b.need(figs) == billing.FIGURE_USD and room_for_another(figs)
+    spend(b, 15.0)
+    assert not room_for_another(figs)
+    figs.reports = [7]                                     # a readers' report is answered whole
+    assert room_for_another(figs)
+
+
 def test_budget_specs():
     assert parse_budget("20/day, $300/month") == [(20.0, "day"), (300.0, "month")]
     assert parse_budget("50") == [(50.0, None)]
@@ -55,40 +113,40 @@ def test_with_api_the_agent_gets_the_key_and_no_other_login(tmp_path, monkeypatc
 
 def test_a_job_starts_only_with_room_for_its_kind(tmp_path):
     b = budget(tmp_path, "20/day")
-    assert b.check(kind="entry").ok
+    assert b.check(job=entry(20)).ok
     spend(b, 6.0, ago=3600)
-    v = b.check(kind="entry")
+    v = b.check(job=entry(20))
     assert not v.ok and not v.final and abs(v.wait_s - 23 * 3600) < 10
-    assert b.check(kind="scout").ok
-    assert budget(tmp_path, "20/day", job_usd=10).check(kind="entry").ok
+    assert b.check(job=SCOUT).ok
+    assert budget(tmp_path, "20/day", job_usd=10).check(job=entry(20)).ok
 
 
 def test_the_oldest_runs_leave_the_window_first(tmp_path):
     b = budget(tmp_path, "20/day")
     spend(b, 4.0, ago=20 * 3600)
     spend(b, 4.0, ago=3600)
-    assert abs(b.check(kind="entry").wait_s - 4 * 3600) < 10
+    assert abs(b.check(job=entry(20)).wait_s - 4 * 3600) < 10
 
 
 def test_every_limit_holds(tmp_path):
     b = budget(tmp_path, "20/day,30/week")
     spend(b, 18.0, ago=2 * 86400)
-    v = b.check(kind="entry")
+    v = b.check(job=entry(20))
     assert not v.ok and abs(v.wait_s - 5 * 86400) < 10
 
 
 def test_a_total_is_for_this_run_and_ends_it(tmp_path):
     old = budget(tmp_path, "20")
     spend(old, 19.0)
-    assert old.check(kind="entry").final
-    assert budget(tmp_path, "20").check(kind="entry").ok
+    assert old.check(job=entry(20)).final
+    assert budget(tmp_path, "20").check(job=entry(20)).ok
 
 
 def test_a_run_that_never_said_its_cost_counts_in_full(tmp_path):
     b = budget(tmp_path, "20/day")
     rid, cap = b.start(8.0)
     assert cap == 8.0 and b.left() == 12.0            # held while it runs, for other workers too
-    assert b.check(kind="entry").wait_s == 600
+    assert b.check(job=entry(20)).wait_s == 600
     b.finish(rid, None)
     assert b.left() == 12.0
     b.finish(rid, 1.5)
@@ -156,7 +214,7 @@ def test_a_refused_key_stops_the_loop(tmp_path, monkeypatch):
     fake_claude(tmp_path, monkeypatch, 'say(type="result", is_error=True, result="Credit balance is too low", total_cost_usd=0)')
     b = budget(tmp_path, "50")
     monkeypatch.setattr(billing, "active", b)
-    job = catalog.Job("b/ch1", "entry", 1, "b", "t", "en", None, None)
+    job = entry(20)
     took = []
     monkeypatch.setattr(models, "running", lambda *a: None)
     monkeypatch.setattr(catalog, "list_jobs", lambda repo: [job])
@@ -171,7 +229,7 @@ def test_a_spent_total_stops_the_loop(tmp_path, monkeypatch):
     monkeypatch.setenv("THEON_STATE", str(tmp_path))
     b = budget(tmp_path, "20")
     spend(b, 10.0)
-    job = catalog.Job("b/ch1", "entry", 1, "b", "t", "en", None, None)
+    job = entry(20)
     monkeypatch.setattr(models, "running", lambda *a: None)
     monkeypatch.setattr(catalog, "list_jobs", lambda repo: [job])
     monkeypatch.setattr(loop, "UpdateCheck", lambda v: lambda now: None)
@@ -196,7 +254,7 @@ def test_the_command_line(tmp_path, monkeypatch, capsys):
     assert "Claude Code so far" in theon("usage", "--api", "--agent", "codex", "--budget", "5")
     assert theon("usage", "--api", "--budget", "8/day") == 0
     out = capsys.readouterr().out
-    assert "may start: survey, review, fix, skill, scout" in out and "entry" not in out
+    assert "entries of up to 9 pages fit this budget" in out
 
     seen = {}
     monkeypatch.setattr(loop, "run_loop", lambda cfg, **kw: seen.update(kw) or 0)
@@ -204,6 +262,6 @@ def test_the_command_line(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("THEON_BILLING", "api")
     monkeypatch.setenv("THEON_BUDGET", "8/day")
     assert theon("work", "--loop") == 0
-    assert "entry" not in seen["kinds"] and "review" in seen["kinds"] and isinstance(seen["pacer"], Budget)
+    assert isinstance(seen["pacer"], Budget)
     monkeypatch.setattr(Budget, "key_problem", lambda self: "turned down")
     assert "turned down" in theon("work", "--loop")

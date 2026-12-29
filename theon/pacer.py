@@ -141,8 +141,8 @@ class Pacer:
         return out
 
     # --- the decision -----------------------------------------------------------------
-    def check(self, now: float | None = None, kind: str | None = None) -> Verdict:
-        """May a job start?  `kind` matters only to a budget in dollars (theon/billing.py)."""
+    def check(self, now: float | None = None, job=None) -> Verdict:
+        """May a job start?  `job` matters only to a budget in dollars (theon/billing.py)."""
         now = now or time.time()
         readings = self.load()
         if not readings or any(now - r.observed_at > FRESH_SECONDS and now < r.resets_at
