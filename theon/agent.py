@@ -158,9 +158,10 @@ def stop(proc: subprocess.Popen, out) -> dict:
 
 def run_claude(prompt: str, workdir: Path, log: Path, *, readable: list[Path], writable: list[str],
         commands: list[str], model: str | None = None, max_usd: float | None = None,
-        claude: str | None = None, floor: bool = False) -> AgentResult:
+        claude: str | None = None, floor: bool | str = False) -> AgentResult:
     """`floor`: stop with models.TooLight as soon as a model that may not write mathematics
-    answers, whether it is the volunteer's default or one Claude Code fell back to."""
+    answers, whether it is the volunteer's default or one Claude Code fell back to.
+    "transcribing": the lighter models that --transcriber allows may answer too."""
     env = clean_env()
     cmd = claude_command(prompt, claude) + [
         "--settings", json.dumps(settings(workdir, readable, writable, commands)),
@@ -206,7 +207,8 @@ def run_claude(prompt: str, workdir: Path, log: Path, *, readable: list[Path], w
                     message = ev.get("message") if ev.get("type") == "assistant" else None
                     now = (message or {}).get("model") if message else init.get("model") if ev is init else None
                     # "<synthetic>": a message Claude Code wrote itself, such as an error.
-                    if now and not now.startswith("<") and (why := models.problem(now)):
+                    if now and not now.startswith("<") and (
+                            why := models.problem(now, transcribing=floor == "transcribing")):
                         raise models.TooLight(f"stopped: {why}")
             proc.wait()
         except (KeyboardInterrupt, models.TooLight):

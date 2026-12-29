@@ -261,6 +261,9 @@ def work(cfg: Config, args) -> int:
         sys.exit("say --once for one job, or --loop to keep going until stopped")
     if native_windows():
         sys.exit(f"theon: {WINDOWS_NOTE}")
+    cfg.transcriber = args.transcriber or cfg.transcriber
+    if cfg.transcriber and cfg.agent != "claude":
+        sys.exit("--transcriber (or THEON_TRANSCRIBER) goes with Claude Code: with Codex, one model does every step")
     cfg.ensure()
     kinds = kinds_arg(args)
     if billing.active:
@@ -498,6 +501,10 @@ def main(argv: list[str] | None = None) -> None:
     w.add_argument("--kinds", help="only these job kinds, comma-separated (default: every kind this version does)")
     w.add_argument("--skip-kinds", help="never these job kinds, comma-separated, e.g. scout")
     w.add_argument("--model", help=MODEL_HELP)
+    w.add_argument("--transcriber", metavar="MODEL",
+                   help="let another Claude model transcribe entries, e.g. sonnet, which costs less; the main model "
+                        "still does the rest, and the reviewer is told to look more closely (default: THEON_TRANSCRIBER, "
+                        "else the main model)")
     w.add_argument("--effort", help=EFFORT_HELP)
     w.add_argument("--max-usd", type=float, help="stop any one agent run past this cost (Claude Code)")
     w.set_defaults(fn=work)

@@ -19,8 +19,14 @@ from theon.config import Config
 from theon.jobs.entry import _link_scan, book_repo, pdf_range
 
 
-def prompt_text(entry_id: str) -> str:
-    return resources.files("theon").joinpath("prompts/review.md").read_text().replace("ENTRY", entry_id)
+def prompt_text(entry_id: str, light: str | None = None) -> str:
+    """`light`: the lighter model that transcribed the entry, which asks for a closer look."""
+    prompts = resources.files("theon").joinpath("prompts")
+    text = prompts.joinpath("review.md").read_text()
+    if light:
+        closely = prompts.joinpath("review-closely.md").read_text().replace("MODEL", light)
+        text = text.replace("## What to write\n", closely + "\n## What to write\n", 1)
+    return text.replace("ENTRY", entry_id)
 
 
 def job_for(cfg: Config, book_id: str, entry_id: str) -> Job:
@@ -33,7 +39,7 @@ def job_for(cfg: Config, book_id: str, entry_id: str) -> Job:
 
 
 def run(cfg: Config, job: Job, ref: str, *, tag: str = "", conventions_ref: str | None = None,
-        model: str | None = None,
+        model: str | None = None, light: str | None = None,
         max_usd: float | None = None, log=print) -> dict:
     from theon import submit
     from theon.jobs import survey as survey_job
@@ -87,9 +93,11 @@ def run(cfg: Config, job: Job, ref: str, *, tag: str = "", conventions_ref: str 
     stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H%M%SZ")
     logfile = cfg.logs / f"{stamp}-{name}.jsonl"
     log(f"review of {eid} at {sha[:8]} ({repo}), PDF {first}-{last}, agent {cfg.agent}; log {logfile}")
-    res = agent.run(prompt_text(eid), work, logfile, readable=[cfg.skill],
+    if light:
+        log(f"transcribed by {light}: the reviewer is told to look more closely")
+    res = agent.run(prompt_text(eid, light), work, logfile, readable=[cfg.skill],
                     writable=[f"transcription/review/{eid}/**"], commands=[scan_cmd],
-                    model=model, max_usd=max_usd, backend=cfg.agent)
+                    model=model, max_usd=max_usd, backend=cfg.agent, floor=bool(light) and cfg.agent == "claude")
     if (work / "source" / "entries" / f"{eid}.ptx").read_bytes() != before:
         log("warning: the reviewer changed the transcription; its findings are kept, the change is not")
     findings_file = rdir / "findings.yml"

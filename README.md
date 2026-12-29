@@ -306,6 +306,12 @@ below the floor, saying what to add. Some Claude plans start Claude Code on Sonn
 `theon work --loop --model opus`. With Codex, name the model (`--model gpt-6.1-sol`), since its default
 changes between releases. A run also stops if another model answers part-way.
 
+To spend less, let Sonnet do the transcribing and keep the strong model for everything else:
+`theon work --loop --model opus --transcriber sonnet` (or `THEON_TRANSCRIBER=sonnet`; Sonnet 5.6 or later). The
+pull request names Sonnet, and whoever reviews it is told to look more closely: every look-alike letter, and where
+each bar, root and bracket ends. In trials on two chapters Sonnet read as well as Opus, and the whole job, review included,
+cost 22% less ($7.98 against $10.20 at list prices). In a third chapter it mixed up a and α.
+
 Scouting and figures jobs run on any model (`--kinds figures,scout`). `--dry-run` does too, so that models can be
 compared with `theon score`; what a lighter model wrote in a dry run is never handed in. The floor is the list in
 `theon/models.py`. Every pull request names the agent and the model that made it.

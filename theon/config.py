@@ -10,6 +10,8 @@ Everything is read from the environment so that one command line needs no config
   THEON_BILLING      api to run Claude Code on an API key instead of a plan, like --api (default: plan)
   THEON_BUDGET       with it, the most to spend, like --budget: 20/day, 100/week, 300/month, or 50 in all
   THEON_ANTHROPIC_API_KEY  the key, for the worker alone (default: ANTHROPIC_API_KEY)
+  THEON_TRANSCRIBER  the model that transcribes entries, like --transcriber, e.g. sonnet; the other steps
+                     keep the main model (default: the main model transcribes too)
   THEON_CODEX_MODEL  the model of every Codex run, reviews included (default: Codex's own default)
   THEON_CODEX_EFFORT the reasoning effort of every Codex run: low, medium, high, ... (default: the
                      model's own default)
@@ -71,6 +73,7 @@ class Config:
     skill_override: str | None = field(default_factory=lambda: os.environ.get("THEON_SKILL"))
     redraw_override: str | None = field(default_factory=lambda: os.environ.get("THEON_REDRAW_SKILL"))
     agent: str = field(default_factory=lambda: os.environ.get("THEON_AGENT", "claude"))
+    transcriber: str | None = field(default_factory=lambda: os.environ.get("THEON_TRANSCRIBER") or None)
     closeups: bool = field(default_factory=lambda: os.environ.get("THEON_CLOSEUPS", "0") == "1")
     window_pages: int = field(default_factory=lambda: int(os.environ.get("THEON_WINDOW_PAGES") or 0))
     finish: bool = field(default_factory=lambda: os.environ.get("THEON_FINISH", "1") != "0")
