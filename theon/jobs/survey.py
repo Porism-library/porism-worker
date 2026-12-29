@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from importlib import resources
 from pathlib import Path
 
-from theon import __version__, agent, models, skill, tesseract, tools
+from theon import __version__, agent, disk, models, skill, tesseract, tools
 from theon.catalog import Job
 from theon.checks import Report, check_survey, ocr_quality
 from theon.config import Config
@@ -56,7 +56,9 @@ def prepare(cfg: Config, job: Job, pdf: Path, model_label: str, project: Path | 
     project.parent.mkdir(parents=True, exist_ok=True)
     with open(project.parent / f".{project.name}.lock", "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        return _prepare(cfg, job, pdf, model_label, project)
+        project = _prepare(cfg, job, pdf, model_label, project)
+        disk.used(project)
+        return project
 
 
 def _prepare(cfg: Config, job: Job, pdf: Path, model_label: str, project: Path) -> Path:

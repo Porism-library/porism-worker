@@ -6,6 +6,7 @@
   theon work --loop            keep taking jobs, within the usage you allow, until stopped
   theon work --once --dry-run  do a job locally without claiming or submitting
   theon stop                   ask a running worker to stop after its current step
+  theon clean                  delete old logs and job folders, after asking
   theon usage                  your plan's usage, and whether the worker would start
   theon claim|renew|release JOB
   theon add-scan PROVIDER:ID FILE.pdf --certify TEXT
@@ -188,6 +189,10 @@ def doctor(cfg: Config, args) -> int:
         print(f"  {'UPDATE' if note else 'ok':8} worker version: {note or 'the newest'}")
     except gh.GitHubError:
         print(f"  {'?':8} worker version: GitHub did not say whether there is a newer one")
+    from theon import disk
+    full = disk.note(cfg)
+    print(f"  {'CLEAN UP' if full else 'ok':8} disk: "
+          + (full or f"the worker's logs take {disk.size(disk.logs_size(cfg))}; {disk.size(disk.free(cfg))} free"))
     from theon import pacer
     p = pacer.Pacer(cfg.state, pacer.flat(50), agent=cfg.agent)
     if billing.active:
@@ -374,11 +379,11 @@ def score_cmd(cfg: Config, args) -> int:
 def cost_cmd(cfg: Config, args) -> int:
     """Where the tokens of past agent runs went, from the worker's own logs."""
     from pathlib import Path
-    from theon import costs
-    files = sorted(Path(args.logs or cfg.logs).glob("*.jsonl"))
-    if args.match:
-        files = [f for f in files if args.match in f.name]
-    print(costs.table([costs.summarize(f) for f in files[-args.last:]]))
+    from theon import costs, disk
+    runs: dict = {} if args.logs else {r["log"]: r for r in disk.kept_costs(cfg)}     # their logs are deleted
+    runs |= {f.name: f for f in Path(args.logs or cfg.logs).glob("*.jsonl")}
+    names = [n for n in sorted(runs) if not args.match or args.match in n]
+    print(costs.table([runs[n] if isinstance(runs[n], dict) else costs.summarize(runs[n]) for n in names[-args.last:]]))
     return 0
 
 
@@ -440,6 +445,45 @@ def stop(cfg: Config, args) -> int:
     (cfg.state / "stop").touch()
     print("A running worker will stop after its current step.")
     return 0
+
+
+def clean_cmd(cfg: Config, args) -> int:
+    """Delete old logs and job folders (theon/disk.py), after showing them and asking."""
+    from theon import disk
+    if args.days < 1:
+        sys.exit("--days: at least 1, so that nothing a running worker still needs is deleted")
+    what = disk.plan(cfg, args.days, scans=args.scans)
+    print(f"In {cfg.state}, not used in the last {args.days} day(s):")
+    print(f"  {len(what.logs):5} log file(s), {disk.size(disk.freed(what.logs))}")
+    print(f"  {len(what.jobs):5} job folder(s), {disk.size(disk.freed(what.jobs))}")
+    if args.scans:
+        print(f"  {len(what.scans):5} scan folder(s), {disk.size(disk.freed(what.scans))}; "
+              "they are downloaded and read again if a job needs them")
+        if what.by_hand:
+            print(f"        {what.by_hand} scan(s) you added by hand are kept")
+        if disk.busy(cfg):
+            print("        a worker is running, so downloaded scans are kept for now")
+    if not what.all:
+        print("Nothing to delete.")
+        return 0
+    if args.dry_run:
+        print("Nothing deleted (--dry-run).")
+        return 0
+    print("Each run's turns and cost are kept in runs.csv, for `theon cost`. An unfinished job in these folders "
+          "would start again from the beginning.")
+    if not args.yes:
+        if not sys.stdin.isatty():
+            print("Nothing deleted: say --yes to delete without being asked.")
+            return 1
+        if input("Delete them for good? [y/N] ").strip().lower() not in ("y", "yes"):
+            print("Nothing deleted.")
+            return 1
+    was = disk.free(cfg)
+    failed = disk.clean(cfg, what, args.days)
+    for f in failed:
+        print(f"  not deleted: {f}")
+    print(f"Done: {disk.size(max(0, disk.free(cfg) - was))} freed, {disk.size(disk.free(cfg))} free on this disk.")
+    return 1 if failed else 0
 
 
 def usage(cfg: Config, args) -> int:
@@ -520,6 +564,13 @@ def main(argv: list[str] | None = None) -> None:
                             help="percent kept free for the job about to start (default 5)")
     u.set_defaults(fn=usage)
     sub.add_parser("stop", help="stop a running worker after its step").set_defaults(fn=stop)
+    cl = sub.add_parser("clean", help="delete old logs and job folders, after showing them and asking")
+    cl.add_argument("--days", type=int, default=7, help="keep what was used in the last DAYS days (default 7, at least 1)")
+    cl.add_argument("--scans", action="store_true",
+                    help="also delete downloaded scans and their page images; scans you added by hand are kept")
+    cl.add_argument("--dry-run", action="store_true", help="only show what would be deleted")
+    cl.add_argument("--yes", action="store_true", help="delete without asking")
+    cl.set_defaults(fn=clean_cmd)
     for name in ("claim", "renew", "release"):
         c = sub.add_parser(name, help=f"/{name} a job by hand")
         c.add_argument("job")
