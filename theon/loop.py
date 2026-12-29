@@ -15,6 +15,7 @@ Ctrl-C stops at once, gives the job back with /release, and exits.
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import signal
 import threading
@@ -23,7 +24,7 @@ from dataclasses import replace
 from datetime import datetime
 
 from theon import __version__, billing, catalog, gh, models
-from theon.claims import parse_time
+from theon.claims import SAME_FAILURE, parse_time
 from theon.config import Config
 from theon.version import UpdateCheck
 
@@ -188,6 +189,8 @@ def pick(cfg: Config, jobs: list[catalog.Job], *, dry_run: bool, book: str | Non
     able = []
     for j in candidates:
         why = precheck(j) or (billing.active.never(j) if billing.active else None)
+        if why is None and j.keeps_failing and j.claim.status == "open":
+            why = f"it failed the same check {SAME_FAILURE} times in a row, so a person should look at it: {j.keeps_failing}"
         if why is None:
             able.append(j)
         elif cannot is not None:
@@ -391,6 +394,22 @@ def _do_job(cfg: Config, job: catalog.Job, runner, *, model=None, dry_run=False,
 _push_cache: dict[str, bool] = {}
 
 
+def tell_skipped(cannot: dict[str, str], told: set[str]) -> None:
+    """Say once why jobs are passed over: one by one when a reason is rare, else as a count (a
+    small budget rules out hundreds)."""
+    alike: dict[str, list[str]] = {}
+    for jid, why in cannot.items():
+        if jid not in told:
+            told.add(jid)
+            alike.setdefault(re.sub(r"\$[\d.]+", "$", why), []).append(jid)
+    for jids in alike.values():
+        if len(jids) <= 3:
+            for jid in jids:
+                log(f"skipping {jid}: {cannot[jid]}")
+        else:
+            log(f"skipping {len(jids)} jobs, such as {jids[0]}: {cannot[jids[0]]}")
+
+
 def finishes_own(cfg: Config, job: catalog.Job) -> bool:
     """Whether this worker reviews and merges its own entries on the spot: only someone who
     may push to the book repository (a maintainer) can.  Everyone else's entries are reviewed
@@ -478,10 +497,7 @@ def run_loop(cfg: Config, *, pacer, model=None, max_usd=None, book=None, once=Fa
                     else:
                         cannot: dict[str, str] = {}
                         job = pick(cfg, jobs, dry_run=dry_run, book=book, only=kinds, skip=failed, cannot=cannot)
-                        for jid, why in cannot.items():
-                            if jid not in told:
-                                log(f"skipping {jid}: {why}")
-                                told.add(jid)
+                        tell_skipped(cannot, told)
             except gh.RateLimited as e:
                 log(f"{e}; waiting until then")
                 stopper.sleep(e.wait_s)

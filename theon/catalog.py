@@ -15,8 +15,8 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
-from theon import gh
-from theon.claims import LIMIT_MARKER, ClaimState, bot_state, claim_rule, parse_time, replay
+from theon import __version__, gh, version
+from theon.claims import LIMIT_MARKER, ClaimState, bot_state, claim_rule, keeps_failing, parse_time, replay
 
 JOB_MARKER = re.compile(r"<!-- porism-job: (\S+) -->")
 SCOUT_MARKER = re.compile(r"<!-- porism-scout: ([^>]*?) -->")
@@ -61,6 +61,7 @@ class Job:
     reviewers: list[str] | None = None  # review, skill and fix jobs: who may claim them (the catalog's reviewers.yml)
     opened: str | None = None           # review jobs: when the catalog opened the issue
     limit: int | None = None            # figures jobs: how many figures of a big set to take this time (None: all)
+    keeps_failing: str | None = None    # the check that stopped it each of the last few times
     lesson: int | None = None           # skill jobs: the catalog's skill-lesson issue
 
     @property
@@ -141,13 +142,14 @@ def kind_of(job_id: str, issue: dict) -> str:
     return next((l.split(":", 1)[1] for l in labels if l.startswith("job:")), job_id.split("/")[-1])
 
 
-def claim_of(repo: str, issue: dict, rule=None) -> ClaimState:
-    """Who holds a job, from its issue's comments.  Most open jobs have none, and the list of
-    issues says so, which saves a call for each."""
+def read_claim(repo: str, issue: dict, job: Job) -> None:
+    """Sets who holds a job, and whether it keeps failing, from its issue's comments.  Most open jobs
+    have none, and the list of issues says so, which saves a call for each."""
     if issue.get("comments") == 0:
-        return ClaimState()
-    comments = gh.issue_comments(repo, issue["number"])
-    return replay([c for c in comments if not c["is_bot"]], can_claim=rule)[0]
+        return
+    comments = [c for c in gh.issue_comments(repo, issue["number"]) if not c["is_bot"]]
+    job.claim = replay(comments, can_claim=job.rule)[0]
+    job.keeps_failing = keeps_failing(comments, version.made(__version__))
 
 
 def list_jobs(repo: str, with_claims: bool = True) -> list[Job]:
@@ -169,7 +171,7 @@ def list_jobs(repo: str, with_claims: bool = True) -> list[Job]:
                       language="", rights_basis=None, scan=None, priority=priority,
                       lesson=int(lm.group(1)) if lm else None, reviewers=reviewers)
             if with_claims:
-                job.claim = claim_of(repo, issue, job.rule)
+                read_claim(repo, issue, job)
             jobs.append(job)
             continue
         if kind == "scout":
@@ -178,7 +180,7 @@ def list_jobs(repo: str, with_claims: bool = True) -> list[Job]:
                       language="", rights_basis=None, scan=None,
                       items=sm.group(1).split() if sm else [], priority=priority)
             if with_claims:
-                job.claim = claim_of(repo, issue)
+                read_claim(repo, issue, job)
             jobs.append(job)
             continue
         book_id = job_id.split("/")[0]
@@ -203,7 +205,7 @@ def list_jobs(repo: str, with_claims: bool = True) -> list[Job]:
             job.reviewers = reviewers
             job.opened = issue.get("created_at")
         if with_claims:
-            job.claim = claim_of(repo, issue, job.rule)
+            read_claim(repo, issue, job)
         jobs.append(job)
     # The catalog's priority first (curated > still cited > votes > scouting), then kind, then age.
     jobs.sort(key=lambda j: (-j.priority, KIND_ORDER.index(j.kind) if j.kind in KIND_ORDER else 99, j.issue))

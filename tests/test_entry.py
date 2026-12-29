@@ -1,4 +1,4 @@
-from theon.jobs.entry import add_macros, check_entry, coverage, macro_lines
+from theon.jobs.entry import add_macros, check_entry, coverage, left_out, macro_lines
 
 MAIN = """<pretext>
     <docinfo>
@@ -253,3 +253,20 @@ def test_commands_run_together_and_marks_in_text():
     rep = check_entry("ch1", "chapter", GOOD.replace("</chapter>", r"<p><m>a \cdotB + \text{\amp c.}</m></p></chapter>"),
                       MAIN, MAIN, None, range(15, 17))
     assert any("\\cdotB" in e for e in rep.errors) and any("inside \\text" in e for e in rep.errors)
+
+
+def test_text_of_another_part_on_an_edge_page_is_not_missing_once_listed():
+    """Richardson's errata: under the end of the contents, and on a slip over the first page."""
+    mine = " ".join(f"alpha{c}" for c in "abcdefghijklmnopqrstuvwxy")
+    theirs = "VII. THE ARRANGEMENT OF POINTS " + " ".join(f"omega{c}" for c in "abcdefghijklmnopqrstuvwxy" * 2) + " INDEX OF SUBSIDIARY SUBJECTS"
+    tsv = _tsv({16: theirs + " " + mine, 17: mine})
+    assert coverage(tsv, range(16, 18), mine)["overall"] < 0.7
+    listed = left_out('- {pdf_page: 16, first_words: "VII. The arrangement of points", last_words: "index of subsidiary subjects", what: "the contents"}')
+    cov = coverage(tsv, range(16, 18), mine, elsewhere=listed)
+    assert cov["overall"] == 1.0 and "the contents" in cov["left_out"][0]
+    # only on the first and last page, and only words that are there
+    assert coverage(_tsv({15: mine, 16: theirs, 17: mine}), range(15, 18), mine, elsewhere=listed)["left_out"] == []
+    absent = left_out('- {pdf_page: 16, first_words: "nothing like this stands here", last_words: "nor does this one", what: "x"}')
+    assert coverage(tsv, range(16, 18), mine, elsewhere=absent)["left_out"] == []
+    for bad in (None, "", "- [", "just text", "- {pdf_page: 16}"):
+        assert left_out(bad) == []
