@@ -53,7 +53,10 @@ def python(cfg: Config) -> str:
     """The Python the skill's scripts run with (PRETEXT_PYTHON, as pretext-location.sh finds it)."""
     res = subprocess.run(["bash", "-c", f'. "{cfg.skill}/scripts/pretext-location.sh"; echo "$PRETEXT_PYTHON"'],
                          capture_output=True, text=True, check=True)
-    return res.stdout.strip().splitlines()[-1]
+    said = res.stdout.strip()
+    if not said:      # the skill is not there, or not at this worker's pin yet: ensure() fetches it
+        raise SkillError(f"no scan-to-pretext skill at {cfg.skill}; run `theon setup`")
+    return said.splitlines()[-1]
 
 
 def drop_broken_venv() -> None:
@@ -74,7 +77,7 @@ def python_ready(cfg: Config) -> bool:
     status 1 for a missing xelatex, too often for its exit status to say."""
     try:
         return subprocess.run([python(cfg), "-c", "import pymupdf, lxml"], capture_output=True).returncode == 0
-    except (OSError, subprocess.CalledProcessError, IndexError):
+    except (OSError, subprocess.CalledProcessError, SkillError):
         return False
 
 
