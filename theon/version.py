@@ -59,6 +59,15 @@ def current() -> str:
         return UNKNOWN
 
 
+def made(version: str) -> dt.datetime | None:
+    """When the worker's commit was made, or None if its version does not say."""
+    try:
+        y, m, d, hm = release(version)
+        return dt.datetime(y, m, d, hm // 100, hm % 100, tzinfo=dt.timezone.utc)
+    except ValueError:
+        return None
+
+
 def tag(version: str) -> str:
     return "v" + version.partition("+")[0]
 

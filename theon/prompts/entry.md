@@ -53,7 +53,12 @@ READING
 1. **Your pages only.** An entry often begins or ends in the middle of a page that it
    shares with its neighbour. Begin at your entry's heading and stop before the next
    entry's heading (`job.yml` names the entries before and after yours). Leave out
-   running heads, page numbers, catchwords and signature marks.
+   running heads, page numbers, catchwords and signature marks. If your first or last page
+   also shows text that belongs to neither your entry nor a neighbour named there (the end of
+   the contents above an errata list, a page showing behind a slip), leave it out and list it in
+   `transcription/entries/ENTRY/left-out.yml`, or the worker counts it as missing:
+   `- {pdf_page: 16, first_words: "VII. The arrangement of points", last_words: "Index of subsidiary subjects", what: "the contents"}`,
+   with four or more words at each end, copied from `./scan pagetext`. Never list text of your entry there.
 2. **Page comments.** Where each printed page begins, put a comment
    `<!-- page 12 (PDF 26) -->` (bracketed numbers as the page map has them). Reviewers use
    them to find the place in the scan.

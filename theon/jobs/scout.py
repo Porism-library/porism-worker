@@ -100,8 +100,53 @@ def journal_id(periodical: dict, year: int, taken: set[str]) -> str:
     return rid
 
 
+VOLUME = re.compile(r"\b(?:vol(?:ume)?|band|bd|tom[eo]?|teil|theil|part(?:ie)?)\b\.?\s*(\d+|[ivxlc]+)\b", re.I)
+ROMAN = {"i": 1, "v": 5, "x": 10, "l": 50, "c": 100}
+
+
+def volume_of(rec: dict) -> int | None:
+    """The volume a book's title or subtitle names ("Volume III"), or None."""
+    m = VOLUME.search(f"{rec.get('title') or ''} . {rec.get('subtitle') or ''}")
+    if not m:
+        return None
+    if m[1].isdigit():
+        return int(m[1])
+    values = [ROMAN[c] for c in m[1].lower()]
+    return sum(-v if v < max(values[i:]) else v for i, v in enumerate(values))
+
+
+def printing_of(rec: dict) -> tuple:
+    """What two scans of one volume have in common: the title without its volume, the year, and the volume."""
+    year = (rec.get("published") or {}).get("year")
+    if rec.get("type") == "journal-volume":
+        p = rec.get("periodical") or {}
+        return ("journal", *(tuple(ascii_words(str(p.get(k) or ""))) for k in ("title", "series", "volume", "issue")), year)
+    title = [w for w in ascii_words(VOLUME.sub(" ", str(rec.get("title") or ""))) if w not in SMALL_WORDS]
+    return ("book", tuple(title), volume_of(rec), year)
+
+
+def compare(rec: dict, others: list[dict]) -> tuple[str | None, list[str]]:
+    """(the record of the same volume that already has a scan, or None; notes on records that
+    could be the same book).  A library catalog number is shared by all the volumes of a set, so
+    by itself it only earns a note."""
+    notes = []
+    mine, oclc = printing_of(rec), str((rec.get("identifiers") or {}).get("oclc") or "")
+    for o in others:
+        theirs = printing_of(o)
+        if mine == theirs and o.get("scans"):
+            return str(o["id"]), []
+        same_book = mine[0] == theirs[0] == "book" and (mine[1], mine[3]) == (theirs[1], theirs[3])
+        if mine == theirs:
+            notes.append(f"the catalog already has `{o['id']}`, which looks like the same volume and has no scan yet")
+        elif same_book and None in (mine[2], theirs[2]):
+            notes.append(f"it may be the same volume as `{o['id']}`: same title and year, but only one of the two names a volume")
+        elif oclc and mine[0] == "book" and oclc == str((o.get("identifiers") or {}).get("oclc") or "") and mine[2] in (None, theirs[2]):
+            notes.append(f"it has the same library number (OCLC {oclc}) as `{o['id']}`: check that it is not the same volume")
+    return None, notes
+
+
 def judge(item: dict, summary: dict, known_scans: set[str], taken_ids: set[str], msc: set[str],
-          sha256: str, pages: int, made_by: str) -> Decision:
+          sha256: str, pages: int, made_by: str, records: list[dict] | None = None) -> Decision:
     """The worker's own rules, applied to what the agent read."""
     ident = summary["ia_id"]
     if ident in known_scans:
@@ -147,6 +192,12 @@ def judge(item: dict, summary: dict, known_scans: set[str], taken_ids: set[str],
     if ia_year and int(ia_year.group()) != year:
         warnings.append(f"Internet Archive dates it {ia_year.group()}; the scan says {year}")
     subjects = [s for s in (item.get("subjects") or []) if str(s) in msc][:3]
+    draft = {"type": typ, "title": title, "subtitle": item.get("subtitle"), "periodical": periodical,
+             "published": {"year": year}, "identifiers": {"oclc": summary.get("oclc")}}
+    same, notes = compare(draft, records or [])
+    if same:
+        return Decision(ident, False, f"the catalog already has this volume, from another scan, as {same}")
+    warnings += notes
     rid = (journal_id(periodical, year, taken_ids) if periodical else record_id(authors, title, year, taken_ids))
     taken_ids.add(rid)
 
@@ -259,9 +310,11 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     assert isinstance(listing, list)
     taken_ids = {f["name"][:-4] for f in listing if f["name"].endswith(".yml")}
     known_scans: set[str] = set()
+    records: list[dict] = []
     for f in listing:
         if f["name"].endswith(".yml"):
             rec = load_yaml(read_file(repo, f"books/{f['name']}")) or {}
+            records.append(rec)
             known_scans |= {str(s["provider_id"]) for s in rec.get("scans") or [] if s.get("provider") == "internet-archive"}
 
     work = cfg.work / job.slug
@@ -328,7 +381,9 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
                 decisions[ident] = Decision(ident, False, "the scout wrote nothing about it")
                 continue
             sha, pages = scans[ident]
-            decisions[ident] = judge(item, summaries[ident], known_scans, taken_ids, msc, sha, pages, made_by)
+            decisions[ident] = judge(item, summaries[ident], known_scans, taken_ids, msc, sha, pages, made_by, records)
+            if decisions[ident].record:
+                records.append(decisions[ident].record)
 
     ordered = [decisions[i] for i in job.items]
     proposals = [d for d in ordered if d.propose]
@@ -400,7 +455,8 @@ def summary_md(job: Job, decisions: list[Decision], summaries: dict[str, dict], 
             scan = f"[{d.ia_id}]({links.item})"
             if d.title_page:
                 scan += ", " + links.md(d.title_page, f"title page (PDF p. {d.title_page})")
-            lines.append(f"| `{d.record_id}` | {r.get('title')} ({', '.join(r.get('authors') or [])}) | "
+            name = str(r.get("title")) + (f": {r['subtitle']}" if r.get("subtitle") else "")
+            lines.append(f"| `{d.record_id}` | {name} ({', '.join(r.get('authors') or [])}) | "
                          f"{pub.get('place', '')} {pub.get('year')} | {scan} | {d.reason} |")
         notes = [f"- `{d.record_id}`: {w}" for d in prop for w in d.warnings]
         if notes:

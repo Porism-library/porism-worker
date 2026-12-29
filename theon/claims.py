@@ -130,6 +130,26 @@ def replay(comments: list[dict], now: datetime | None = None,
     return state, log
 
 
+SAME_FAILURE = 3
+
+
+def keeps_failing(comments: list[dict], since: datetime | None) -> str | None:
+    """What stopped the job each of the last SAME_FAILURE times or more, when that was the same check of
+    the finished work every time; else None.  Only failures after `since`, when this version
+    of the worker was made, count: a newer one may have put the check right."""
+    notes = []
+    for c in sorted(comments, key=lambda c: parse_time(c["created_at"])):
+        cmd = parse_command(c["body"])
+        if cmd and cmd[0] == "release" and "failed its checks:" in c["body"] and (not since or parse_time(c["created_at"]) >= since):
+            notes.append(c["body"].split("failed its checks:", 1)[1].strip())
+        elif cmd and cmd[0] in ("release", "submit"):
+            notes = []                     # stopped for another reason, or handed in
+    alike = [re.sub(r"\d+", "#", n) for n in notes[-SAME_FAILURE:]]
+    if len(alike) < SAME_FAILURE or len(set(alike)) > 1:
+        return None
+    return " ".join(notes[-1].split()).removeprefix("- ")[:200]
+
+
 def bot_state(comments: list[dict]) -> tuple[ClaimState, str] | None:
     """The claim state the catalog's bot last published, and when, or None if it has not yet."""
     for c in comments:

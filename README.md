@@ -316,6 +316,26 @@ worker, these things differ:
   it may read files with plain read-only commands (`cat`, `sed -n`, `rg`) besides `./scan`;
   it opens images with `view_image`; and it works to the end without stopping to ask.
 
+## Disk space: `theon clean`
+
+**The worker's logs grow fast.** Each agent run leaves its whole transcript, page images included, in
+`~/.local/state/theon/logs/`: about 13 MB a run on average, and several runs to a job. On one machine
+3,249 of them came to 42 GB. The worker never deletes them by itself. `theon doctor` shows their size,
+and a running worker says so, when it starts and then once a day, if they pass 5 GB or the disk has less
+than 10 GB free.
+
+`theon clean` shows how many logs and job folders have not been used for 7 days and how much space they
+take, and deletes them if you answer `y`.
+
+- `--days 2` keeps only the last two days (1 is the least); `--dry-run` only shows; `--yes` does not ask.
+- `--scans` also deletes the downloaded scans and their page images. They are downloaded and read again when a job
+  needs them, which costs time but no tokens. Scans you added with `theon add-scan` are always kept.
+- It is safe while workers run: whatever belongs to a book being worked on is kept.
+- Each run's turns, tokens and cost are first written to `runs.csv` in the same folder, so `theon cost` still
+  counts them. The record of what an API key has spent is not touched.
+- The folder of a job that never finished goes too, once it has been idle that long. If you take that job again, it
+  starts from the beginning.
+
 ## The pacer
 
 [Costs, plans and models](https://porism-library.org/docs/costs-plans-models/#how-much-of-your-plan-it-uses) explains

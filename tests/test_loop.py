@@ -189,3 +189,20 @@ def test_the_pilot_is_the_article_the_catalog_ranks_highest(tmp_path, monkeypatc
     allowed = lambda js: [j.entry_id for j in js if loop.pilot_allows(Config(), j, js, None)]
     assert allowed(jobs) == ["a"]
     assert allowed([jobs[0], replace(jobs[1], priority=990), jobs[2]]) == ["b"]
+
+
+def test_a_job_that_keeps_failing_is_left_for_a_person(only_english, tmp_path, monkeypatch):
+    monkeypatch.setenv("THEON_STATE", str(tmp_path))
+    cannot = {}
+    got = loop.pick(Config(), [replace(job(4), keeps_failing="only 37%"), job(5)], dry_run=True, cannot=cannot)
+    assert got.job_id == "book5/survey" and "3 times in a row" in cannot["book4/survey"]
+
+
+def test_jobs_skipped_for_the_same_reason_are_told_in_one_line(capsys):
+    told = set()
+    many = {f"b{n}/ch1": f"it may cost ${n}.50, more than the budget of $5 allows" for n in range(10, 50)}
+    loop.tell_skipped({**many, "x/survey": "no jing"}, told)
+    out = capsys.readouterr().out.splitlines()
+    assert len(out) == 2 and "skipping 40 jobs, such as b10/ch1" in out[0] and "x/survey: no jing" in out[1]
+    loop.tell_skipped(many, told)
+    assert capsys.readouterr().out == ""

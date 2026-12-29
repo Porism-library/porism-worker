@@ -1,7 +1,7 @@
 """The same cases as the catalog's test/claims.test.mjs, plus a few more."""
 from datetime import datetime, timedelta, timezone
 
-from theon.claims import ClaimState, bot_state, parse_command, parse_time, replay
+from theon.claims import ClaimState, bot_state, keeps_failing, parse_command, parse_time, replay
 
 T0 = datetime(2027, 1, 1, tzinfo=timezone.utc)
 
@@ -83,3 +83,17 @@ def test_only_listed_reviewers_can_claim_a_review_job():
     assert claim_rule("entry", ["reviewer"]) is None
     assert claim_rule("review", None) is None          # catalog without reviewers.yml
     assert replay(comments, now)[0].by == "stranger"
+
+
+def test_a_job_that_fails_the_same_check_three_times_in_a_row_is_noticed():
+    def fail(h, n=37):
+        return c("ann", f"/release errata failed its checks:\n- only {n}% of the words are in the transcription", h)
+    assert keeps_failing([fail(1), fail(2)], None) is None
+    assert keeps_failing([fail(1), fail(2, 36), fail(3)], None) == "only 37% of the words are in the transcription"
+    # a newer worker may have put the check right: failures before it was made do not count
+    assert keeps_failing([fail(1), fail(2), fail(3)], T0 + timedelta(hours=1.5)) is None
+    # another failure, another reason to stop, or work handed in, in between
+    other = c("bob", "/release errata failed its checks:\n- not valid", 2.5)
+    assert keeps_failing([fail(1), fail(2), other, fail(3)], None) is None
+    assert keeps_failing([fail(1), fail(2), c("bob", "/release Stopped by the volunteer", 2.5), fail(3)], None) is None
+    assert keeps_failing([fail(1), fail(2), c("bob", "/submit https://github.com/a/b/pull/1", 2.5), fail(3)], None) is None

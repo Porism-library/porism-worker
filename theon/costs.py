@@ -16,7 +16,7 @@ from pathlib import Path
 
 
 def summarize(log: Path) -> dict:
-    out = {"log": log.name, "turns": None, "cost_usd": None, "input": 0, "cache_write": 0, "cache_read": 0,
+    out = {"log": log.name, "model": None, "turns": None, "cost_usd": None, "input": 0, "cache_write": 0, "cache_read": 0,
            "output": 0, "zooms": 0, "sheets": 0, "pagetext": 0, "images_read": 0, "other_tools": 0,
            "peak_context": 0}
     try:
@@ -30,7 +30,9 @@ def summarize(log: Path) -> dict:
             continue
         if not isinstance(ev, dict):
             continue
-        if ev.get("type") == "result":
+        if ev.get("type") == "system" and ev.get("model"):
+            out["model"] = ev["model"]
+        elif ev.get("type") == "result":
             u = ev.get("usage") or {}
             out.update(turns=ev.get("num_turns"), cost_usd=ev.get("total_cost_usd"),
                        input=int(u.get("input_tokens") or 0),

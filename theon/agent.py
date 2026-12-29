@@ -165,7 +165,7 @@ def run_claude(prompt: str, workdir: Path, log: Path, *, readable: list[Path], w
     env = clean_env()
     cmd = claude_command(prompt, claude) + [
         "--settings", json.dumps(settings(workdir, readable, writable, commands)),
-        "--tools", ",".join(CLAUDE_TOOLS),
+        "--tools", ",".join(t for t in CLAUDE_TOOLS if commands or t != "Bash"),   # no shell where every command is refused
         "--disallowedTools", "WebFetch", "WebSearch", "Task", "Agent"]
     for p in readable:
         cmd += ["--add-dir", str(p)]

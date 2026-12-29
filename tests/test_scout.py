@@ -229,3 +229,44 @@ def test_a_scan_that_is_not_there_is_turned_back_at_once(monkeypatch, tmp_path):
 def test_nothing_is_handed_in_when_the_archive_is_down(monkeypatch, tmp_path):
     out, _, result = scout_run(monkeypatch, tmp_path, {i: [http_error(503)] * 3 for i in "ab"})
     assert not out.ok and "nothing is decided" in out.message and not result.exists()
+
+
+HEATH = {"id": "euclid-thirteen-books-euclid-1908", "type": "book", "title": "The thirteen books of Euclid's Elements",
+         "subtitle": "Translated from the text of Heiberg. Volume III: Books X–XIII and appendix",
+         "published": {"year": 1908}, "identifiers": {"oclc": "1147517"}, "scans": [{"provider_id": "thirteenbookseu03heibgoog"}]}
+
+
+def euclid(subtitle, records, **kw):
+    it = item(title="The Thirteen Books of Euclid's Elements", subtitle=subtitle, authors=["Euclid", "T. L. Heath"],
+              published={"year": 1908}, dates_seen=[], **kw)
+    return judge(it, {**SUMMARY, "date": "1908", "oclc": "1147517"}, set(), {r["id"] for r in records}, MSC, "a" * 64, 575,
+                 "test", records)
+
+
+def test_a_volume_the_catalog_has_from_another_scan_is_turned_back():
+    d = euclid("Volume III: Books X-XIII and appendix", [HEATH])
+    assert not d.propose and "already has this volume" in d.reason and HEATH["id"] in d.reason
+
+
+def test_another_volume_of_the_set_is_proposed():
+    d = euclid("Volume I: Introduction and Books I, II", [HEATH])
+    assert d.propose and d.warnings == []
+    d = euclid("Volume I", [{**HEATH, "title": "The Thirteen Books of Euclid's Elements, Volume II", "subtitle": None}])
+    assert d.propose and d.warnings == []
+
+
+def test_a_volume_that_may_be_the_same_is_noted():
+    d = euclid("Translated from the text of Heiberg", [HEATH])       # names no volume
+    assert d.propose and "may be the same volume" in d.warnings[0]
+    d = euclid("Volume III", [{**HEATH, "scans": []}])
+    assert d.propose and "no scan yet" in d.warnings[0]
+
+
+def test_journal_volumes_are_told_apart_by_volume_and_issue():
+    from theon.jobs.scout import compare
+    def vol(**p):
+        return {"id": "x", "type": "journal-volume", "title": "t", "published": {"year": 1910}, "scans": [{}],
+                "periodical": {"title": "Mathematische Annalen", **p}}
+    assert compare(vol(volume="69"), [vol(volume="69")])[0] == "x"
+    assert compare(vol(volume="69"), [vol(volume="68")]) == (None, [])
+    assert compare(vol(volume="69"), [vol(volume="69", issue="3")]) == (None, [])

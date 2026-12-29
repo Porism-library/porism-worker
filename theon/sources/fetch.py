@@ -15,6 +15,7 @@ import subprocess
 import urllib.error
 from pathlib import Path
 
+from theon import disk
 from theon.catalog import Scan
 from theon.config import Config
 
@@ -123,4 +124,5 @@ def get(cfg: Config, scan: Scan) -> Path:
         got = scan_info(cfg, scan)["sha256"]
         if got != scan.sha256:
             raise ScanUnavailable(f"{pdf} has sha256 {got}, but the catalog records {scan.sha256}")
+    disk.used(pdf.parent)
     return pdf
