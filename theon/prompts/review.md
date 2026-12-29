@@ -60,7 +60,13 @@ only what you report, so a miss is worse than a doubtful report clearly marked a
   label must be a hand `\tag` with custom-text references; in a book, PreTeXt's
   chapter-prefixed numbers are expected and are not a finding, unless the book's
   `transcription/conventions.md` says it keeps its printed numbers: then a printed number
-  that is missing, changed or replaced by a PreTeXt number is a finding.
+  that is missing, changed or replaced by a PreTeXt number is a finding. Divisions,
+  footnotes and tables take PreTeXt's own numbers in every book, and the entry file cannot
+  change them: a section numbered where the page prints "§ 3." or no number, an appendix
+  given a letter, a footnote numbered where the page prints * or restarts at 1) on each
+  page, a table given a number beside its printed letter. None of these is a finding when a
+  comment keeps the printed label (or says there is none); report one only if that comment
+  is missing or wrong, or a reference to the division does not lead to it.
 - References to divisions are `xref`s; page references keep the printed words as the text
   of an `xref`. A reference into another entry may stay as the printed words with an
   `<!-- XREF: ... -->` comment, transcribed or not: a script turns those comments into links
