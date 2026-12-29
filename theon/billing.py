@@ -52,7 +52,7 @@ UNKNOWN_USD = 15.0                 # a job whose size the catalog does not say
 RUN_USD = 25.0                     # no agent run may cost more, unless its job is a bigger one or --max-usd says so
 
 # Claude Code's words when the account, not the job, is the trouble: every later run would fail too.
-REFUSED = re.compile(r"credit balance is too low|invalid api key|invalid x-api-key|disabled api key authentication|"
+REFUSED = re.compile(r"credit balance (?:is )?too low|invalid api key|invalid x-api-key|disabled api key authentication|"
                      r"organization has been disabled|api usage limits|spend limit", re.I)
 
 

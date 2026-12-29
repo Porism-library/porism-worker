@@ -385,6 +385,10 @@ theon work --loop --api --budget 20/day
 theon usage --api --budget 20/day     # what was spent, and how long an entry fits
 ```
 
+- **Credits you may already have.** Claude Max, Ultra and Team plans [include monthly API
+  credits](https://support.claude.com/en/articles/17154008-monthly-api-credits-for-max-ultra-and-team-plans), which must
+  be claimed and expire each month. Anthropic says that they cover `claude -p`, which is what the worker runs, when it uses a
+  key from the Console organization linked to the plan.
 - **The budget** is `20/day`, `100/week` or `300/month` (the last 24 hours, 7 days or 30 days), several
   of these with commas, or `50` for this run of the worker in all, which stops the loop when it is
   spent. `THEON_BILLING=api` and `THEON_BUDGET=20/day` say the same for every command.

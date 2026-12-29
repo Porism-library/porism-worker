@@ -209,6 +209,13 @@ def test_a_stopped_run_still_says_what_it_cost(tmp_path, monkeypatch):
     assert b.left() == 9.6
 
 
+def test_what_counts_as_a_refusal():
+    for said in ("Credit balance is too low", "Credit balance too low · Add funds: https://platform.claude.com/spending/billing",
+                 "Your credit balance is too low to access the Anthropic API.", "Invalid API key"):
+        assert billing.REFUSED.search(said)
+    assert not billing.REFUSED.search("The proof is too long; validation failed")
+
+
 def test_a_refused_key_stops_the_loop(tmp_path, monkeypatch):
     monkeypatch.setenv("THEON_STATE", str(tmp_path))
     fake_claude(tmp_path, monkeypatch, 'say(type="result", is_error=True, result="Credit balance is too low", total_cost_usd=0)')
