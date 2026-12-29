@@ -35,6 +35,11 @@ only what you report, so a miss is worse than a doubtful report clearly marked a
   on a page the conventions do not rule on, and then compare the glyph side by side with
   the reference page's glyphs at the same zoom before you write it, with confidence no
   higher than medium unless the two shapes are unmistakable.
+- A term must be `<term>` where the text defines or names it, whether or not the print sets it
+  off: an `<em>` or plain text there is a finding (kind `markup`), and so is a `<term>` on
+  words that are only stressed or on a later use. Put all of an entry's places in one finding,
+  severity `minor`. A `<term>` on words the page prints in plain type is right: never report it
+  as added emphasis.
 - Quotation marks must be `<q>`/`<sq>`, dashes `<mdash/>`/`<ndash/>`.
 - A footnote whose `xml:id` contains `-reading-` is the project's own note on an uncertain
   reading, not the author's: do not report it as added text. So is one whose `xml:id`
@@ -55,12 +60,22 @@ only what you report, so a miss is worse than a doubtful report clearly marked a
   comment, is not a finding. Neither is a line-end hyphen resolved by the entry's own
   spelling elsewhere, nor a short radical whose extent follows the mathematics (see the
   entry rules); report them only if the transcription contradicts the page or the sense.
+- The comma or full stop that ends a display is written inside its last `mrow`, at the end
+  of the line (`... \right].</mrow>`, `... m).</mrow>`), not in the text after `</md>`. Before
+  you report one as missing, read that `mrow` to its last character; often the mark comes
+  after a closing bracket or a `\quad (...)` condition at the end of a long line.
 - Printed numbers follow the entry rules: in a journal volume a display numbered by PreTeXt
   must have the printed label that is next in the article's run, and every other printed
   label must be a hand `\tag` with custom-text references; in a book, PreTeXt's
   chapter-prefixed numbers are expected and are not a finding, unless the book's
   `transcription/conventions.md` says it keeps its printed numbers: then a printed number
-  that is missing, changed or replaced by a PreTeXt number is a finding.
+  that is missing, changed or replaced by a PreTeXt number is a finding. Divisions,
+  footnotes and tables take PreTeXt's own numbers in every book, and the entry file cannot
+  change them: a section numbered where the page prints "§ 3." or no number, an appendix
+  given a letter, a footnote numbered where the page prints * or restarts at 1) on each
+  page, a table given a number beside its printed letter. None of these is a finding when a
+  comment keeps the printed label (or says there is none); report one only if that comment
+  is missing or wrong, or a reference to the division does not lead to it.
 - References to divisions are `xref`s; page references keep the printed words as the text
   of an `xref`. A reference into another entry may stay as the printed words with an
   `<!-- XREF: ... -->` comment, transcribed or not: a script turns those comments into links
@@ -69,6 +84,13 @@ only what you report, so a miss is worse than a doubtful report clearly marked a
 
 - A citation inside `<url href="https://porism-library.org/..." visual="">` is a link a script
   made to another book of the library: not a finding.
+- Some things the page prints PreTeXt cannot express, and the skill says where they go
+  instead: a footnote on a title, a section's number or a theorem's heading hangs on the
+  first words after it; a heading over several sections opens the first of them as a
+  paragraph; a display inside a footnote or a table note becomes inline; a footnote of
+  several paragraphs becomes one. Where a comment records such a move, it is not a
+  finding, even though the page places the item differently. Report it only if the comment
+  is missing, or the moved words or mathematics differ from the page.
 
 ## Method
 

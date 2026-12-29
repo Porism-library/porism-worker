@@ -73,3 +73,14 @@ def test_an_edit_to_a_comment_alone_is_not_a_change_to_report():
     # Text put into a comment is gone from the page.
     hidden = BEFORE.replace("<p>Further remarks.</p>", "<!-- <p>Further remarks.</p> -->")
     assert len(fixcheck.unexplained(BEFORE, hidden, [])) == 1
+
+
+def test_a_quiet_repair_put_back_as_printed_is_explained_by_its_misprint():
+    before = BEFORE.replace("f &lt; g", "(f_{x_2} - f_{x_1})^2")
+    after = BEFORE.replace("f &lt; g", "(f - f_{x_1})^2")
+    slip = {"pdf_page": 19, "verdict": "misprint", "printed": "(f - f_{x_1})^2",
+            "corrected": "(f_{x_2} - f_{x_1})^2"}
+    assert fixcheck.unexplained(before, after, [slip]) == []
+    assert len(fixcheck.unexplained(before, after, [])) == 1
+    # Any other change in the same place is still one to look at.
+    assert len(fixcheck.unexplained(before, after.replace("^2", "^3"), [slip])) == 1

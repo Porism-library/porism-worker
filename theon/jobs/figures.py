@@ -18,7 +18,8 @@ crop not yet redrawn, the job
 
 The book's `figures.yml` records every figure and where it stands (redrawn, or still the
 crop, with how many jobs have tried); the catalog reads it to decide whether the book still
-needs a figures job.  Figures never hold back an entry or a listing, and the scan itself is
+needs a figures job.  A big set comes in batches: the job's issue says how many figures to take
+(`Job.limit`), and once they are merged the catalog opens a new job for the next ones.  Figures never hold back an entry or a listing, and the scan itself is
 not needed: the crops are in the book.
 
 Only this job loads the prefigure-redraw skill, so entry and review jobs pay nothing for it.
@@ -36,7 +37,7 @@ from dataclasses import dataclass, field
 from importlib import resources
 from pathlib import Path
 
-from theon import __version__, agent, models, skill, tools
+from theon import __version__, agent, billing, models, skill, tools
 from theon.catalog import Job, load_yaml
 from theon.config import Config
 from theon.jobs.entry import Outcome, _git, book_repo, run_validation
@@ -205,6 +206,15 @@ def dump_state(state: dict) -> str:
 
 def pending(figs: list[Figure], state: dict) -> list[Figure]:
     return [f for f in figs if not settled(state.get(f.source, {}))]
+
+
+def batch(figs: list[Figure], state: dict, limit: int | None) -> list[Figure]:
+    """The next `limit` of these figures (all without a limit), in the book's order.  Those no job
+    has tried come first, so that a few hard ones do not take up every batch."""
+    if not limit:
+        return figs
+    first = sorted(range(len(figs)), key=lambda i: (int(state.get(figs[i].source, {}).get("jobs") or 0), i))[:limit]
+    return [figs[i] for i in sorted(first)]
 
 
 # ---------------------------------------------------------------- reviews
@@ -397,6 +407,12 @@ def redraw_one(cfg: Config, work: Path, f: Figure, *, py: str, prefig: str, mode
 
 # ---------------------------------------------------------------- the job
 
+def room_for_another(job: Job) -> bool:
+    """Whether a budget in dollars (theon/billing.py) should last for one more figure."""
+    budget = billing.active
+    return not budget or bool(job.reports) or budget.left() >= (budget.job_usd or billing.FIGURE_USD)
+
+
 def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = False,
         max_usd: float | None = None, log=print, pacer=None, only: list[str] | None = None,
         start_from: str | None = None) -> Outcome:
@@ -441,9 +457,11 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         todo = [f for f in figs if not only or f.source in only]
     else:
         figs = find_figures(work)
-        todo = [f for f in pending(figs, state) if not only or f.source in only]
+        left = [f for f in pending(figs, state) if not only or f.source in only]
+        todo = batch(left, state, job.limit)
     log(f"figures of {job.book_id}{' ' + job.entry_id if job.entry_id else ''}: {len(state)} in the book, "
-        f"{len(todo)} to {'look at' if job.entry_id else 'redraw'} now")
+        f"{len(todo)} to {'look at' if job.entry_id else 'redraw'} now"
+        + (f", {len(left) - len(todo)} left for later jobs" if not job.entry_id and len(left) > len(todo) else ""))
     if start_from:
         if len(todo) != 1:
             return Outcome(False, "--start-from needs exactly one figure to look at (name it with --only)")
@@ -458,7 +476,12 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     py = skill.python(cfg)
     prefig = prefig_program(py)
     results: dict[str, dict] = {}
-    for f in todo:
+    for f in list(todo):
+        if results and not room_for_another(job):
+            # Hand in what is done; the catalog opens a new job for the rest.
+            log(f"the budget may not cover another figure: {len(todo) - len(results)} left for a later job")
+            todo = todo[:len(results)]
+            break
         log(f"figure {f.source} ({f.original or 'no label'}, {f.entry}, PDF {f.pdf_page})")
         results[f.source] = redraw_one(cfg, work, f, py=py, prefig=prefig, model=model, max_usd=max_usd,
                                        log=log, pacer=pacer, reports=reports)

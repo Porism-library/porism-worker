@@ -18,6 +18,7 @@ import io
 import json
 import re
 import subprocess
+import time
 import unicodedata
 from dataclasses import dataclass, field
 from importlib import resources
@@ -48,6 +49,7 @@ class Decision:
     record_id: str | None = None
     warnings: list[str] = field(default_factory=list)
     title_page: int | None = None
+    later: bool = False      # not settled: its row stays as it is, for a later scout
 
 
 @dataclass
@@ -217,6 +219,22 @@ def excerpt(cfg: Config, pdf: Path, out: Path) -> int:
     return int(res.stdout.strip().splitlines()[-1])
 
 
+TRY_AGAIN_S = (10, 30)
+
+
+def patiently(ask, log=print):
+    """What `ask` returns, asking again after a short wait when it fails for a passing reason."""
+    for wait in TRY_AGAIN_S:
+        try:
+            return ask()
+        except Exception as e:  # noqa: BLE001 - the last try raises
+            if not fetch.temporary(e):
+                raise
+            log(f"{e}; trying again in {wait} s")
+            time.sleep(wait)
+    return ask()
+
+
 def read_backlog(text: str) -> tuple[list[str], list[dict]]:
     reader = csv.DictReader(io.StringIO(text))
     return list(reader.fieldnames or []), list(reader)
@@ -232,6 +250,7 @@ def write_backlog(columns: list[str], rows: list[dict]) -> str:
 
 def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = False,
         max_usd: float | None = None, log=print, pacer=None) -> Outcome:
+    skill.ensure(cfg, update_pretext=False)      # its Python draws the excerpts
     repo = cfg.catalog
     columns, backlog = read_backlog(read_file(repo, "backlog.csv"))
     by_id = {r["ia_id"]: r for r in backlog}
@@ -259,9 +278,10 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
             decisions[ident] = Decision(ident, False, "the catalog already has this scan")
             continue
         try:
-            reason, summary = ia_check.check(ia_check.metadata(ident), ident)
+            reason, summary = ia_check.check(patiently(lambda: ia_check.metadata(ident), log), ident)
         except Exception as e:
-            decisions[ident] = Decision(ident, False, f"could not read Internet Archive's metadata: {e}")
+            decisions[ident] = Decision(ident, False, f"could not read Internet Archive's metadata: {e}", later=fetch.temporary(e))
+            log(f"{ident}: {decisions[ident].reason}")
             continue
         summaries[ident] = summary
         if reason:
@@ -270,9 +290,10 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
             continue
         scan = Scan("internet-archive", ident, "auto")
         try:
-            pdf = fetch.get(cfg, scan)
+            pdf = patiently(lambda: fetch.get(cfg, scan), log)
         except Exception as e:
-            decisions[ident] = Decision(ident, False, f"the scan could not be downloaded: {e}")
+            decisions[ident] = Decision(ident, False, f"the scan could not be downloaded: {e}", later=fetch.temporary(e))
+            log(f"{ident}: {decisions[ident].reason}")
             continue
         info = fetch.scan_info(cfg, scan)
         pages = excerpt(cfg, pdf, items_dir / ident)
@@ -311,9 +332,13 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
 
     ordered = [decisions[i] for i in job.items]
     proposals = [d for d in ordered if d.propose]
+    later = [d for d in ordered if d.later]
+    if len(later) == len(ordered):
+        return Outcome(False, f"none of the {len(ordered)} scans could be downloaded just now ({later[0].reason}); nothing is decided",
+                       decisions=ordered)
     for d in ordered:
         row = by_id.get(d.ia_id)
-        if row is None:
+        if row is None or d.later:
             continue
         row["status"] = "proposed" if d.propose else ("duplicate" if "already has" in d.reason else "rejected")
         row["record"] = d.record_id or ""
@@ -326,7 +351,7 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     for rel, text in {**files, "PR.md": body}.items():
         (result / rel).parent.mkdir(parents=True, exist_ok=True)
         (result / rel).write_text(text)
-    message = f"{len(proposals)} proposed, {len(ordered) - len(proposals)} turned back"
+    message = f"{len(proposals)} proposed, {len(ordered) - len(proposals) - len(later)} turned back" + (f", {len(later)} left for later" if later else "")
     if dry_run:
         return Outcome(True, f"dry run: {message}; result in {result}", decisions=ordered)
     from theon import submit
@@ -356,9 +381,10 @@ def order_record(rec: dict):
 
 def summary_md(job: Job, decisions: list[Decision], summaries: dict[str, dict], made_by: str) -> str:
     prop = [d for d in decisions if d.propose]
-    rej = [d for d in decisions if not d.propose]
+    later = [d for d in decisions if d.later]
+    rej = [d for d in decisions if not d.propose and not d.later]
     lines = [f"Scout job #{job.issue} (`{job.job_id}`) checked {len(decisions)} backlog items: "
-             f"**{len(prop)} proposed**, {len(rej)} turned back.", ""]
+             f"**{len(prop)} proposed**, {len(rej)} turned back" + (f", {len(later)} left for later" if later else "") + ".", ""]
     if prop:
         lines += ["Merging adds these records with status `scan-ready`, which queues a survey of each. "
                   "**Merging is also their rights sign-off**, and nobody is asked again before they are listed. "
@@ -382,5 +408,8 @@ def summary_md(job: Job, decisions: list[Decision], summaries: dict[str, dict], 
     if rej:
         lines += ["", "Turned back (marked in `backlog.csv`):", ""]
         lines += [f"- [{d.ia_id}](https://archive.org/details/{d.ia_id}): {d.reason}" for d in rej]
+    if later:
+        lines += ["", "Left for a later scout, since the Internet Archive did not answer properly (still `new` in `backlog.csv`):", ""]
+        lines += [f"- [{d.ia_id}](https://archive.org/details/{d.ia_id}): {d.reason}" for d in later]
     lines += ["", f"Made by {made_by}."]
     return "\n".join(lines) + "\n"

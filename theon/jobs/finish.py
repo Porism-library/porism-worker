@@ -266,6 +266,7 @@ def run(cfg: Config, book_id: str, eid: str, pr: int, *, reviewers=("claude", "c
     pilot = eid in eligible and pilot_state(entry_prs(repo), eligible) != "open"
 
     # 1. The reviews, of the pull request as it stands, against the conventions on main.
+    light = models.light_transcriber(info.get("body"))
     reviews = []
     for who in reviewers:
         if who == "codex" and codex.find() is None:
@@ -277,7 +278,7 @@ def run(cfg: Config, book_id: str, eid: str, pr: int, *, reviewers=("claude", "c
             continue
         r = review_job.run(dataclasses.replace(cfg, agent=who), job, f"origin/pr/{pr}", tag=f"finish-pr{pr}",
                            conventions_ref="origin/main", model=model if who == cfg.agent else None,
-                           max_usd=max_usd, log=log)
+                           light=light, max_usd=max_usd, log=log)
         if r.get("findings_file"):
             reviews.append(r)
     if not reviews:

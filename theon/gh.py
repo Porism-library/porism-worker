@@ -35,6 +35,17 @@ def _limited(message: str) -> bool:
     return "rate limit" in message.lower()
 
 
+@lru_cache(maxsize=1)
+def _allow_escapes() -> tuple[str, ...]:
+    """The option that makes `gh api` hand over text with control characters in it, for a gh that
+    has it.  Newer versions refuse such text to protect a terminal, but here it is read by the
+    worker: one garbled title in backlog.csv is enough.  Older versions stop at an option they
+    do not know, so ask first.  Waiting for the refusal would not do: it comes after the
+    request has been carried out, and sending a comment again would post it twice."""
+    res = subprocess.run(["gh", "api", "--help"], capture_output=True, text=True)
+    return ("--allow-escape-sequences",) if "--allow-escape-sequences" in res.stdout + res.stderr else ()
+
+
 def _limit_wait() -> float:
     """Seconds until the hourly limit resets.  Asking costs no call.  When calls are left, the
     refusal was GitHub's limit on calls in quick succession, which clears in a minute or so."""
@@ -64,6 +75,7 @@ def no_waiting():
 def _gh(cmd: list[str], **kwargs) -> subprocess.CompletedProcess:
     """Run a `gh api` command, waiting out GitHub's limit on calls.  A refused call did
     nothing, so it is safe to send again whatever its method."""
+    cmd = [*cmd, *_allow_escapes()]
     for _ in range(LIMIT_TRIES):
         res = subprocess.run(cmd, capture_output=True, text=True, **kwargs)
         if res.returncode == 0 or not _limited(res.stderr + res.stdout):

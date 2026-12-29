@@ -7,6 +7,11 @@ Everything is read from the environment so that one command line needs no config
   THEON_SKILL        a scan-to-pretext checkout to use instead of the pinned one
   THEON_REDRAW_SKILL a prefigure-redraw checkout to use instead of the pinned one (figures jobs)
   THEON_AGENT        the agent that does the work: claude (Claude Code, the default) or codex
+  THEON_BILLING      api to run Claude Code on an API key instead of a plan, like --api (default: plan)
+  THEON_BUDGET       with it, the most to spend, like --budget: 20/day, 100/week, 300/month, or 50 in all
+  THEON_ANTHROPIC_API_KEY  the key, for the worker alone (default: ANTHROPIC_API_KEY)
+  THEON_TRANSCRIBER  the model that transcribes entries, like --transcriber, e.g. sonnet; the other steps
+                     keep the main model (default: the main model transcribes too)
   THEON_CODEX_MODEL  the model of every Codex run, reviews included (default: Codex's own default)
   THEON_CODEX_EFFORT the reasoning effort of every Codex run: low, medium, high, ... (default: the
                      model's own default)
@@ -47,7 +52,7 @@ SKILL_REPO = "https://github.com/porism-library/scan-to-pretext"
 # The branch skill jobs open their pull requests against.
 SKILL_BRANCH = "main"
 # A full commit, so that it can be fetched by itself.
-SKILL_COMMIT = "019af3b9363837b49dd21ee6f21cfe09cb138055"
+SKILL_COMMIT = "3133f3cc00f23bba9781e259c94eca3c3674f877"
 # The figure-redraw skill (figures jobs only), pinned to a full commit so that it can be
 # fetched by itself.  THEON_REDRAW_SKILL points at a checkout instead.
 REDRAW_REPO = "https://github.com/porism-library/prefigure-redraw"
@@ -68,6 +73,7 @@ class Config:
     skill_override: str | None = field(default_factory=lambda: os.environ.get("THEON_SKILL"))
     redraw_override: str | None = field(default_factory=lambda: os.environ.get("THEON_REDRAW_SKILL"))
     agent: str = field(default_factory=lambda: os.environ.get("THEON_AGENT", "claude"))
+    transcriber: str | None = field(default_factory=lambda: os.environ.get("THEON_TRANSCRIBER") or None)
     closeups: bool = field(default_factory=lambda: os.environ.get("THEON_CLOSEUPS", "0") == "1")
     window_pages: int = field(default_factory=lambda: int(os.environ.get("THEON_WINDOW_PAGES") or 0))
     finish: bool = field(default_factory=lambda: os.environ.get("THEON_FINISH", "1") != "0")

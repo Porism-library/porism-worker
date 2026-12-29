@@ -6,6 +6,12 @@ jobs that write or settle the text of a book need a model on the list below.  Ra
 or adding a new family of models, is a change to FLOOR.  Other jobs (scouting, figures, whose
 redraws are compared with the scan by measurement and by a second agent) run on any model.
 
+One lighter model may do the first of the two steps of an entry: a volunteer can let Sonnet
+transcribe (`--transcriber sonnet`), because a model above the floor then reviews the entry and
+settles every finding.  Its name on the pull request tells that reviewer to look more closely
+(prompts/review-closely.md).  In trials on three chapters Sonnet read two as well as Opus, and in
+the third mixed up a and α, some of which an ordinary review missed.
+
 A dry run may use a lighter model, to compare it with `theon score`; its result is never
 handed in.
 """
@@ -20,6 +26,8 @@ from pathlib import Path
 # refused, whether it is known to be light (Haiku, Sonnet, Terra, Luna) or not tried yet.
 FLOOR = {"opus": (5, 5), "fable": (5, 0), "mythos": (5, 0),      # Claude
          "sol": (6, 1), "astra": (6, 0)}                         # GPT
+# The least version of each lighter family that may transcribe an entry for a stronger model to review.
+TRANSCRIBERS = {"sonnet": (5, 6)}
 # Entries, the survey's glyph census, and the jobs that correct an entry.
 KINDS = ("survey", "entry", "review", "fix")
 FIX = {"claude": "Add `--model opus` to the command.",
@@ -40,11 +48,16 @@ def read(name: str) -> tuple[str, tuple[int, int]] | None:
     return None
 
 
-def problem(name: str | None, agent: str = "claude") -> str | None:
-    """Why this model may not write mathematics, or None if it may."""
+def problem(name: str | None, agent: str = "claude", *, transcribing: bool = False) -> str | None:
+    """Why this model may not write mathematics, or None if it may.  `transcribing`: it was chosen
+    with --transcriber, for the step that a stronger model reviews."""
     known = read(name) if name else None
-    if known and known[1] >= FLOOR.get(known[0], (999, 0)):
+    floor = {**FLOOR, **TRANSCRIBERS} if transcribing else FLOOR
+    if known and known[1] >= floor.get(known[0], (999, 0)):
         return None
+    if transcribing:
+        return (f"this would transcribe with {name or 'an unknown model'}. `--transcriber` takes Claude Sonnet 5.6 or "
+                "later, or a model that may write entries by itself.")
     what = f"this would run {name}" if name else "no model is chosen, and Codex's default changes between releases"
     return ("entries, glyph censuses and their corrections need Claude Opus 5.5 or later, Claude Fable 5 or later, "
             f"GPT-6.1 Sol or later, or GPT-6 Astra or later; {what}. Lighter models misread look-alike "
@@ -78,7 +91,15 @@ def used(runs: list[dict]) -> str:
     return ", ".join(dict.fromkeys(str(r["model"]) for r in runs if r.get("model"))) or "model not recorded"
 
 
-def too_light(runs: list[dict]) -> str | None:
+def too_light(runs: list[dict], *, transcribing: bool = False) -> str | None:
     """The first model among a job's earlier runs that may not write mathematics, or None
     (runs that did not record one are from before the floor)."""
-    return next((str(r["model"]) for r in runs if r.get("model") and problem(str(r["model"]))), None)
+    return next((str(r["model"]) for r in runs if r.get("model") and problem(str(r["model"]), transcribing=transcribing)), None)
+
+
+def light_transcriber(pr_body: str | None) -> str | None:
+    """The model below the floor that an entry's pull request says transcribed it, or None.
+    The worker's own line stands last, after the agent's notes."""
+    made = re.findall(r"Made by porism-worker [^\n]*", pr_body or "")
+    names = re.findall(r"\b(?:claude|gpt)-[\w.-]+", made[-1]) if made else []
+    return next((n for n in names if read(n) and problem(n)), None)

@@ -113,9 +113,11 @@ A person has to download these, and gives the file to their worker with `theon a
 ### Figures: redrawn in PreFigure, reviewed, swapped in
 
 An entry keeps each figure as a crop of the scan (`assets/<entry>-figure-K.pdf`). Once a
-book's entries are all in, the catalog queues a **figures job** for it (`<book>/figures`),
-behind every transcription job of equal rank; a reader's report about a figure queues one for
-that entry (`<book>/<entry>/figures-<n>`). For each crop the worker
+book's entries are all in, the catalog queues a **figures job** for it (`<book>/figures`) and
+says where it comes in the queue; a reader's report about a figure queues one for
+that entry (`<book>/<entry>/figures-<n>`). A big set comes in batches: the job's issue says how
+many figures to take, those no job has tried yet first, and the catalog opens a new job for the
+next ones once the batch is merged. For each crop the worker
 
 1. has an agent redraw it as a PreFigure diagram in the crop's own coordinates (one unit = a
    crop pixel at 300 dpi, y up), with the **prefigure-redraw skill** ([porism-library/prefigure-redraw](https://github.com/porism-library/prefigure-redraw),
@@ -283,6 +285,12 @@ below the floor, saying what to add. A run also stops if another model answers p
 any model. `--dry-run` does too, so that models can be compared with `theon score`; what a lighter model wrote in a dry run
 is never handed in. Every pull request names the agent and the model that made it.
 
+`--transcriber sonnet` (or `THEON_TRANSCRIBER`; Sonnet 5.6 or later) gives only the transcribing to Sonnet
+([how](https://porism-library.org/docs/costs-plans-models/#which-models-can-do-the-work)). The pull request names Sonnet, and
+whoever reviews it gets `theon/prompts/review-closely.md`: every look-alike letter, and where each bar, root and bracket
+ends. In trials on two chapters Sonnet read as well as Opus, and the whole job, review included, cost 22% less ($7.98 against
+$10.20 at list prices). In a third chapter it mixed up a and α.
+
 ## How Codex differs
 
 `--agent codex` runs Codex instead of Claude Code ([how to set it up](https://porism-library.org/docs/codex/)). Inside the
@@ -319,6 +327,41 @@ fresh.
 
 Claude's and Codex's plans are counted separately. The limit holds for both: when the plan
 of the second reviewer is full, that review is skipped and the other one goes ahead.
+
+## An API key instead of a plan
+
+[Costs, plans and models](https://porism-library.org/docs/costs-plans-models/#paying-with-an-api-key) explains `--api` and
+`--budget` to volunteers, and the Contribute page shows [how to claim a plan's monthly
+credits](https://porism-library.org/contribute/#api-credits). In the code (`theon/billing.py`):
+
+- **The key** is `ANTHROPIC_API_KEY`, or `THEON_ANTHROPIC_API_KEY`, which the volunteer's own Claude Code never sees.
+  `theon doctor --api --budget 20/day` asks the API whether it takes the key. Anthropic says that a plan's monthly credits cover
+  `claude -p`, which is what the worker runs, when the key comes from the Console organization linked to the plan.
+- **The budget** is `20/day`, `100/week` or `300/month` (the last 24 hours, 7 days or 30 days), several
+  of these with commas, or `50` for this run of the worker in all, which stops the loop when it is
+  spent. `THEON_BILLING=api` and `THEON_BUDGET=20/day` say the same for every command.
+- **A job starts only if the budget should last to its end.** A job cut off half-way is wasted, since the
+  next worker begins it again. So the worker keeps free about the most that such a job has cost: $2 and 65
+  cents a printed page for an entry with its review and corrections ($15 for 20 pages), $11 for a survey, $5 for a
+  fix, $3 for scouting (`theon/billing.py`). If what is left is too little for the next job in the queue, it
+  takes a smaller one, or waits. Jobs bigger than the whole budget it never takes: `20/day` allows entries of up to
+  27 pages. Figures are redrawn one by one, and the job hands in those that are done when the budget may not cover
+  another. `--job-usd 10` keeps that amount free for every job instead.
+- **A run cannot pass the budget.** Each agent run is given what is left as its limit, and never more
+  than $25, or what a bigger entry may need, unless `--max-usd` says so. This is the backstop for a job that costs far
+  more than any like it. Claude Code checks the limit between requests, so a run can go over by
+  the last one. A job stopped this way is given back unfinished.
+- **What counts.** Claude Code's own figure for each run, at list price, kept in
+  `~/.local/state/theon/spend.jsonl`. A run whose cost is not known, because its worker was killed,
+  counts as its whole limit. Workers on one machine share the record; other machines, and anything else
+  that uses the key, are not in it. The bill is on the Console, where a
+  [spend limit](https://platform.claude.com/docs/en/api/rate-limits#setting-your-own-spend-limit) on the
+  key's workspace is the surest cap.
+- If the API turns the key down or its credit runs out, the worker stops instead of failing job after job.
+
+Without `--api` the worker runs on your plan and removes `ANTHROPIC_API_KEY` from the agent's
+environment, because `claude -p` would otherwise bill the key even with a plan logged in. `--api` is for
+Claude Code only; a Codex reviewer beside it still uses the ChatGPT plan.
 
 ## Safety
 
