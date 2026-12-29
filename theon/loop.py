@@ -25,6 +25,7 @@ from datetime import datetime
 from theon import __version__, billing, catalog, gh, models
 from theon.claims import parse_time
 from theon.config import Config
+from theon.disk import DiskCheck
 from theon.version import UpdateCheck
 
 SUPPORTED = ("review", "skill", "fix", "entry", "figures", "survey", "scout")
@@ -433,6 +434,7 @@ def run_loop(cfg: Config, *, pacer, model=None, max_usd=None, book=None, once=Fa
     stopper = Stopper(cfg)
     log(f"theon {__version__}")
     newer = UpdateCheck(__version__)
+    room = DiskCheck(cfg)
     # Asked once, before any claim; each agent run checks again what really answered.
     name = models.running(cfg.agent, model, cfg.state) if set(kinds) & set(models.KINDS) else None
     light = models.problem(name, cfg.agent) if name is not None else None
@@ -460,6 +462,8 @@ def run_loop(cfg: Config, *, pacer, model=None, max_usd=None, book=None, once=Fa
     failures = 0
     try:
         while not stopper.requested:
+            if note := room(time.monotonic()):
+                log(note)
             try:
                 with gh.no_waiting():
                     if note := newer(time.monotonic()):
