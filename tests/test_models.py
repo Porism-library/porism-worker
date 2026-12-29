@@ -108,3 +108,52 @@ def test_the_loop_claims_nothing_on_a_light_model(tmp_path, monkeypatch, capsys)
     assert start(monkeypatch, tmp_path, "claude-sonnet-5-6", jobs, job_id="b/scout") == (0, ["scout"])
     assert start(monkeypatch, tmp_path, "claude-sonnet-5-6", jobs, dry_run=True) == (0, ["entry"])
     assert start(monkeypatch, tmp_path, "claude-opus-5-6", jobs) == (0, ["entry"])
+
+
+def test_sonnet_may_transcribe_when_it_is_chosen_for_that(tmp_path, monkeypatch):
+    for name in ("claude-sonnet-5-6", "claude-sonnet-6", "claude-opus-5-6"):
+        assert models.problem(name, transcribing=True) is None
+    for name in ("claude-sonnet-5-5", "claude-haiku-5-5", None):
+        assert "--transcriber" in models.problem(name, transcribing=True)
+    fake_claude(tmp_path, monkeypatch, "claude-sonnet-5-6")
+    assert run(tmp_path, "transcribing").ok
+    fake_claude(tmp_path, monkeypatch, "claude-sonnet-5-6", "claude-haiku-5-5")
+    with pytest.raises(models.TooLight):
+        run(tmp_path, "transcribing")
+    runs = [{"model": "claude-sonnet-5-6"}]
+    assert models.too_light(runs) and models.too_light(runs, transcribing=True) is None
+
+
+def test_the_loop_checks_the_transcriber_beside_the_main_model(tmp_path, monkeypatch, capsys):
+    def go(**answers):
+        done = []
+        start(monkeypatch, tmp_path, "", [])
+        monkeypatch.setattr(models, "running", lambda agent, model, cwd: answers[model or "main"])
+        monkeypatch.setattr(catalog, "list_jobs", lambda repo: [job("entry")])
+        monkeypatch.setattr(loop, "do_job", lambda cfg, j, **k: done.append((k["model"], cfg.transcriber)) or "done")
+        cfg = Config()
+        cfg.transcriber = "sonnet"
+        return loop.run_loop(cfg, pacer=None, once=True, model="opus"), done
+    assert go(opus="claude-opus-5-6", sonnet="claude-sonnet-5-6") == (0, [("opus", "sonnet")])
+    assert go(opus="claude-opus-5-6", sonnet="claude-sonnet-5-5") == (1, [])
+    assert "claude-sonnet-5-5" in capsys.readouterr().out
+    assert go(opus="claude-sonnet-5-6", sonnet="claude-sonnet-5-6") == (1, [])     # it may not review
+
+
+def test_a_pull_request_says_when_a_lighter_model_transcribed():
+    made = "Merging this replaces the placeholder. Made by porism-worker 1 with scan-to-pretext abc, Claude Code 2.1 ({}), 1 agent run(s), 5 min.\n"
+    assert models.light_transcriber(made.format("claude-sonnet-5-6")) == "claude-sonnet-5-6"
+    assert models.light_transcriber(made.format("claude-opus-5-6, claude-sonnet-5-6")) == "claude-sonnet-5-6"
+    assert models.light_transcriber(made.format("claude-opus-5-6")) is None
+    # A name in the agent's notes does not count; neither does an old pull request without one.
+    assert models.light_transcriber("notes: claude-sonnet-5-6\n" + made.format("claude-opus-5-6")) is None
+    assert models.light_transcriber(made.format("model not recorded")) is None
+    assert models.light_transcriber(None) is None
+
+
+def test_the_reviewer_of_a_lighter_model_is_told_to_look_more_closely():
+    from theon.jobs import review
+    usual, closer = review.prompt_text("ch5"), review.prompt_text("ch5", "claude-sonnet-5-6")
+    assert "closer look" not in usual and "transcribed by claude-sonnet-5-6" in closer
+    assert "MODEL" not in closer and "ENTRY" not in closer
+    assert closer.index("## Method") < closer.index("closer look") < closer.index("## What to write")

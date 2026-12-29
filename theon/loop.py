@@ -445,6 +445,14 @@ def run_loop(cfg: Config, *, pacer, model=None, max_usd=None, book=None, once=Fa
             f"--kinds {','.join(k for k in SUPPORTED if k not in models.KINDS and k != 'skill')}")
         stopper.restore()
         return 1
+    if cfg.transcriber and "entry" in kinds:
+        name = models.running(cfg.agent, cfg.transcriber, cfg.state)
+        why = models.problem(name, cfg.agent, transcribing=True) if name is not None else None
+        if why and not dry_run:
+            log(f"not starting: {why}")
+            stopper.restore()
+            return 1
+        log(f"transcribing with: {name or cfg.transcriber}")
     idle = 0
     unanswered = 0                    # times in a row GitHub gave an error between jobs
     failed: set[str] = set()          # jobs that failed on this machine: not retried this session

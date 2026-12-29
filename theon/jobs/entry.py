@@ -711,7 +711,7 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     progress = jobdir / "parts" / "progress.json"
     if progress.exists() and json.loads(progress.read_text())["plan"] != [list(w) for w in plan]:
         progress.unlink()                 # another window size, or none: the parts do not fit
-    light = None if dry_run else models.too_light(results)
+    light = None if dry_run else models.too_light(results, transcribing=bool(cfg.transcriber))
     if light:
         log(f"an earlier run here used {light}, which may not write entries: transcribing afresh")
     elif progress.exists():
@@ -733,7 +733,8 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         logfile = cfg.logs / f"{_now().replace(':', '')}-{job.slug}-entry-{tag}.jsonl"
         log(f"agent: {tag}, log {logfile}")
         res = agent.run(told, work, logfile, readable=[cfg.skill], writable=writable, commands=commands,
-                        model=model, max_usd=max_usd, backend=cfg.agent, floor=not dry_run)
+                        model=cfg.transcriber or model, max_usd=max_usd, backend=cfg.agent,
+                        floor=not dry_run and ("transcribing" if cfg.transcriber else True))
         if pacer is not None:
             from theon.pacer import readings_from_event
             pacer.record([r for e in res.rate_limit_events or [] for r in readings_from_event(e, e["observed_at"])])
