@@ -157,8 +157,48 @@ def heading_at(words_on_page: list[str], title: str, *, with_label: bool = False
     return found
 
 
+def phrase_at(words_on_page: list[str], phrase: str, *, last: bool = False) -> tuple[int, int] | None:
+    """Where a few words copied from the page stand among its OCR words (start, end), or None.
+    At least 80% of them must be there, in order, since two readings of a page differ a little.
+    The first such place, or with `last` the last."""
+    want = [w for w in (_norm(t) for t in phrase.split()) if w]
+    page = [(i, w) for i, w in enumerate(_norm(t) for t in words_on_page) if w]
+    if len(want) < 2 or sum(map(len, want)) < 8:
+        return None                    # "of the" could be anywhere
+    places = range(len(page) - len(want) + 1)
+    for k in reversed(places) if last else places:
+        if sum(a == b for a, (_, b) in zip(want, page[k:k + len(want)])) >= 0.8 * len(want):
+            return page[k][0], page[k + len(want) - 1][0] + 1
+    return None
+
+
+@dataclass
+class LeftOut:
+    """A stretch of a page that the agent says is not part of its entry."""
+    pdf_page: int
+    first: str
+    last: str
+    what: str
+
+    def __str__(self) -> str:
+        return f"PDF {self.pdf_page}, from \"{self.first}\" to \"{self.last}\": {self.what}"
+
+
+def left_out(text: str | None) -> list[LeftOut]:
+    """left-out.yml as the agent wrote it; anything unusable in it is passed over."""
+    try:
+        rows = load_yaml(text or "") or []
+    except Exception:  # noqa: BLE001 - whatever the parser says, it counts for nothing
+        return []
+    out = []
+    for r in rows if isinstance(rows, list) else []:
+        if isinstance(r, dict) and str(r.get("pdf_page", "")).isdigit() and all(str(r.get(k) or "").strip() for k in ("first_words", "last_words", "what")):
+            out.append(LeftOut(int(str(r["pdf_page"])), *(" ".join(str(r[k]).split())[:200] for k in ("first_words", "last_words", "what"))))
+    return out
+
+
 def coverage(tsv_text: str, pages: range, transcribed: str, *, own_title: str | None = None,
-             next_title: str | None = None) -> dict:
+             next_title: str | None = None, elsewhere: list[LeftOut] = ()) -> dict:
     """How many of the scan's prose words on these pages appear in the transcription, page by
     page.  Accents are ignored: a text layer read in another language than the entry's (a
     French article in a German volume) has "serie" for "série".
@@ -166,7 +206,10 @@ def coverage(tsv_text: str, pages: range, transcribed: str, *, own_title: str | 
     A first page shared with the previous entry (own_title given) is counted from this
     entry's heading on; a last page shared with the next entry (next_title given) up to the
     next entry's heading.  A shared page whose heading cannot be found is left out of the
-    total, unless no other page is left."""
+    total, unless no other page is left.
+
+    `elsewhere`: stretches of the first and last page that belong to no entry's text here (the
+    contents above an errata list); they are not counted, and `left_out` lists those found."""
     have = {_plain(w) for w in words(transcribed)}
     rows_by_page: dict[int, list[tuple[str, bool]]] = {}
     for row in csv.DictReader(io.StringIO(tsv_text), delimiter="\t"):
@@ -181,6 +224,7 @@ def coverage(tsv_text: str, pages: range, transcribed: str, *, own_title: str | 
     result: dict[int, float] = {}
     cuts: dict[int, str] = {}
     unsure: set[int] = set()
+    dropped: list[str] = []
     for p in pages:
         rows = rows_by_page.get(p, [])
         lo, hi = 0, len(rows)
@@ -198,7 +242,15 @@ def coverage(tsv_text: str, pages: range, transcribed: str, *, own_title: str | 
             else:
                 hi = at
                 cuts[p] = (cuts[p] + " to the next entry's heading") if p in cuts else "up to the next entry's heading"
-        ws = [w.lower().strip(".,;:") for w, prose in rows[lo:hi] if prose]
+        keep = set(range(lo, hi))
+        for e in elsewhere if p in (pages.start, pages.stop - 1) else ():
+            a = phrase_at([w for w, _ in rows], e.first) if e.pdf_page == p else None
+            b = phrase_at([w for w, _ in rows], e.last, last=True) if a else None
+            if a and b and b[1] > a[0]:
+                keep -= set(range(a[0], b[1]))
+                cuts.setdefault(p, "without what belongs elsewhere")
+                dropped.append(str(e))
+        ws = [w.lower().strip(".,;:") for i, (w, prose) in enumerate(rows) if prose and i in keep]
         if len(ws) < 20:
             continue
         found = sum(1 for w in ws if _plain(w) in have)
@@ -209,7 +261,7 @@ def coverage(tsv_text: str, pages: range, transcribed: str, *, own_title: str | 
     counted = [c for p, c in result.items()
                if p not in unsure and (p not in edges or p in cuts or len(pages) <= 2)] or list(result.values())
     total = round(sum(counted) / len(counted), 3) if counted else None
-    return {"by_page": result, "overall": total, "cut": cuts, "heading_not_found": sorted(unsure)}
+    return {"by_page": result, "overall": total, "cut": cuts, "heading_not_found": sorted(unsure), "left_out": dropped}
 
 
 # Entry ids PreTeXt will not take as an xml:id: "index" would clash with the HTML build's
@@ -328,7 +380,7 @@ def other_reviews(work: Path, entry_id: str) -> list[dict]:
 
 def check_entry(entry_id: str, element: str, entry_xml: str, base_main: str, new_main: str,
                 tsv_text: str | None, pages: range, *, own_title: str | None = None,
-                next_title: str | None = None, book_text: str | None = None,
+                next_title: str | None = None, elsewhere: list[LeftOut] = (), book_text: str | None = None,
                 conventions_md: str | None = None, authors: list[str] | None = None,
                 reviews: list[dict] | None = None) -> EntryReport:
     from theon import freechecks
@@ -406,12 +458,16 @@ def check_entry(entry_id: str, element: str, entry_xml: str, base_main: str, new
         where = f"PDF {f['pdf_page']}, " if f.get("pdf_page") else ""
         rep.warnings.append(f"{where}{f['where']}: {f['transcribed']} ({f['scan_shows']})")
     if tsv_text:
-        cov = coverage(tsv_text, pages, entry_text(entry_xml), own_title=own_title, next_title=next_title)
+        cov = coverage(tsv_text, pages, entry_text(entry_xml), own_title=own_title, next_title=next_title, elsewhere=elsewhere)
         rep.facts["coverage"] = cov
+        for e in cov["left_out"]:
+            rep.warnings.append(f"left out as not part of this entry (check it against the scan): {e}")
         if cov["overall"] is not None and cov["overall"] < MIN_COVERAGE:
             rep.errors.append(f"only {cov['overall']:.0%} of the scan's prose words on these pages are in the "
                               f"transcription (want {MIN_COVERAGE:.0%}); low pages: "
-                              + ", ".join(f"PDF {p} {c:.0%}" for p, c in cov["by_page"].items() if c < MIN_COVERAGE))
+                              + ", ".join(f"PDF {p} {c:.0%}" for p, c in cov["by_page"].items() if c < MIN_COVERAGE)
+                              + ". If the missing words are printed on the entry's first or last page but belong to another part "
+                                "of the book, do not add them: list them in left-out.yml (rule 1)")
         low = [p for p, c in cov["by_page"].items() if c < 0.8 and p not in cov["heading_not_found"]]
         if low:
             rep.warnings.append("pages where under 80% of the scan's prose words were found: "
@@ -693,6 +749,7 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         rep = check_entry(eid, element, entry_path.read_text(), base_main,
                           (work / "source" / "main.ptx").read_text(), tsv_text, pages,
                           own_title=own_title, next_title=next_title,
+                          elsewhere=left_out(_read(jobdir / "left-out.yml")),
                           book_text=_read(work / "transcription" / "original.txt"),
                           conventions_md=_read(work / "transcription" / "conventions.md"),
                           authors=authors, reviews=reviews)
@@ -725,7 +782,8 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         # An earlier run's work that does not pass (or is a light model's): start again from the book as it was, so
         # the agent does not inherit its files and the pull request counts only this run's.
         aside = _set_aside(cfg.work / job.slug, work, eid, base_main, base_entry, runs_file)
-        log(f"an earlier run's work is not used; set aside in {aside}")
+        why = "a lighter model wrote it" if light else "it does not pass the checks" if report else "it was not finished"
+        log(f"an earlier run's work is not used, since {why}; set aside in {aside}")
         results, report = [], None
     instructions = prompt_text(eid, bool(closeups), bool(glyphs))
 
@@ -794,7 +852,7 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
     for name, data in files.items():
         if name.endswith(".svg") and isinstance(data, bytes):
             files[name] = short_lines(data)
-    for name in ("manifest.md", "notes.md"):
+    for name in ("manifest.md", "notes.md", "left-out.yml"):
         if (jobdir / name).exists():
             files[f"transcription/entries/{eid}/{name}"] = (jobdir / name).read_text()
     spent = [r.get("cost_usd") for r in results if r.get("cost_usd") is not None]

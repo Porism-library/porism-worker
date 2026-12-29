@@ -16,6 +16,9 @@ only what you report, so a miss is worse than a doubtful report clearly marked a
   mathematics). Run each command alone, from this folder, exactly in that form.
 - `transcription/conventions.md` (if present): the book's own transcription rules, set by
   its reviewers. A departure from it is a finding.
+- `transcription/entries/ENTRY/left-out.yml` (if present): text on the entry's first or last page
+  that the transcriber left out as part of something else. Look at each on the page image;
+  if any of it belongs to this entry, that is a finding (text left out).
 - The scan-to-pretext skill (its folder is in `job.yml`): `references/pitfalls.md` lists the
   usual transcription errors.
 

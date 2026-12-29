@@ -62,3 +62,9 @@ def test_loop_check_survives_no_answer(monkeypatch):
         raise gh.GitHubError("offline")
     monkeypatch.setattr(version, "latest", fail)
     assert version.UpdateCheck(OLD)(100.0) is None
+
+
+def test_when_a_version_was_made():
+    from theon.version import made
+    assert made("2026.12.23.5+g122daef").isoformat() == "2026-12-23T00:05:00+00:00"
+    assert made("0+unknown") is None
