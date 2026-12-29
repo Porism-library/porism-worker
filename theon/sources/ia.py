@@ -11,7 +11,7 @@ from pathlib import Path
 
 from theon.catalog import Scan
 from theon.config import USER_AGENT, Config
-from theon.sources.fetch import ScanUnavailable, cache_dir, record
+from theon.sources.fetch import DownloadCut, ScanUnavailable, cache_dir, record
 
 ALLOWED = ("archive.org",)
 
@@ -66,7 +66,7 @@ def fetch(cfg: Config, scan: Scan) -> Path:
             out.write(chunk)
     if f.get("md5") and md5.hexdigest() != f["md5"]:
         part.unlink()
-        raise ScanUnavailable(f"download of {url} does not match the archive's md5")
+        raise DownloadCut(f"download of {url} does not match the archive's md5")
     part.rename(dest)
     return record(cfg, scan, dest, {"origin": "internet-archive", "url": url, "md5": f.get("md5"),
                                     "format": f.get("format")})

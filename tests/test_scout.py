@@ -1,3 +1,6 @@
+import dataclasses
+import urllib.error
+
 from theon.jobs.scout import judge, order_record, record_id
 from theon.record import dumps
 
@@ -143,3 +146,86 @@ def test_a_scout_gets_the_skill_before_it_uses_its_python(tmp_path, monkeypatch)
     monkeypatch.setattr(scout, "read_file", read_file)
     with pytest.raises(Reached):
         scout.run(cfg, Job("scout/a", "scout", 1, "", "t", "", None, None, items=["a"]))
+
+
+def scout_run(monkeypatch, tmp_path, failures):
+    """Run a scout over items `a` and `b` whose downloads fail as `failures` says ({item: [errors in turn]});
+    the other steps are stand-ins.  Returns the outcome, the waits and the resulting folder."""
+    import types
+    from pathlib import Path
+    from theon.catalog import Job
+    from theon.config import Config
+    from theon.jobs import scout
+
+    files = {"backlog.csv": "ia_id,title,status,record,note\na,A,new,,\nb,B,new,,\n", "msc.yml": "{}"}
+    left, waits = {k: list(v) for k, v in failures.items()}, []
+
+    def get(cfg, scan):
+        if left.get(scan.provider_id):
+            raise left[scan.provider_id].pop(0)
+        return Path("x.pdf")
+
+    def excerpt(cfg, pdf, out):
+        out.mkdir(parents=True)
+        return 9
+
+    def reader(prompt, work, logfile, **kw):
+        ids = prompt.rsplit(": ", 1)[1].rstrip(".").split(", ")
+        (work / "scout.yml").write_text("items:\n" + "".join(f"- {{ia_id: {i}, decision: reject, reason: too new}}\n" for i in ids))
+        return AgentStandIn(log=logfile)
+    monkeypatch.setattr(scout.skill, "ensure", lambda *a, **k: None)
+    monkeypatch.setattr(scout, "read_file", lambda repo, path: files[path])
+    monkeypatch.setattr(scout.gh, "api", lambda *a: [])
+    monkeypatch.setattr(scout.ia_check, "metadata", lambda i: {})
+    monkeypatch.setattr(scout.ia_check, "check", lambda meta, i: (None, {"ia_id": i}))
+    monkeypatch.setattr(scout.fetch, "get", get)
+    monkeypatch.setattr(scout.fetch, "scan_info", lambda *a: {"sha256": "0"})
+    monkeypatch.setattr(scout, "excerpt", excerpt)
+    monkeypatch.setattr(scout.agent, "run", reader)
+    monkeypatch.setattr(scout, "time", types.SimpleNamespace(sleep=waits.append))
+    cfg = Config(state=tmp_path)
+    cfg.ensure()
+    job = Job("scout/a", "scout", 1, "", "t", "", None, None, items=["a", "b"])
+    return scout.run(cfg, job, dry_run=True), waits, cfg.work / job.slug / "result"
+
+
+@dataclasses.dataclass
+class AgentStandIn:
+    log: object
+    ok: bool = True
+    turns: int = 1
+    seconds: float = 1
+    cost_usd: float | None = 0.0
+    usage: dict | None = None
+    agent: str = "Claude Code"
+    model: str | None = None
+    rate_limit_events: list | None = None
+
+
+def http_error(code):
+    return urllib.error.HTTPError("https://archive.org/x", code, "no", {}, None)
+
+
+def test_a_passing_failure_is_tried_again(monkeypatch, tmp_path):
+    out, waits, _ = scout_run(monkeypatch, tmp_path, {"a": [http_error(500)]})
+    assert waits == [10] and [d.reason for d in out.decisions] == ["too new", "too new"]
+
+
+def test_a_scan_the_archive_cannot_send_now_is_left_for_later(monkeypatch, tmp_path):
+    from theon.sources.fetch import DownloadCut
+    out, _, result = scout_run(monkeypatch, tmp_path, {"a": [http_error(502), TimeoutError("timed out"), DownloadCut("cut")]})
+    assert out.ok and out.message.startswith("dry run: 0 proposed, 1 turned back, 1 left for later")
+    assert (result / "backlog.csv").read_text().splitlines()[1:] == ["a,A,new,,", "b,B,rejected,,too new"]
+    body = (result / "PR.md").read_text()
+    assert "Left for a later scout" in body and body.index("details/b") < body.index("Left for") < body.index("details/a")
+
+
+def test_a_scan_that_is_not_there_is_turned_back_at_once(monkeypatch, tmp_path):
+    from theon.sources.fetch import ScanUnavailable
+    out, waits, _ = scout_run(monkeypatch, tmp_path, {"a": [http_error(404)], "b": [ScanUnavailable("b has no PDF")]})
+    assert waits == [] and not any(d.later or d.propose for d in out.decisions)
+
+
+def test_nothing_is_handed_in_when_the_archive_is_down(monkeypatch, tmp_path):
+    out, _, result = scout_run(monkeypatch, tmp_path, {i: [http_error(503)] * 3 for i in "ab"})
+    assert not out.ok and "nothing is decided" in out.message and not result.exists()
