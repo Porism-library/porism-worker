@@ -382,7 +382,7 @@ inside a container (as Tau Ceti's `--bubble` does) is planned next.
 
 ## Close-ups (a trial)
 
-On the Annals volume an entry cost about $2.85 and 90 turns, and two thirds of the cost was
+On the Annals volume an entry cost about $2.85 with Claude and 90 turns, and two thirds of the cost was
 context read again on every turn. Most turns were zooms: one turn to cut the image and one to
 open it, about three zooms a page. With `THEON_CLOSEUPS=1` an entry job renders every page of
 the entry at double size before the agent starts (`transcription/entries/<id>/closeups/`,
@@ -412,7 +412,7 @@ reviewer who follows the rule cannot see it. Two things guard against that:
 ## Long entries in parts
 
 Every turn of a session reads the whole session again, so a long chapter costs more than its
-length ($8 to $12, against $1 to $3 for a short entry). With `THEON_WINDOW_PAGES=8` an entry
+length (with Claude, $8 to $12, against $1 to $3 for a short entry). With `THEON_WINDOW_PAGES=8` an entry
 of 12 pages or more is cut into windows of about 8 pages. Each is transcribed by a fresh
 session that gets the last paragraphs of the part before it, the elements still open there,
 every `xml:id` used so far and the earlier parts' notes. The entry is the parts set one after
