@@ -35,6 +35,10 @@ only what you report, so a miss is worse than a doubtful report clearly marked a
   on a page the conventions do not rule on, and then compare the glyph side by side with
   the reference page's glyphs at the same zoom before you write it, with confidence no
   higher than medium unless the two shapes are unmistakable.
+- A term set off in the print where the text defines or names it must be `<term>`: an `<em>`
+  there is a finding (kind `markup`), and so is a `<term>` on words that are only stressed or
+  on a later use. Put all of an entry's places in one finding. A term the print does not set
+  off is left plain, except inside a `<definition>`: not a finding.
 - Quotation marks must be `<q>`/`<sq>`, dashes `<mdash/>`/`<ndash/>`.
 - A footnote whose `xml:id` contains `-reading-` is the project's own note on an uncertain
   reading, not the author's: do not report it as added text. So is one whose `xml:id`
