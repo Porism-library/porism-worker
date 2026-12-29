@@ -32,6 +32,7 @@ PERIODS = {"day": DAY, "week": 7 * DAY, "month": 30 * DAY}
 # What Claude Code would sign in with before, or instead of, the key (its documented order).
 KEY = "ANTHROPIC_API_KEY"
 OTHER_LOGINS = ("ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY")
+HIDDEN = (KEY, "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN")     # logins no sandboxed command may see
 OUR_KEY = "THEON_ANTHROPIC_API_KEY"      # a key for the worker alone, which Claude Code itself never sees
 
 # The room a job needs before it starts, in dollars: about what a large one of its kind has cost,
@@ -215,8 +216,8 @@ def environment(env: dict[str, str]) -> dict[str, str]:
     for k in OTHER_LOGINS:
         env.pop(k, None)
     env[KEY] = active.key
-    # Claude Code keeps the key from the commands it runs by itself; tests/smoke/agent_sandbox.py
-    # checks that.  Not CLAUDE_CODE_SUBPROCESS_ENV_SCRUB, which is meant for this: with it, Claude
-    # Code 2.1.358 let a sandboxed command write to the home folder (Linux, same smoke test).
+    # What keeps the key from the commands the agent runs is the sandbox's own setting (HIDDEN, in
+    # agent.settings).  Not CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: with it, Claude Code 2.1.358 let a
+    # sandboxed command write to the home folder (Linux, tests/smoke/agent_sandbox.py).
     env.pop("CLAUDE_CODE_SUBPROCESS_ENV_SCRUB", None)
     return env

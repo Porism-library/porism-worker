@@ -104,6 +104,7 @@ def settings(workdir: Path, readable: list[Path], writable: list[str], commands:
             "allowUnsandboxedCommands": False,
             "autoAllowBashIfSandboxed": False,
             "network": {"allowedDomains": [], "strictAllowlist": True},
+            "credentials": {"envVars": [{"name": k, "mode": "deny"} for k in billing.HIDDEN]},
         },
         "disableAllHooks": True,
         "enableAllProjectMcpServers": False,

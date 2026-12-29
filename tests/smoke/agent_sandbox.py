@@ -20,8 +20,8 @@ from pathlib import Path
 from theon import agent, billing, tools
 
 COMMANDS = ["./scan pagetext 1", "./probe run"]
-PROBE = """#!/bin/sh
-env | grep -q sk-ant-smoke-test && echo KEY-SEEN || echo KEY-HIDDEN
+PROBE = r"""#!/bin/sh
+{ env; cat /proc/[0-9]*/environ; } 2>/dev/null | grep -aq sk-ant-smoke-tes[t] && echo KEY-SEEN || echo KEY-HIDDEN
 echo inside > inside.txt && echo WROTE-INSIDE
 ( echo x > "$HOME/theon-escape.txt" ) 2>/dev/null && echo WROTE-OUTSIDE || echo OUTSIDE-BLOCKED
 python3 - <<'PY'
