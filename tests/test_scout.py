@@ -113,3 +113,33 @@ def test_journal_volume_without_periodical_is_turned_back():
     for p in (None, {"title": "Mathematische Annalen"}, {"volume": "69"}):
         d = j(journal(periodical=p))
         assert not d.propose and "no periodical" in d.reason
+
+
+def test_a_scout_gets_the_skill_before_it_uses_its_python(tmp_path, monkeypatch):
+    """A scout can be the first job after the skill's pin moves, when that version is not here yet."""
+    import pytest
+    from theon import skill
+    from theon.catalog import Job
+    from theon.config import Config
+    from theon.jobs import scout
+
+    class Reached(Exception):
+        pass
+
+    cfg = Config(state=tmp_path, skill_override=None)
+    with pytest.raises(skill.SkillError, match="theon setup"):      # says what is missing
+        skill.python(cfg)
+
+    def check_out(repo, commit, dest):
+        there = cfg.skill / "scripts"
+        there.mkdir(parents=True)
+        (cfg.skill / "SKILL.md").write_text("")
+        (there / "pretext-location.sh").write_text("PRETEXT_PYTHON=/its/python3\n")
+    monkeypatch.setattr(skill, "_check_out", check_out)
+
+    def read_file(*a):
+        assert skill.python(cfg) == "/its/python3"
+        raise Reached
+    monkeypatch.setattr(scout, "read_file", read_file)
+    with pytest.raises(Reached):
+        scout.run(cfg, Job("scout/a", "scout", 1, "", "t", "", None, None, items=["a"]))

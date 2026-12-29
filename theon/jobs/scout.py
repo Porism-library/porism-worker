@@ -232,6 +232,7 @@ def write_backlog(columns: list[str], rows: list[dict]) -> str:
 
 def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = False,
         max_usd: float | None = None, log=print, pacer=None) -> Outcome:
+    skill.ensure(cfg, update_pretext=False)      # its Python draws the excerpts
     repo = cfg.catalog
     columns, backlog = read_backlog(read_file(repo, "backlog.csv"))
     by_id = {r["ia_id"]: r for r in backlog}
