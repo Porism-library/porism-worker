@@ -68,16 +68,21 @@ def page_range(s) -> str | None:
 
 
 def printed_number(page_map: list[dict], pdf_page: int) -> str | None:
+    """The number the map gives a PDF page; None for a page without one, and for a segment
+    whose first number can't be read (`check_survey` reports those)."""
     for seg in page_map:
         if seg["pdf_first"] <= pdf_page <= seg["pdf_last"]:
             off = pdf_page - seg["pdf_first"]
-            first = str(seg["printed_first"]).strip("[]")
             if seg.get("style") == "none":
                 return None
-            if seg.get("style", "arabic") == "roman":
-                n = int_to_roman(roman_to_int(first) + off)
-            else:
-                n = str(int(first) + off)
+            try:
+                first = str(seg["printed_first"]).strip("[]")
+                if seg.get("style", "arabic") == "roman":
+                    n = int_to_roman(roman_to_int(first) + off)
+                else:
+                    n = str(int(first) + off)
+            except (KeyError, ValueError):
+                return None
             return f"[{n}]" if seg.get("inferred") else n
     return None
 
@@ -122,12 +127,12 @@ def check_survey(s: dict, pdf_pages: int, page_texts: list[str] | None = None,
         try:
             a, b = int(seg["pdf_first"]), int(seg["pdf_last"])
             style = seg.get("style", "arabic")
-            first = str(seg["printed_first"]).strip("[]")
+            first = "" if style == "none" else str(seg["printed_first"]).strip("[]")
         except (KeyError, TypeError, ValueError):
             r.errors.append(f"page_map[{i}] needs pdf_first, pdf_last, printed_first")
             continue
         if style not in ("arabic", "roman", "none"):
-            r.errors.append(f"page_map[{i}]: style {style!r}")
+            r.errors.append(f"page_map[{i}]: style {style!r} is not arabic, roman or none (pages without a number)")
         if style == "arabic" and not first.isdigit():
             r.errors.append(f"page_map[{i}]: printed_first {first!r} is not arabic")
         if style == "roman" and not re.fullmatch(r"[ivxlcdm]+", first, re.I):

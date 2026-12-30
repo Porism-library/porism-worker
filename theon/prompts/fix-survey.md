@@ -19,6 +19,9 @@ For each finding, look at the page and decide: **fixed** (the reviewer is right:
 person must decide). Change nothing else in `survey.yml` and keep its form. Put any string holding a backslash
 (LaTeX) in single quotes, never double quotes.
 
+In `page_map`, `style` is `arabic`, `roman` or `none`, and nothing else. Pages that carry no
+number are `style: none`, or are left out of the map.
+
 ## What to write
 
 Correct `transcription/survey.yml`, and write `transcription/review/survey-resolution.yml`:

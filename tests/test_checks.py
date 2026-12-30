@@ -194,3 +194,13 @@ def test_parts_hold_chapters():
     assert any("e1 has no chapter before the next part" in e for e in with_parts("part", "part", "chapter"))
     assert any("e3 has no chapter after it" in e for e in with_parts("part", "chapter", "part", "appendix"))
     assert any("before the first part" in e for e in with_parts("chapter", "part", "chapter"))
+
+
+def test_a_page_map_segment_without_numbers():
+    def with_last(**seg):
+        return survey(pdf_pages=13, page_map=PM + [{"pdf_first": 13, "pdf_last": 13, **seg}])
+    assert check_survey(with_last(style="none"), 13, texts() + [""]).ok
+    # A fixing agent wrote this one, and the check crashed on it (catalog PR 2570).
+    r = check_survey(with_last(printed_first="", style="unnumbered"), 13, texts() + [""])
+    assert any("page_map[2]: style 'unnumbered'" in e and "none" in e for e in r.errors)
+    assert printed_number([{"pdf_first": 1, "pdf_last": 1, "printed_first": "?", "style": "roman"}], 1) is None
