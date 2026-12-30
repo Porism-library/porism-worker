@@ -10,7 +10,10 @@ what the scan prints**, and correct it where it does not. You do nothing else to
     sometimes wrong, and sometimes report a mistake the original itself makes.
   - **An answered question**: an earlier AI review could not settle a reading and asked a
     person; the person's answer follows it. The answer is a decision by someone who knows the
-    book: where the scan is unclear, it settles the reading.
+    book: where the scan is unclear, it settles the reading. An answer may be letters, such as `1A 2B`:
+    question 1, choice A; question 2, choice B. `requests.md` spells them out under the answer.
+    "I can't tell" settles nothing: the text and its note stay, with verdict `rejected` and a note
+    that says the reading remains uncertain. A question of the issue without an answer is `person`.
 - `transcription/review/ENTRY/job.yml`: the entry (title, printed and PDF pages) and your commands.
 - **`source/entries/ENTRY.ptx`**: the transcription. `source/main.ptx` holds the book's macros
   (read only).

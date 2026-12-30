@@ -22,10 +22,14 @@ MARK = re.compile(r"[ \t]*<!--\s*CORRECTED\s+(\d+)\s*-->")
 NOTE_ID = re.compile(r'xml:id="[^"]*-corrected-(\d+)"')
 COMMENT = re.compile(r"<!--.*?-->", re.S)
 TAG = re.compile(r"<[^>]+>")
+XREF = re.compile(r'(<xref\b[^>]*?)\s+ref="([^"]*)"')
 MATHS = re.compile(r"<(m|md|mrow|me|men)\b[^>]*>.*?</\1>", re.S)
 ERRATA = re.compile(r"errat|corrigend|berichtig", re.I)
 # Spacing and sizing: two corrections that differ only in these are the same.
 LAYOUT = re.compile(r"\\(?:[,;:! ]|quad\b|qquad\b|left\b|right\b|(?:[bB]igg?[lr]?)\b)|\s+")
+
+
+AS_PRINTED = "as-printed"       # a slip that stays, with nothing for a person to decide
 
 
 def misprints(decisions: list[dict]) -> list[dict]:
@@ -81,8 +85,12 @@ def unusable(d: dict, text: str) -> str | None:
         return "the correction changes nothing"
     if text.count(printed) != 1:
         return f"the printed text stands {text.count(printed)} times in the entry"
-    if COMMENT.search(printed) or TAG.findall(printed) != TAG.findall(corrected):
+    # A reference corrected from Satz 4 to Satz 3 leads elsewhere too: that is not a change of markup.
+    if COMMENT.search(printed) or TAG.findall(XREF.sub(r"\1", printed)) != TAG.findall(XREF.sub(r"\1", corrected)):
         return "the correction changes markup, not only what is printed"
+    for _, ref in XREF.findall(corrected):
+        if ref not in [r for _, r in XREF.findall(printed)] and f'xml:id="{ref}"' not in text:
+            return f"it refers to {ref}, which is not in the entry"
     for ref in readings.REF.findall(f"{d['prints']} {d['means']} {d.get('reason') or ''}"):
         if f'xml:id="{ref}"' not in text:
             return f"its note refers to {ref}, which is not in the entry"
@@ -149,7 +157,10 @@ def disagreement(d: dict, checks: list[dict]) -> str | None:
         return f"a second reviewer sees no misprint ({why})"
     if c.get("certain") is not True:
         return f"a second reviewer is not certain of the correction ({why})"
-    if normal(str(c.get("corrected") or "")) != normal(d["corrected"]):
+    # Where the words of a reference are given, two reviewers who agree on them agree on the target.
+    def said(source: str) -> str:
+        return normal(re.sub(r"(<xref\b[^>]*[^/])>", lambda m: XREF.sub(r"\1", m.group(0)), source))
+    if said(str(c.get("corrected") or "")) != said(d["corrected"]):
         return f"a second reviewer would correct it differently ({why})"
     return None
 
@@ -182,10 +193,13 @@ def settle(text: str, eid: str, decisions: list[dict], valid, second=None, *, ve
     """Make the corrections that hold and leave the rest as printed; `decisions` is brought up to
     date.  `valid(text)` tries a version of the entry; `second(places)` returns the second agent's
     checks (None: somebody else checks the corrections before they are merged)."""
-    def drop(d: dict, why: str, noted: bool = True) -> None:
+    def drop(d: dict, why: str, noted: bool = True, reviewer: bool = False) -> None:
         nonlocal text
         log(f"not corrected, {d.get('where') or d.get('pdf_page')}: {why}")
-        text = leave(d, text, why, verdict=verdict, noted=noted)
+        # The second reviewer has no doubt to settle here, and nor has a person: the worker only
+        # cannot make or mark the change.  Where the sense is not touched it is recorded, not asked.
+        ours = not reviewer and verdict == "question" and d.get("severity") != "meaning"
+        text = leave(d, text, why, verdict=AS_PRINTED if ours else verdict, noted=noted)
 
     for d in misprints(decisions):
         why = unusable(d, text)
@@ -204,7 +218,7 @@ def settle(text: str, eid: str, decisions: list[dict], valid, second=None, *, ve
         for d in [d for d in misprints(decisions) if d["correction"] in {p["place"] for p in asked}]:
             why = disagreement(d, checks)
             if why:
-                drop(d, why)
+                drop(d, why, reviewer=True)
             else:
                 d["confirmed"] = "a second reviewer, not shown this correction, arrived at it too"
     if misprints(decisions) and not valid(readings.without_marks(made(text, eid, decisions))):

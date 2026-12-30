@@ -6,6 +6,7 @@ from pathlib import Path
 
 SCANTOOL = Path(__file__).with_name("scantool.py")
 GLYPHSHEET = Path(__file__).with_name("glyphsheet.py")
+QUESTIONSHEET = Path(__file__).with_name("questionsheet.py")
 HATHI = Path(__file__).with_name("hathi.py")
 
 
@@ -76,6 +77,18 @@ def glyph_sheet(python: str, scan_pdf: Path, title: str, conventions, out: Path)
         return int(done.stdout.strip().splitlines()[-1])
     except (ValueError, IndexError):
         return 0
+
+
+def question_pictures(python: str, scan_pdf: Path, pictures: list[dict], spec: Path, photos: Path | None = None) -> list[str]:
+    """Draw questions' pictures from the scan (see questionsheet.py); the files written.  Never
+    fails a job: a question without its picture still has its words."""
+    if not pictures:
+        return []
+    spec.parent.mkdir(parents=True, exist_ok=True)
+    spec.write_text(json.dumps({"photos": str(photos) if photos else None, "pictures": pictures},
+                               ensure_ascii=False, default=list) + "\n")
+    done = subprocess.run([python, str(QUESTIONSHEET), str(scan_pdf), str(spec)], capture_output=True, text=True)
+    return [f for f in done.stdout.splitlines() if Path(f).exists()]
 
 
 def closeups(workdir: Path, python: str, first: int, last: int, outdir: str) -> int:

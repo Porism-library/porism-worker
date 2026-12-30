@@ -1,7 +1,6 @@
 import xml.etree.ElementTree as ET
 
-from theon import fixcheck, readings
-from theon.jobs import finish
+from theon import fixcheck, questions, readings
 from theon.sources.links import ScanLinks
 
 TEXT = """<chapter xml:id="ch1"><p>
@@ -40,16 +39,16 @@ def test_a_note_the_schema_refuses_is_left_out():
 
 def test_the_issue_is_opened_once(monkeypatch):
     calls, there = [], []
-    monkeypatch.setattr(finish.gh, "api_all", lambda path: there)
-    monkeypatch.setattr(finish.gh, "api", lambda path, method="GET", body=None:
+    monkeypatch.setattr(questions.gh, "api_all", lambda path: there)
+    monkeypatch.setattr(questions.gh, "api", lambda path, method="GET", body=None:
                         calls.append((method, path, body)) or {"html_url": "u"})
     links = ScanLinks("internet-archive", "x", 10)
-    assert finish.ask("o/r", "T", "#5", Q, links) == "u"
+    assert questions.ask("o/r", "T", "#5", Q, links) == "u"
     method, _, body = calls[0]
-    assert method == "POST" and body["body"].count(finish.MEANING) == 1
+    assert method == "POST" and body["body"].count(questions.MEANING) == 1
     there.append({"number": 7, "title": "T", "body": body["body"], "html_url": "u7"})
-    assert finish.ask("o/r", "T", "#5", Q, links) == "u7" and calls[1][0] == "PATCH"
-    finish.ask("o/r", "T", "#55", Q, links)
+    assert questions.ask("o/r", "T", "#5", Q, links) == "u7" and calls[1][0] == "PATCH"
+    questions.ask("o/r", "T", "#55", Q, links)
     assert calls[2][0] == "POST"
 
 
