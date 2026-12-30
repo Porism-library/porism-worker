@@ -148,7 +148,11 @@ READING
      "cquation" for "equation", "scq." for "seq.", "tbat" for "that" are the OCR's, not the
      printer's: transcribe the word the page shows. Keep only true misprints as printed, each
      with a comment `<!-- As printed: ... -->` that says what looks wrong and what it should be.
-     Do not correct them: the review does that, with a note for the reader.
+     Do not correct them: the review does that, with a note for the reader. Before you
+     finish, recheck every place where you supplied or changed a sign, subscript, bracket,
+     accent or punctuation mark: write what the page prints, even if it is wrong or missing
+     (an unclosed bracket, a missing accent, *a* where α is meant), with an "As printed"
+     comment. Only a faint or broken mark stays at its sensible reading (next rule).
    - **A faint or broken mark that does not change the meaning** (a speck that might be a
      comma, a worn accent, a hairline bar) is kept at its sensible reading with a comment
      saying what the page shows. Put it in your notes, but do not raise it as a question
