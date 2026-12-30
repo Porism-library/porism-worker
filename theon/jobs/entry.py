@@ -122,6 +122,11 @@ def _plain(word: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFD", word) if not unicodedata.combining(c))
 
 
+def _s_as_f(word: str) -> str:
+    """The word as OCR reads it when every s, long or short, is taken for an f."""
+    return re.sub("[sſ]", "f", word)
+
+
 def entry_text(xml_text: str) -> str:
     """The words of the transcription: element text, without comments or tags."""
     root = ET.fromstring(xml_text.encode())
@@ -201,7 +206,9 @@ def coverage(tsv_text: str, pages: range, transcribed: str, *, own_title: str | 
              next_title: str | None = None, elsewhere: list[LeftOut] = ()) -> dict:
     """How many of the scan's prose words on these pages appear in the transcription, page by
     page.  Accents are ignored: a text layer read in another language than the entry's (a
-    French article in a German volume) has "serie" for "série".
+    French article in a German volume) has "serie" for "série".  A word the scan has with an f
+    also counts when the transcription has it with an s: old print's long s is read as f
+    ("problefmes", "eftoit").
 
     A first page shared with the previous entry (own_title given) is counted from this
     entry's heading on; a last page shared with the next entry (next_title given) up to the
@@ -211,6 +218,9 @@ def coverage(tsv_text: str, pages: range, transcribed: str, *, own_title: str | 
     `elsewhere`: stretches of the first and last page that belong to no entry's text here (the
     contents above an errata list); they are not counted, and `left_out` lists those found."""
     have = {_plain(w) for w in words(transcribed)}
+    have_as_f = {_s_as_f(w) for w in have}
+    def is_there(w: str) -> bool:
+        return w in have or ("f" in w and _s_as_f(w) in have_as_f)
     rows_by_page: dict[int, list[tuple[str, bool]]] = {}
     for row in csv.DictReader(io.StringIO(tsv_text), delimiter="\t"):
         try:
@@ -253,7 +263,7 @@ def coverage(tsv_text: str, pages: range, transcribed: str, *, own_title: str | 
         ws = [w.lower().strip(".,;:") for i, (w, prose) in enumerate(rows) if prose and i in keep]
         if len(ws) < 20:
             continue
-        found = sum(1 for w in ws if _plain(w) in have)
+        found = sum(1 for w in ws if is_there(_plain(w)))
         result[p] = round(found / len(ws), 3)
     # Edge pages count when they were cut at a heading, or when the entry has no inner pages;
     # an uncut edge page may hold a neighbour's or the front or back matter's words.
