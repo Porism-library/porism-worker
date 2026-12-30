@@ -88,11 +88,11 @@ def test_doubts_go_where_they_belong(monkeypatch):
     # A picture is shown from the commit that holds it.
     q.show_pictures("o/r", urls[1], "abc", "ch1", [1, 2])
     assert "raw.githubusercontent.com/o/r/abc/transcription/review/pictures/ch1-q2.jpg" in issues[2]["body"]
-    # Where pictures are not let through, there is a link.
+    # Where pictures are not let through, the issue says where it is.
     issues[2]["body"] = body
     monkeypatch.setattr(q.gh, "api", lambda path, m="GET", b=None: api(path, m, b and {"body": b["body"].replace("<img", "&lt;img")}))
     q.show_pictures("o/r", urls[1], "abc", "ch1", [1, 2])
-    assert "](https://github.com/o/r/blob/abc/transcription/review/pictures/ch1-q2.jpg)" in issues[2]["body"]
+    assert "is `transcription/review/pictures/ch1-q2.jpg` in this repository" in issues[2]["body"]
     # Each note in the text links to its own issue.
     out, made = readings.with_notes(ENTRY, "ch1", [{**ds[2]}], "u")
     assert made == [1] and "issues/3" in out

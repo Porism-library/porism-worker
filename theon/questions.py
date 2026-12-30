@@ -246,11 +246,11 @@ def show_pictures(repo: str, url: str, commit: str, eid: str, drawn: list[int]) 
         address = f"https://raw.githubusercontent.com/{repo}/{commit}/{PICTURES}/{name}.jpg"
         text = text.replace(f"<!-- picture {name} -->", f'<img src="{html.escape(address)}" width="920" '
                             'alt="The place on the page, and examples to compare it with">')
-        linked = linked.replace(f"<!-- picture {name} -->", "**[See the place on the page, beside examples to compare it with]"
-                                f"(https://github.com/{repo}/blob/{commit}/{PICTURES}/{name}.jpg)**")
+        linked = linked.replace(f"<!-- picture {name} -->", "_The picture of this place, with examples to compare it "
+                                f"with, is `{PICTURES}/{name}.jpg` in this repository._")
     if text != old:
         made = gh.api(path, "PATCH", {"body": text})
-        # Where the connection to GitHub does not let pictures through (Claude's cloud sessions), a link does.
+        # Where the connection to GitHub does not let pictures through (Claude's cloud sessions), say where it is.
         if isinstance(made, dict) and '<img src="' not in str(made.get("body") or ""):
             gh.api(path, "PATCH", {"body": linked})
 
