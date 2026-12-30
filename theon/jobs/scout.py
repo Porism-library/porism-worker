@@ -100,7 +100,8 @@ def journal_title(periodical: dict, year: int) -> str:
     volume = periodical["volume"]
     parts.append(volume if volume == str(year) else f"Volume {volume}")     # a volume named by its year has no number
     if issue := periodical.get("issue"):
-        parts.append(f"{'Number' if re.fullmatch(r'[A-Za-z0-9_]+', issue) else 'Numbers'} " + re.sub(r"(\d)-(?=\d)", r"\1–", issue))
+        parts.append(f"{'Number' if re.fullmatch(r'[A-Za-z0-9_]+', issue) else 'Numbers'} " + re.sub(
+            r"(\d+)-(\d+)", lambda m: f"{m[1]} {'and' if int(m[2]) - int(m[1]) == 1 else 'to'} {m[2]}", issue))
     return ", ".join(parts)
 
 
