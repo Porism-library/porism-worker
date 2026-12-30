@@ -1,17 +1,22 @@
-"""The scan-to-pretext skill, at the commit this worker pins."""
+"""The scan-to-pretext skill, at the commit this worker pins, and PreTeXt, at the version the
+catalog pins for every book."""
 from __future__ import annotations
 
+import json
 import os
+import re
 import shutil
 import subprocess
+import time
 from pathlib import Path
 
-from theon.config import REDRAW_COMMIT, REDRAW_REPO, SKILL_COMMIT, SKILL_REPO, Config
+from theon import gh
+from theon.config import PRETEXT_REPO, REDRAW_COMMIT, REDRAW_REPO, SKILL_COMMIT, SKILL_REPO, Config
 
 
 def _check_out(repo: str, commit: str, dest: Path) -> None:
     """The one commit (its full name) of `repo` at `dest`, whole or not at all."""
-    tmp = dest.with_name(dest.name + ".partial")
+    tmp = dest.with_name(f"{dest.name}.partial-{os.getpid()}")
     if tmp.exists():
         shutil.rmtree(tmp)
     tmp.parent.mkdir(parents=True, exist_ok=True)
@@ -20,17 +25,102 @@ def _check_out(repo: str, commit: str, dest: Path) -> None:
     subprocess.run(["git", "-C", str(tmp), "fetch", "-q", "--depth", "1", repo, commit], check=True,
                    env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
     subprocess.run(["git", "-C", str(tmp), "checkout", "-q", "FETCH_HEAD"], check=True)
-    tmp.rename(dest)
+    try:
+        tmp.rename(dest)
+    except OSError:            # another worker on this machine got it at the same moment
+        shutil.rmtree(tmp, ignore_errors=True)
+        if not dest.is_dir():
+            raise
 
 
 def ensure(cfg: Config, update_pretext: bool = True) -> Path:
     """Check out the pinned skill (once) and run its setup.  Returns the skill directory."""
     if not cfg.skill_override and not (cfg.skill / "SKILL.md").exists():
         _check_out(SKILL_REPO, SKILL_COMMIT, cfg.skill_dir)
-    if update_pretext:
+    moved = ensure_pretext(cfg)
+    if update_pretext or moved:
         drop_broken_venv()
         subprocess.run(["bash", str(cfg.skill / "scripts/setup.sh")], check=False)
+        settle_pretext(cfg)
     return cfg.skill
+
+
+ASK_AGAIN = 600               # seconds before the catalog is asked again: a job asks several times
+_asked: dict[str, float] = {}
+
+
+def books_pretext(cfg: Config) -> dict | None:
+    """The versions the books build with, from the catalog's pretext-version.json; the ones read
+    last when GitHub does not answer; None when no version was ever read."""
+    from theon import catalog
+    kept = cfg.state / "pretext-version.json"
+    if _asked.get(cfg.catalog, float("-inf")) > time.monotonic() - ASK_AGAIN and kept.exists():
+        return json.loads(kept.read_text())
+    try:
+        text = catalog.read_file(cfg.catalog, "pretext-version.json")
+    except gh.GitHubError:
+        text = kept.read_text() if kept.exists() else ""
+    try:
+        pin = json.loads(text)
+        good = (re.fullmatch(r"[0-9a-f]{40}", pin["core"]) and re.fullmatch(r"[0-9.]+", pin["pretext"])
+                and re.fullmatch(r"[0-9.]+", pin["prefig"]))
+    except (ValueError, KeyError, TypeError):
+        good = None
+    if not good:
+        return None
+    kept.parent.mkdir(parents=True, exist_ok=True)
+    tmp = kept.with_name(f"{kept.name}.{os.getpid()}")
+    tmp.write_text(json.dumps(pin))
+    tmp.replace(kept)
+    _asked[cfg.catalog] = time.monotonic()
+    return pin
+
+
+def ensure_pretext(cfg: Config) -> bool:
+    """Point the skill's scripts at the PreTeXt the books build with, fetching it once.  Returns
+    whether its Python packages still have to be brought in step.
+
+    The worker keeps this copy to itself: the skill's own clone, which its setup.sh moves to
+    PreTeXt's newest commit, stays as it is for whoever uses the skill without the worker."""
+    if cfg.pretext_override:
+        os.environ["PRETEXT_HOME"] = str(Path(cfg.pretext_override).expanduser().resolve())
+        return False
+    pin = books_pretext(cfg)
+    if not pin:
+        print("theon: the catalog did not say which PreTeXt the books use; checking with the skill's own", flush=True)
+        return False
+    home = cfg.state / "pretext" / pin["core"][:12]
+    if not (home / "pretext" / "pretext").exists():
+        print(f"theon: getting PreTeXt {pin['pretext']}, the version the books build with", flush=True)
+        _check_out(PRETEXT_REPO, pin["core"], home)
+    os.environ["PRETEXT_HOME"] = str(home)      # every script and agent of this process inherits it
+    settled = cfg.state / "pretext" / "settled"
+    return not settled.exists() or settled.read_text() != _versions(pin)
+
+
+def _versions(pin: dict) -> str:
+    return f"{pin['core']} {pin['prefig']}"
+
+
+def settle_pretext(cfg: Config) -> None:
+    """After setup.sh: the PreFigure the books draw their figures with, and a note that the
+    Python environment now fits this PreTeXt."""
+    kept = cfg.state / "pretext-version.json"
+    if cfg.pretext_override or not kept.exists() or not python_ready(cfg):
+        return
+    pin = json.loads(kept.read_text())
+    py = python(cfg)
+    want = f"prefig=={pin['prefig']}"
+    has = subprocess.run([py, "-c", "from importlib.metadata import version; print(version('prefig'))"],
+                         capture_output=True, text=True).stdout.strip()
+    if has != pin["prefig"]:
+        pip = [py, "-m", "pip"] if subprocess.run([py, "-m", "pip", "--version"], capture_output=True).returncode == 0 \
+            else ["python3", "-m", "pip", "--python", py]
+        if subprocess.run([*pip, "install", "--quiet", "--disable-pip-version-check", want]).returncode != 0:
+            print(f"theon: could not install {want}; carrying on with PreFigure {has or '(none)'}", flush=True)
+            return
+    (cfg.state / "pretext").mkdir(parents=True, exist_ok=True)
+    (cfg.state / "pretext" / "settled").write_text(_versions(pin))
 
 
 def ensure_redraw(cfg: Config) -> Path:

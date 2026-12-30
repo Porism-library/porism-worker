@@ -14,21 +14,21 @@ Codex login, and hands the result back as a pull request. The command is `theon`
 
 The rest of this file is for people who read or change the code. It says how each kind of job works, and why.
 
-Accuracy comes before speed: a result that fails its checks goes back, never into the library. Tau Ceti's worker is an
-analogy for this one, not a template.
+Accuracy comes before speed: a result that fails its checks goes back, never into the library.
+[Tau Ceti](https://github.com/TauCetiProject/TauCeti)'s worker is an analogy for this one, not a template.
 
 ## What it does
 
 `theon work --loop` takes one job per round until you stop it; `--once` does one job.
 Kinds of job so far: **entry** (one chapter, article, appendix or preface), **review** (of an
-entry someone else handed in), **figures** (redraw a book's scanned figures in PreFigure),
+entry someone else handed in), **figures** (redraw a book's scanned figures in [PreFigure](https://prefigure.org)),
 **survey** (one per volume) and **scout** (a batch of Internet Archive items from the catalog's
 backlog). A round:
 
 1. Renews the lease on any job this worker holds (every 6 hours, also while a job runs).
 2. Resumes a job it holds; otherwise takes the next open job it can do, preferring a book
    whose scan is already downloaded.
-3. Asks the pacer whether your plan has room (see The pacer); if not, sleeps until it
+3. Asks the pacer whether your plan has room (see [The pacer](#the-pacer)); if not, sleeps until it
    does, renewing leases meanwhile.
 
 ### Survey, review, transcribe, review: no person in between
@@ -245,7 +245,7 @@ run the worker from a checkout:
 ```sh
 uv run --extra test pytest -q            # the tests; they need no login and no AI
 uv run theon doctor                      # tools and logins
-uv run theon setup                       # gets the pinned scan-to-pretext and PreTeXt
+uv run theon setup                       # gets the pinned scan-to-pretext, and PreTeXt at the books' version
 uv run theon work --once --dry-run       # a whole job done locally: no claim, no pull request, no comments
 ```
 
@@ -259,6 +259,13 @@ has a sandbox of its own on native Windows, but the worker's other parts still n
 checks everything except the logins on a real Windows machine: install, both agents' sandboxes in WSL2, `theon setup`, a
 scan's OCR and validation.
 
+**PreTeXt.** The worker checks transcriptions with the same PreTeXt, and draws figures with the same
+PreFigure, as the books are built with. The catalog names both in its `pretext-version.json`, which the
+worker reads at each job, so an upgrade there reaches books and workers together, with no worker release.
+The worker's copy is in its own state folder; it neither uses nor changes the PreTeXt that the
+scan-to-pretext skill keeps for use without the worker. `THEON_PRETEXT` names a checkout to use instead.
+
+Please give the version from `theon --version` when you report a problem.
 **When a job fails** with an error, the worker gives it back with `/release` and the error, does not take it again in this
 run, and goes on to the next job. Three errors in a row stop the loop, since then the trouble is usually this machine.
 Ctrl-C lets the current step finish and then stops; a second Ctrl-C stops at once and gives the job back. Work done so far
@@ -307,7 +314,7 @@ worker, these things differ:
   network, but it cannot hold the agent to named files and commands as Claude Code's rules
   do, and it lets the agent read files elsewhere on the machine. So the worker snapshots the
   job's folder before each run and fails the run if any file outside the job's list changed;
-  the job's own checks still apply. The container sandbox (see Safety) matters more here.
+  the job's own checks still apply. The container sandbox (see [Safety](#safety)) matters more here.
 - **Usage.** Read from `codex app-server` (`account/rateLimits/read`). The pacer treats whichever windows the plan has (five
   hours, a week, or another length) like Claude's. Credits spent by heavier models are not in this reading.
 - **Cost.** Codex reports tokens, not dollars, and has no budget cap, so `--max-usd` does

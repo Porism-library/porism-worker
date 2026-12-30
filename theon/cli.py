@@ -213,6 +213,11 @@ def doctor(cfg: Config, args) -> int:
     if skill_ok:
         python_ok = skill.python_ready(cfg)
         line(python_ok, "the skill's Python", "" if python_ok else "not set up: run `theon setup` again")
+    pin = None if cfg.pretext_override else skill.books_pretext(cfg)
+    here = bool(cfg.pretext_override) or bool(pin) and (cfg.state / "pretext" / pin["core"][:12] / "pretext" / "pretext").exists()
+    line(here, "PreTeXt", f"your own, {cfg.pretext_override}" if cfg.pretext_override else
+         f"{pin['pretext']}, the version the books build with" + ("" if here else ": the next job or `theon setup` gets it")
+         if pin else "the catalog does not say which version the books use", required=False)
     redraw_ok = (cfg.redraw_skill / "SKILL.md").exists()
     line(redraw_ok, "prefigure-redraw skill", str(cfg.redraw_skill) if redraw_ok else "run `theon setup`",
          required=False)
