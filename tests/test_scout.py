@@ -79,6 +79,10 @@ def test_ids_unique_and_ascii():
     assert record_id(["W. Burnside"], "Theory of Groups of Finite Order", 1897, taken) == "burnside-theory-groups-finite-1897-2"
     assert record_id(["Richard Dedekind"], "Stetigkeit und irrationale Zahlen", 1872, set()) == "dedekind-stetigkeit-irrationale-zahlen-1872"
     assert record_id(["H. Lebesgue"], "Leçons sur l'intégration", 1904, set()) == "lebesgue-lecons-integration-1904"
+    # two authors in the title page's order; three or more by the first
+    assert record_id(["E. T. Whittaker", "G. N. Watson"], "A Course of Modern Analysis", 1915, set()) == "whittaker-watson-course-modern-analysis-1915"
+    assert record_id(["D. Smith", "C. Jones", "B. Brown"], "Theory of Sets", 1899, set()) == "smith-et-al-theory-sets-1899"
+    assert record_id(["A. N. Whitehead", "Bertrand Russell"], "Principia Mathematica, Volume III", 1927, set(), 3) == "whitehead-russell-principia-mathematica-v3-1927"
 
 
 def test_ia_year_mismatch_is_a_warning():
