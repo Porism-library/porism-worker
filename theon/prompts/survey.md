@@ -92,6 +92,10 @@ You have no network access and need none.
      context (a letter defined in words, a subscripted family, a known formula).
    - Also each unusual sign (old-style surds, special brackets, Fraktur letters), with
      how it should be written in LaTeX.
+   - A raised decimal point (8·41) is written as an ordinary point on the line, 8.41, in text
+     and mathematics, in every book: a modern reader takes 8·41 for a product. Say so as a
+     settled rule, and say how the book prints products of numbers, so that the two are not
+     confused. A raised point in the number of a section, theorem or equation (§ 2·21) stays.
    - When you cannot tell the two apart at the scan's resolution, say so (`settled:
      false`): a reviewer decides. Never guess.
    Keep it to what this book actually prints; zoom at most a few dozen places.

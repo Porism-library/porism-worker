@@ -31,6 +31,9 @@ only what you report, so a miss is worse than a doubtful report clearly marked a
   a comment beside it says so.
 - Unheaded theorem-like statements are marked up as `theorem` (or lemma, ...): not a finding.
 - Clarity over exact typography: a plain standard rendering of a glyph is not a finding.
+- A raised decimal point (8·41) is written 8.41 in every book: not a finding, and never a
+  question. A product turned into a decimal is one, and so is a section, theorem or equation
+  number (§ 2·21) that lost its raised point.
 - Latin or Greek look-alikes (a/α, v/ν, u/υ) are settled by the glyph's shape, zoomed,
   compared with a place where both are printed. **Readings that `conventions.md` records as
   decided (a rule, a reference page, or a ruling on a named page) are settled: do not report
