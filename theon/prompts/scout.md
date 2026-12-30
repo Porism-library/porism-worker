@@ -52,7 +52,9 @@ items:
     title: "..."             # as on the title page, in ordinary case, without the subtitle
                              # (a journal volume: the journal's name; its volume is added from `periodical`)
     subtitle: "..."          # optional
-    authors: ["G. H. Hardy"] # as the title page names them, in natural order
+    authors: ["G. H. Hardy"] # every author, each name as the title page gives it ("G. H. Hardy", not
+                             # "Hardy, G. H."), in the title page's order; alphabetical by surname if
+                             # that order is unclear. Translators and editors go in the subtitle.
     edition: "Second edition"   # only if the title page names one
     series: "..."            # optional, as printed (books only)
     periodical:              # journal volumes only, and then required

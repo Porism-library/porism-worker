@@ -69,10 +69,17 @@ def ascii_words(s: str) -> list[str]:
     return re.findall(r"[a-z0-9]+", s)
 
 
-def record_id(authors: list[str], title: str, year: int, taken: set[str]) -> str:
-    surname = ascii_words(authors[0])[-1] if authors and ascii_words(authors[0]) else "anon"
+def record_id(authors: list[str], title: str, year: int, taken: set[str], volume: int | None = None) -> str:
+    """hardy-orders-infinity-1910, whitehead-russell-principia-mathematica-v3-1927, smith-et-al-...: the
+    catalog's book ids (recordId in its scripts/accept-request.mjs).  Two authors are both named, in the
+    title page's order; of three or more, only the first."""
+    names = [w[-1] for w in map(ascii_words, authors) if w] or ["anon"]
+    if len(names) > 2:
+        names = [names[0], "et", "al"]
+    if volume is not None:
+        title = VOLUME.sub(" ", title)
     words = [w for w in ascii_words(title) if w not in SMALL_WORDS][:3] or ["untitled"]
-    base = "-".join([surname, *words, str(year)])
+    base = "-".join([*names, *words, *([f"v{volume}"] if volume is not None else []), str(year)])
     rid, n = base, 2
     while rid in taken:
         rid, n = f"{base}-{n}", n + 1
@@ -218,7 +225,8 @@ def judge(item: dict, summary: dict, known_scans: set[str], taken_ids: set[str],
     if same:
         return Decision(ident, False, f"the catalog already has this volume, from another scan, as {same}")
     warnings += notes
-    rid = (journal_id(periodical, year, taken_ids) if periodical else record_id(authors, title, year, taken_ids))
+    rid = (journal_id(periodical, year, taken_ids) if periodical else
+           record_id(authors, title, year, taken_ids, volume_of(draft)))
     taken_ids.add(rid)
 
     rec: dict = {"id": rid, "type": typ, "title": title}
