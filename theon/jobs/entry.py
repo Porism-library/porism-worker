@@ -118,13 +118,13 @@ def words(text: str) -> list[str]:
 
 
 def _plain(word: str) -> str:
-    """The word without its accents."""
-    return "".join(c for c in unicodedata.normalize("NFD", word) if not unicodedata.combining(c))
+    """The word without its accents, and with plain s for the long s."""
+    return "".join(c for c in unicodedata.normalize("NFD", word) if not unicodedata.combining(c)).replace("ſ", "s")
 
 
 def _s_as_f(word: str) -> str:
-    """The word as OCR reads it when every s, long or short, is taken for an f."""
-    return re.sub("[sſ]", "f", word)
+    """The word as OCR reads it when every s is taken for an f."""
+    return word.replace("s", "f")
 
 
 def entry_text(xml_text: str) -> str:
