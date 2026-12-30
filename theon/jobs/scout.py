@@ -88,6 +88,20 @@ def periodical_of(item: dict) -> dict | None:
     return out if out.get("title") and out.get("volume") else None
 
 
+VOLUME_WORDS = {"de": ("Band", "Heft"), "fr": ("Tome", "Fascicule")}
+
+
+def journal_title(title: str, periodical: dict, lang: str) -> str:
+    """The title with its volume and issue: "Mathematische Annalen, Band 69".  The scout writes them as
+    the title page does; a number it left out is added here, since the catalog refuses a title without it."""
+    words = VOLUME_WORDS.get(lang, ("Volume", "Number"))
+    for key, word in zip(("volume", "issue"), words):
+        number = periodical.get(key)
+        if number and not set(re.findall(r"\w+", number.lower())) <= set(re.findall(r"\w+", title.lower())):
+            title = f"{title.rstrip(' .,')}, {word} {number}"
+    return title
+
+
 def journal_id(periodical: dict, year: int, taken: set[str]) -> str:
     """mathematische-annalen-1910-v69, annalen-der-physik-1905-v17-5: the catalog's journal-volume ids."""
     words = ascii_words(periodical["title"]) or ["journal"]
@@ -186,6 +200,9 @@ def judge(item: dict, summary: dict, known_scans: set[str], taken_ids: set[str],
         problems.append(f"language {lang!r} is not an ISO 639-1 code")
     if problems:
         return Decision(ident, False, "the scout proposed it, but " + "; ".join(problems))
+
+    if periodical:
+        title = journal_title(title, periodical, lang)
 
     warnings: list[str] = []
     ia_year = re.match(r"\d{4}", str(summary.get("date") or ""))
