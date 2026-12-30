@@ -29,7 +29,7 @@ CANT_TELL = "I can't tell from this."
 RULES_TITLE = "Rules for the whole book: questions from the AI reviews"
 QUESTION, MATHEMATICS = "question", "mathematics"
 PICTURES = "transcription/review/pictures"
-CHOICE = re.compile(r"^\*\*(\d+)([A-F])\*\* (.*?)(?:<br>)?$", re.M)
+CHOICE = re.compile(r"^\*\*(\d+)([A-F])\*\* (.*)$", re.M)
 ANSWER = re.compile(r"(?<![\w.])(\d{1,3})\s*[.:)]?\s*([A-Fa-f])(?![\w'’])")
 
 
@@ -138,7 +138,7 @@ def section(d: dict, n: int, links, *, eid: str, pages: int | None = None, comma
     if words(c.get("ours")):
         out += ["", f"**Our text has** {_md(c['ours'])}"]
     if answers:
-        out += ["", *(f"**{n}{a}** {_md(x)}<br>" for a, x in zip(LETTERS, answers))]
+        out += ["", *(f"**{n}{a}** {_md(x)}" for a, x in zip(LETTERS, answers))]
     s = suggestion(d)
     if s:
         out += ["", f"**The AI suggests {n}{s}.** {_md(c.get('why'))}".rstrip()]
@@ -240,14 +240,19 @@ def show_pictures(repo: str, url: str, commit: str, eid: str, drawn: list[int]) 
     path = f"repos/{repo}/issues/{url.rstrip('/').split('/')[-1]}"
     issue = gh.api(path)
     old = str((issue or {}).get("body") or "") if isinstance(issue, dict) else ""
-    text = old
+    text = linked = old
     for n in drawn:
         name = f"{eid}-q{n}"
         address = f"https://raw.githubusercontent.com/{repo}/{commit}/{PICTURES}/{name}.jpg"
         text = text.replace(f"<!-- picture {name} -->", f'<img src="{html.escape(address)}" width="920" '
                             'alt="The place on the page, and examples to compare it with">')
+        linked = linked.replace(f"<!-- picture {name} -->", "**[See the place on the page, beside examples to compare it with]"
+                                f"(https://github.com/{repo}/blob/{commit}/{PICTURES}/{name}.jpg)**")
     if text != old:
-        gh.api(path, "PATCH", {"body": text})
+        made = gh.api(path, "PATCH", {"body": text})
+        # Where the connection to GitHub does not let pictures through (Claude's cloud sessions), a link does.
+        if isinstance(made, dict) and '<img src="' not in str(made.get("body") or ""):
+            gh.api(path, "PATCH", {"body": linked})
 
 
 def chosen(issue_body: str, answer: str) -> list[str]:

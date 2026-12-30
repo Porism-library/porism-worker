@@ -36,7 +36,7 @@ def test_a_question_has_signposts_letters_and_a_place_for_its_picture():
     assert ("**Printed page 3**, § 1, first display, after “numbers such that”, "
             "[page 9 of 20 of the scan](https://archive.org/details/x/page/n8). " + q.MEANING) in text
     assert "<!-- picture ch1-q1 -->" in text and "theon questions" not in text
-    assert "**1B** A 4. The text changes to $`v_4`$.<br>\n**1C** I can't tell from this.<br>" in text
+    assert "**1B** A 4. The text changes to $`v_4`$.\n**1C** I can't tell from this." in text
     assert "**The AI suggests 1A.** The foot." in text
     # Without pictures that may be published, the command that draws them stands there.
     bare = q.body(ds, "#5", LINKS, eid="ch1", pages=20, command="theon questions b ch1")
@@ -88,6 +88,11 @@ def test_doubts_go_where_they_belong(monkeypatch):
     # A picture is shown from the commit that holds it.
     q.show_pictures("o/r", urls[1], "abc", "ch1", [1, 2])
     assert "raw.githubusercontent.com/o/r/abc/transcription/review/pictures/ch1-q2.jpg" in issues[2]["body"]
+    # Where pictures are not let through, there is a link.
+    issues[2]["body"] = body
+    monkeypatch.setattr(q.gh, "api", lambda path, m="GET", b=None: api(path, m, b and {"body": b["body"].replace("<img", "&lt;img")}))
+    q.show_pictures("o/r", urls[1], "abc", "ch1", [1, 2])
+    assert "](https://github.com/o/r/blob/abc/transcription/review/pictures/ch1-q2.jpg)" in issues[2]["body"]
     # Each note in the text links to its own issue.
     out, made = readings.with_notes(ENTRY, "ch1", [{**ds[2]}], "u")
     assert made == [1] and "issues/3" in out
