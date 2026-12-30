@@ -42,9 +42,10 @@ def settle(ds, second=None, valid=lambda t: True, text=ENTRY, **kw):
 def test_a_word_and_an_agreed_formula_are_corrected_with_notes():
     ds, seen = [word(), sign()], []
     out = settle(ds, lambda asked: seen.extend(asked) or [check()])
-    assert 'Now then<fn xml:id="ch9-corrected-1">The original prints <q>tben</q>, an apparent typo.</fn> we' in out
+    assert 'Now then<fn xml:id="ch9-corrected-1">The original prints <q>tben</q>, an apparent typo for <q>then</q>.</fn> we' in out
     assert r"\frac{\psi - \bar{\epsilon}}" in out and "CORRECTED" not in out
-    assert (r'<fn xml:id="ch9-corrected-2">The original prints <m>\psi + \bar{\epsilon}</m>, an apparent misprint. '
+    assert (r'<fn xml:id="ch9-corrected-2">The original prints <m>\psi + \bar{\epsilon}</m>, an apparent misprint for '
+            r'<m>\psi - \bar{\epsilon}</m>. '
             r'Equation <xref ref="ch9-eq-331"/> requires the minus sign.</fn>') in out
     # Only the formula goes to the second agent, which is not told the correction or the reason.
     assert [p["place"] for p in seen] == [2]
@@ -54,6 +55,14 @@ def test_a_word_and_an_agreed_formula_are_corrected_with_notes():
     before = corrections.without_marks(ENTRY)
     assert not fixcheck.unexplained(before, out, ds, ("fixed", "misprint")) and fixcheck.unexplained(before, out, ds)
     assert fix.structure(before) == fix.structure(out)
+
+
+def test_a_note_says_what_the_misprint_stands_for_unless_it_does_so_already():
+    assert corrections.note(word()) == 'The original prints "tben", an apparent typo for "then".'
+    assert corrections.note(word(prints="no closing parenthesis", means="a closing parenthesis")) == (
+        "The original prints no closing parenthesis, an apparent typo.")
+    assert corrections.note(word(prints="$x$ in the exponent", means="$z$", reason="")) == (
+        "The original prints $x$ in the exponent, an apparent misprint for $z$.")
 
 
 def test_the_second_agent_sees_no_hint():
@@ -84,7 +93,7 @@ def test_the_authors_errata_need_no_second_agent():
     def nobody(asked):
         raise AssertionError("asked")
     out = settle(ds, nobody)
-    assert "The author's own list of errata corrects it.</fn>" in out and "apparent" not in out
+    assert "The author's own list of errata corrects it to <m>\\psi - \\bar{\\epsilon}</m>.</fn>" in out and "apparent" not in out
     survey = {"contents": [{"id": "ch1", "title": "One", "pdf_pages": "1-2"},
                            {"id": "back", "title": "Berichtigungen", "pdf_pages": "9"}]}
     assert corrections.errata_entries(survey) == [{"entry": "back", "pdf_pages": "9"}]

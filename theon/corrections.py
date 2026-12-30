@@ -97,15 +97,22 @@ def unusable(d: dict, text: str) -> str | None:
     return None
 
 
+# What is printed is missing something: "no closing parenthesis" already says what is meant.
+ABSENT = re.compile(r"(?:no|nothing|neither)\b", re.I)
+
+
 def note(d: dict) -> str:
-    """The note at a correction, with mathematics between dollar signs."""
-    kind = ("The author's own list of errata corrects it." if d.get("source") == "errata" else None)
-    prints = str(d["prints"]).strip()
-    if kind:
-        first = f"The original prints {prints}. {kind}"
+    """The note at a correction, with mathematics between dollar signs: what was printed, and what
+    it stands for, so that a reader need not look for the change in the formula."""
+    prints, means = (" ".join(str(d.get(k) or "").split()) for k in ("prints", "means"))
+    clear = ABSENT.match(prints) or not means
+    if d.get("source") == "errata":
+        first = f"The original prints {prints}. The author's own list of errata corrects it{'' if clear else f' to {means}'}"
     else:
-        first = f"The original prints {prints}, an apparent {'misprint' if '$' in prints else 'typo'}."
-    return " ".join(f"{first} {d.get('reason') or ''}".split())
+        kind = "misprint" if "$" in prints else "typo"
+        first = f"The original prints {prints}, an apparent {kind}{'' if clear else f' for {means}'}"
+    stop = "" if first.endswith(".") else "."
+    return " ".join(f"{first}{stop} {d.get('reason') or ''}".split())
 
 
 def leave(d: dict, text: str, why: str, *, verdict: str = "question", noted: bool = True) -> str:
