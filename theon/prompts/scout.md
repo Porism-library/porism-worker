@@ -50,8 +50,7 @@ items:
     reason: "..."            # always: why, citing PDF pages
     type: book               # or journal-volume
     title: "..."             # as on the title page, in ordinary case, without the subtitle
-                             # (a journal volume: with its volume, and its issue if it is one, in the title page's
-                             # own words: "Mathematische Annalen, Band 69", "Annalen der Physik, Vierte Folge, Band 17, Heft 5")
+                             # (a journal volume: the journal's name; its volume is added from `periodical`)
     subtitle: "..."          # optional
     authors: ["G. H. Hardy"] # as the title page names them, in natural order
     edition: "Second edition"   # only if the title page names one
