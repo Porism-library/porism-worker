@@ -206,3 +206,22 @@ def test_jobs_skipped_for_the_same_reason_are_told_in_one_line(capsys):
     assert len(out) == 2 and "skipping 40 jobs, such as b10/ch1" in out[0] and "x/survey: no jing" in out[1]
     loop.tell_skipped(many, told)
     assert capsys.readouterr().out == ""
+
+
+def test_an_error_while_finishing_is_told_on_the_pull_request(tmp_path, monkeypatch):
+    from theon import gh
+    from theon.jobs import finish
+    monkeypatch.setenv("THEON_STATE", str(tmp_path))
+
+    def crash(*a, **kw):
+        raise ValueError("/Users/someone/private")
+    said = []
+    monkeypatch.setattr(finish, "run_survey", crash)
+    monkeypatch.setattr(gh, "comment", lambda repo, n, body: said.append((repo, n, body)))
+    cfg = Config()
+    loop.finish_survey(cfg, job(1), "https://github.com/o/catalog/pull/7")
+    assert [s[:2] for s in said] == [("o/catalog", 7)]
+    assert "ValueError" in said[0][2] and "someone" not in said[0][2]
+    assert "someone" in next(cfg.logs.glob("*-unfinished--catalog-7.txt")).read_text()
+    monkeypatch.setattr(gh, "comment", crash)
+    loop.finish_survey(cfg, job(1), "https://github.com/o/catalog/pull/7")       # no error gets out
