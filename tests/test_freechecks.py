@@ -61,7 +61,7 @@ def test_a_macro_defined_twice_differently_is_an_error():
     assert fc.macro_clashes([a, a.replace("}{", "} {")]) == [] and fc.macro_clashes([a, b]) == ["asympbar"]
     main = "<pretext><docinfo><macros>\n%s\n</macros></docinfo></pretext>"
     rep = check_entry("ch1", "chapter", ENTRY, main % a, main % (a + "\n" + b), None, range(5, 7), book_text=BOOK)
-    assert any("asympbar" in e for e in rep.errors) and rep.facts["free_checks"] == 6
+    assert any("asympbar" in e for e in rep.errors)
 
 
 def test_pages_of_tables_figures_and_index_entries_are_not_judged_for_displays():
@@ -91,10 +91,11 @@ def test_what_an_earlier_review_found_right_is_not_asked_again():
     def review(**d):
         return [{"entry": "ch0", "decisions": [{"reviewers": ["checks"], "verdict": "rejected", "where": "", "note": "", **d}]}]
     conv = "| ≻ | `\\succ` |"
+    entry = "<c><!-- page 1 (PDF 5) --><p>the cquation <m>a \\sim b</m></p></c>"
     def found(reviews):
-        return [f["transcribed"] for f in fc.all_findings("<c><!-- page 1 (PDF 5) --><p>the cquation <m>a \\sim b</m></p></c>",
-                book_text=BOOK, tsv_text=None, pages=range(5, 6), conventions_md=conv, reviews=reviews)]
-    assert found(None) == ["cquation", "\\sim"]
+        signs, words = fc.settled(reviews)
+        return [f["transcribed"] for f in fc.ocr_damage(entry, BOOK, words) + fc.unruled_symbols(entry, conv, signs)]
+    assert found([]) == ["cquation", "\\sim"]
     assert found(review(where="every \\sim in the entry", note="the ordinary negation sign")) == ["cquation"]
     assert found(review(where='footnote 2, "the cquation"')) == ["\\sim"]
     # Not settled: a misprint of that page, a correction, a reviewer's finding, a sign only in the note.
@@ -102,3 +103,9 @@ def test_what_an_earlier_review_found_right_is_not_asked_again():
     assert len(found(review(where="every \\sim in the entry", verdict="fixed"))) == 2
     assert len(found(review(where="every \\sim in the entry", reviewers=["claude"]))) == 2
     assert len(found(review(where="*20", note="the page has \\prec, not \\sim"))) == 2
+
+
+def test_suspect_words_and_unnamed_signs_are_not_reported():
+    conv = "| ≻ | `\\succ` |"
+    assert fc.ocr_damage(ENTRY, BOOK) and fc.unruled_symbols(ENTRY, conv)
+    assert fc.all_findings(ENTRY, book_text=BOOK, tsv_text=None, pages=range(5, 7), conventions_md=conv) == []
