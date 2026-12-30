@@ -112,16 +112,15 @@ def test_journal_issue_and_small_words_kept_in_id():
     assert d.record_id == "annalen-der-physik-1910-v17-5"
 
 
-def test_journal_title_always_gives_the_volume_and_issue():
-    def title(t, lang="de", **p):
-        return j(journal(title=t, language=lang, periodical={"title": t.split(",")[0], **p})).record["title"]
-    assert title("Mathematische Annalen", volume="69") == "Mathematische Annalen, Band 69"
-    assert title("Mathematische Annalen.", volume="79", issue="1-2") == "Mathematische Annalen, Band 79, Heft 1-2"
-    assert title("Mathematische Annalen, Band 79", volume="79", issue="3") == "Mathematische Annalen, Band 79, Heft 3"
-    assert title("Annals of Mathematics, Second Series", "en", series="2", volume="14") == "Annals of Mathematics, Second Series, Volume 14"
-    for t, p in (("Mathematische Annalen, Band 69", {"volume": "69"}), ("Acta mathematica 27", {"volume": "27"}),
-                 ("Mathematische Annalen, Band 79, Heft 1 und 2", {"volume": "79", "issue": "1-2"})):
-        assert title(t, **p) == t
+def test_journal_title_gives_series_volume_and_issue_in_english():
+    def title(**p):
+        return j(journal(title="as the scout wrote it", periodical={"title": "Mathematische Annalen", **p})).record["title"]
+    assert title(volume="69") == "Mathematische Annalen, Volume 69"
+    assert title(volume="77", issue="3") == "Mathematische Annalen, Volume 77, Number 3"
+    assert title(volume="79", issue="1-2") == "Mathematische Annalen, Volume 79, Numbers 1–2"
+    assert title(title="Annals of Mathematics", series="2", volume="14") == "Annals of Mathematics, Second Series, Volume 14"
+    assert title(title="Journal", series="B", volume="3") == "Journal, Series B, Volume 3"
+    assert title(volume="1910") == "Mathematische Annalen, 1910"      # named by its year
 
 
 def test_journal_volume_without_periodical_is_turned_back():

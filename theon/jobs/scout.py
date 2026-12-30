@@ -88,18 +88,20 @@ def periodical_of(item: dict) -> dict | None:
     return out if out.get("title") and out.get("volume") else None
 
 
-VOLUME_WORDS = {"de": ("Band", "Heft"), "fr": ("Tome", "Fascicule")}
+ORDINALS = dict(enumerate(("First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth"), 1))
 
 
-def journal_title(title: str, periodical: dict, lang: str) -> str:
-    """The title with its volume and issue: "Mathematische Annalen, Band 69".  The scout writes them as
-    the title page does; a number it left out is added here, since the catalog refuses a title without it."""
-    words = VOLUME_WORDS.get(lang, ("Volume", "Number"))
-    for key, word in zip(("volume", "issue"), words):
-        number = periodical.get(key)
-        if number and not set(re.findall(r"\w+", number.lower())) <= set(re.findall(r"\w+", title.lower())):
-            title = f"{title.rstrip(' .,')}, {word} {number}"
-    return title
+def journal_title(periodical: dict, year: int) -> str:
+    """"Annals of Mathematics, Second Series, Volume 14": a journal volume's title, in English for every
+    journal.  The catalog refuses any other (journalTitle in its scripts/lib.mjs)."""
+    parts = [periodical["title"]]
+    if series := periodical.get("series"):
+        parts.append(f"{ORDINALS[int(series)]} Series" if series.isdecimal() and int(series) in ORDINALS else f"Series {series}")
+    volume = periodical["volume"]
+    parts.append(volume if volume == str(year) else f"Volume {volume}")     # a volume named by its year has no number
+    if issue := periodical.get("issue"):
+        parts.append(f"{'Number' if re.fullmatch(r'[A-Za-z0-9_]+', issue) else 'Numbers'} " + re.sub(r"(\d)-(?=\d)", r"\1–", issue))
+    return ", ".join(parts)
 
 
 def journal_id(periodical: dict, year: int, taken: set[str]) -> str:
@@ -202,7 +204,7 @@ def judge(item: dict, summary: dict, known_scans: set[str], taken_ids: set[str],
         return Decision(ident, False, "the scout proposed it, but " + "; ".join(problems))
 
     if periodical:
-        title = journal_title(title, periodical, lang)
+        title = journal_title(periodical, year)
 
     warnings: list[str] = []
     ia_year = re.match(r"\d{4}", str(summary.get("date") or ""))
