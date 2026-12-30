@@ -54,10 +54,10 @@ finished by the worker that did it:
   corrects apparent misprints of the original with a note at each that gives what was printed
   (a corrected formula also needs a second agent that arrives at the same correction without
   being shown it; otherwise the text stays as printed),
-  looks once more at what is left on the Internet Archive's full-size photographs, opens an
-  issue labelled `question` for what a person must still decide (the transcription keeps the
-  most likely reading meanwhile, with a [?] note on the page where the doubt could change the
-  meaning), and merges (`theon finish BOOK ENTRY PR`).
+  looks once more at what is left, asks people about what they must still decide (see
+  [below](#questions-for-people); the transcription keeps the most likely reading meanwhile, with a
+  [?] note on the page where the doubt could change the meaning), and merges
+  (`theon finish BOOK ENTRY PR`).
 - Doing all of that on the spot, merge included, needs push access to the book repository,
   so only a maintainer's worker does it. `THEON_FINISH=0` stops after opening pull requests.
 - Each `/claim`, `/renew`, `/release` and `/submit` the worker comments makes you a participant in
@@ -76,6 +76,35 @@ finished by the worker that did it:
   not handed in: the job is released with the reason, for a person. A maintainer's worker leaves
   the review jobs of its own entries alone while it finishes them on the spot, and takes one that
   is still open after 12 hours, since that finish must have failed or been stopped.
+
+### Questions for people
+
+Before anyone is asked, an agent goes over the open questions once more (`theon/prompts/recheck.md`), on
+the Internet Archive's full-size photographs where there are any. It compares a doubtful sign with sure
+examples from the whole book, not only from the entry; settles the places where the second reviewer read
+the page differently, which are usually our own misreadings; and drops what is no question for a person.
+A slip the worker cannot mark (PreTeXt allows no note in a bibliography) and that does not touch the
+meaning is recorded in the review, not asked.
+
+Each question that stays becomes a card in the review record: what is asked, the printed page, the words
+before the place, the line on the page, examples to compare, what the text has, lettered answers, and the
+one the AI holds most likely. `theon/questions.py` puts it in one of three issues in the book's repository:
+
+- **Questions from the AI review of ENTRY** (label `question`): what does the page print?
+- **Rules for the whole book** (label `question`): one issue per book, each rule asked once. Another
+  entry that meets the same rule adds a line.
+- **Possible errors of mathematics in ENTRY** (label `mathematics`): for a mathematician.
+
+A comment such as `1A 2B` is an answer, and the fix job is told what the letters stand for. The pictures
+are drawn by `theon/tools/questionsheet.py` and kept in `transcription/review/pictures/`, once the book's
+own check allows them there (the catalog's template). Images that may not be published, such as Google's scans at HathiTrust, stay out of the issue;
+anyone who has the scan draws them with
+
+```sh
+theon questions BOOK [ENTRY]
+```
+
+which writes one sheet per entry, questions and answers included. It works for every book and needs no agent.
 
 ### Fix jobs: does the text say what the scan prints?
 

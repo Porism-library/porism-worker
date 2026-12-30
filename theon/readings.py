@@ -73,8 +73,9 @@ def note_ptx(xml_id: str, note: str, url: str | None = None, *, entry: str = "")
 def with_notes(text: str, eid: str, decisions: list[dict], url: str,
                skip: frozenset[int] | set[int] = frozenset()) -> tuple[str, list[int]]:
     """The entry with a note at each mark that a question of severity `meaning` explains; the
-    other marks, and those in `skip`, are taken out.  Also the numbers of the notes made."""
-    wanted = {d["reading"]: str(d["reader_note"]) for d in questions(decisions)
+    other marks, and those in `skip`, are taken out.  A note links to the issue its question was
+    asked in (`asked`), else to `url`.  Also the numbers of the notes made."""
+    wanted = {d["reading"]: d for d in questions(decisions)
               if d.get("severity") == "meaning" and isinstance(d.get("reading"), int)
               and str(d.get("reader_note") or "").strip()}
     n = max([int(x) for x in NOTE_ID.findall(text)], default=0)
@@ -87,7 +88,7 @@ def with_notes(text: str, eid: str, decisions: list[dict], url: str,
             return ""
         made.append(k)
         n += 1
-        return note_ptx(f"{eid}-reading-{n}", wanted[k], url, entry=text)
+        return note_ptx(f"{eid}-reading-{n}", str(wanted[k]["reader_note"]), wanted[k].get("asked") or url, entry=text)
 
     return MARK.sub(put, text), made
 

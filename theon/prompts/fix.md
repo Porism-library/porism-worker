@@ -147,7 +147,7 @@ A slip of the original to be corrected is a decision of this form:
     correction: 1                # the number in <!-- CORRECTED 1 -->
     source: page                 # page | errata (the author's own list asks for it)
     printed: '\frac{\psi + \bar{\epsilon}}{\Theta} = \bar{\eta}'     # the entry's source, exactly; must stand there once
-    corrected: '\frac{\psi - \bar{\epsilon}}{\Theta} = \bar{\eta}'   # the same with the correction, and nothing else changed
+    corrected: '\frac{\psi - \bar{\epsilon}}{\Theta} = \bar{\eta}'   # the same with the correction, and nothing else changed (in a corrected reference, also the xref's target)
     prints: '$\psi + \bar{\epsilon}$'      # for the note: the smallest piece that shows the slip
     means: '$\psi - \bar{\epsilon}$'
     reason: 'Equations [[ch9-eq-326]] and [[ch9-eq-331]] require the minus sign.'

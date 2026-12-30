@@ -151,3 +151,18 @@ def test_a_note_in_a_table_is_a_table_note():
     out = corrections.made(text, "tables", [d])
     assert "<cell>5627<tn>Corrected (Porism note, not in the original). The original prints 5677" in out
     assert out.endswith("</tn></cell></row></tabular>") and "<fn" not in out
+
+
+def test_a_wrong_reference_is_corrected_with_its_target():
+    text = ('<article><p xml:id="s3">a</p><p xml:id="s4">b</p><p>gegen <xref ref="s4" text="custom">Satz 4</xref>'
+            '<!-- CORRECTED 1 -->.</p></article>')
+    def slip(to="s3"):
+        return word(severity="meaning", printed='<xref ref="s4" text="custom">Satz 4</xref>',
+                    corrected=f'<xref ref="{to}" text="custom">Satz 3</xref>', prints='"Satz 4"', means='"Satz 3"')
+    # The second reviewer gives the words; the target is this decision's.
+    seen = check(place=1, corrected='<xref ref="s4" text="custom">Satz 3</xref>')
+    d = slip()
+    out = settle([d], lambda asked: [seen], text=text)
+    assert '<xref ref="s3" text="custom">Satz 3</xref><fn xml:id="ch9-corrected-1">' in out and d["verdict"] == "misprint"
+    d = slip("s9")
+    assert "Satz 4</xref>" in settle([d], lambda asked: [seen], text=text) and d["verdict"] == "question"

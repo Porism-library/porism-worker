@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path
 
-from theon import __version__, agent, corrections, fixcheck, gh, models, skill, tools
+from theon import __version__, agent, corrections, fixcheck, gh, models, questions, skill, tools
 from theon.catalog import Job, load_reviewers, load_yaml
 from theon.config import Config
 from theon.jobs.entry import Outcome, _link_scan, _read, book_repo, pdf_range, run_validation
@@ -59,7 +59,8 @@ class Request:
     def pages(self) -> set[int]:
         """The PDF pages it names: "PDF 23", or a link to the scan's page in the viewer."""
         text = "\n".join([self.body, *(a for _, a in self.answers)])
-        return ({int(n) for n in re.findall(r"\bPDF\s*(?:pp?\.\s*)?(\d+)", text)}
+        return ({int(n) for n in re.findall(r"\bpage (\d+)(?: of \d+)? of the scan", text)}
+                | {int(n) for n in re.findall(r"\bPDF\s*(?:pp?\.\s*)?(\d+)", text)}
                 | {int(n) + 1 for n in re.findall(r"archive\.org/\S+/page/n(\d+)", text)})
 
 
@@ -88,9 +89,12 @@ def requests_md(requests: list[Request]) -> str:
     out = []
     for r in requests:
         out += [f"# Issue {r.number}: {'an answered question' if r.question else 'a reader’s report'}", "",
-                r.title, "", r.body.strip()[:6000], ""]
+                r.title, "", r.body.strip()[:30000 if r.question else 6000], ""]
         for who, text in r.answers:
             out += [f"## Answer by {who}", "", text.strip()[:3000], ""]
+            letters = questions.chosen(r.body, text)
+            if letters:
+                out += ["The letters stand for:", "", *(f"- {x}" for x in letters), ""]
     return "\n".join(out)
 
 

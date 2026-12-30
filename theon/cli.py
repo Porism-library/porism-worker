@@ -445,6 +445,56 @@ def glyphs_cmd(cfg: Config, args) -> int:
     return 0
 
 
+def questions_cmd(cfg: Config, args) -> int:
+    """Draw the questions the reviews left about a book's entries, for someone with the scan."""
+    from pathlib import Path
+    from theon import catalog, gh, questions, skill, tools
+    from theon.jobs import finish
+    from theon.jobs.entry import book_repo
+    from theon.jobs.review import job_for
+    from theon.sources import fetch
+    from theon.sources.links import ScanLinks
+    cfg.ensure()
+    job = job_for(cfg, args.book, args.entry or "")
+    if job.scan is None:
+        sys.exit(f"the catalog lists no scan of {args.book}")
+    repo = book_repo(cfg, job)
+    if args.entry:
+        entries = [args.entry]
+    else:
+        listing = gh.api(f"repos/{repo}/contents/transcription/review")
+        there = {str(e.get("id")) for e in job.record.get("contents") or []}
+        entries = [f["name"][:-4] for f in listing  # type: ignore[union-attr,index]
+                   if f["name"].endswith(".yml") and f["name"][:-4] in there]
+    try:
+        pdf = fetch.get(cfg, job.scan)
+    except fetch.ScanUnavailable as e:
+        sys.exit(str(e))
+    skill.ensure(cfg, update_pretext=False)
+    survey = catalog.load_yaml(catalog.read_file(repo, "survey.yml")) or {}
+    pages = survey.get("pdf_pages") if isinstance(survey.get("pdf_pages"), int) else None
+    links = ScanLinks.for_scan(job.scan.provider, job.scan.provider_id, pages, job.scan.inserted)
+    out = Path(args.out or f"{args.book}-questions")
+    drawn = 0
+    for eid in entries:
+        record = catalog.load_yaml(catalog.read_file(repo, f"transcription/review/{eid}.yml")) or {}
+        asked = [d for d in record.get("decisions") or [] if isinstance(d, dict) and d.get("verdict") == "question"]
+        cards = [c for d in asked if (c := questions.drawing(d, links, pages, alone=True))]
+        if not cards:
+            continue
+        out.mkdir(parents=True, exist_ok=True)
+        photos = out / "photographs"
+        finish.photographs(job.scan, links, [], photos, more=questions.pages_of(cards))
+        for f in tools.question_pictures(skill.python(cfg), pdf, [
+                {"out": str(out / f"{eid}.png"), "cards": cards, "title": f"{job.title}: questions about {eid}"}],
+                out / f"{eid}.json", photos):
+            print(f)
+            drawn += 1
+    if not drawn:
+        print("nothing to draw: no question there has a place on the page recorded")
+    return 0 if drawn else 1
+
+
 def stop(cfg: Config, args) -> int:
     cfg.ensure()
     (cfg.state / "stop").touch()
@@ -671,6 +721,11 @@ def main(argv: list[str] | None = None) -> None:
     gl.add_argument("--title")
     gl.add_argument("--python", help="a Python with PyMuPDF (default: the skill's)")
     gl.set_defaults(fn=glyphs_cmd)
+    qs = sub.add_parser("questions", help="draw the reviews' open questions beside the scan (no agent, no tokens)")
+    qs.add_argument("book", help="the book's catalog id")
+    qs.add_argument("entry", nargs="?", help="only this entry's")
+    qs.add_argument("--out", help="the folder to write (default: BOOK-questions here)")
+    qs.set_defaults(fn=questions_cmd)
     a = sub.add_parser("add-scan", help="add a scan you downloaded by hand")
     a.add_argument("scan", help="PROVIDER:ID as the catalog records it")
     a.add_argument("file")
