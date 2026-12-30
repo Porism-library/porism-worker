@@ -97,6 +97,10 @@ marks, and a reference to a numbered display of this entry as its `xml:id` in do
     reason: 'Equation [[ch9-eq-331]] requires the minus sign.'   # a formula's only
 ```
 
+The note reads "The original prints (`prints`), an apparent misprint for (`means`). (`reason`)", so give
+`means` as the piece that now stands where `prints` stood, cut to the same size. Where that piece occurs
+more than once near the note, say in `prints` which one it is: `'$x$ in the second denominator'`.
+
 Every issue needs at least one decision, and an issue that names several places needs one for
 each. A fix made on several pages lists them: `pdf_pages: [23, 25]` alongside `pdf_page: 23`. The
 worker compares the entry before and after with your decisions, and stops when a change has no

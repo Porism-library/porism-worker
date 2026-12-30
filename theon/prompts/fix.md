@@ -154,8 +154,13 @@ A slip of the original to be corrected is a decision of this form:
     note: "the full-size zoom shows a plus; (326) follows from (324) only with a minus, and (331) differentiates (325) with one"
 ```
 
-`prints`, `means` and `reason` go into the note: "The original prints (`prints`), an apparent misprint.
-(`reason`)". Put mathematics between dollar signs, a word between quotation marks (`prints: '"tben"'`), and
+`prints`, `means` and `reason` go into the note: "The original prints (`prints`), an apparent misprint
+for (`means`). (`reason`)". The reader sees the corrected text and must learn from the note alone what
+changed: `means` is the piece that now stands where `prints` stood, cut to the same size ($x$ and $z$, or
+$x - a$ and $z - a$). Where that piece occurs more than once near the note, say in `prints` which one it is:
+`'$x$ in the second denominator'`. For something left out, `prints` names it ("no closing parenthesis",
+"no exponent $2$ on the last factor", never only "no exponent" or "nothing after the bracket"), and the
+note leaves `means` away. Do not repeat `means` in the `reason`. Put mathematics between dollar signs, a word between quotation marks (`prints: '"tben"'`), and
 a reference to a numbered display of this entry as its `xml:id` in double square brackets. A misspelled
 word needs no `reason`.
 
