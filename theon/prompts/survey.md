@@ -94,7 +94,8 @@ You have no network access and need none.
      how it should be written in LaTeX.
    - A German book set in Fraktur throughout: that is its typeface, so its text is written in
      ordinary letters, with s for the long s (ſ); the spelling of the time ("Theil", "daß")
-     stays. Say so as a settled rule. Fraktur letters used as mathematical symbols are another
+     stays. Fraktur has one capital for I and J: write the letter the word is spoken with
+     ("Individuum", "Jahr"). Say so as a settled rule. Fraktur letters used as mathematical symbols are another
      matter: they keep their font.
    - A raised decimal point (8·41) is written as an ordinary point on the line, 8.41, in text
      and mathematics, in every book: a modern reader takes 8·41 for a product. Say so as a
