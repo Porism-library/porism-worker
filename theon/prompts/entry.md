@@ -120,6 +120,9 @@ READING
      heading the original does not.
    - Clarity over exact typography: where the original's glyph has several faithful
      renderings, use the plain, standard one.
+   - A raised decimal point (8·41, ·05) is written as an ordinary point on the line (8.41,
+     .05), in text and mathematics. A raised point that multiplies (7·1611 + 3) is `\cdot`,
+     and one in the number of a section, theorem or equation (§ 2·21) stays as printed.
    - When a letter could be Latin or Greek (italic *a* or α, *v* or ν, *u* or υ), settle it
      by the glyph's shape, zoomed, compared with a place where the typeface prints both
      (the conventions file may name one). If the shape does not settle it, list it in the
