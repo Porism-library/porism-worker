@@ -1,27 +1,34 @@
 # porism-worker
 
-The volunteer worker for Porism, a library of public-domain mathematics converted to
-[PreTeXt](https://pretextbook.org). It takes a job from the
-[catalog](https://github.com/porism-library/porism-catalog), does it with
-[scan-to-pretext](https://github.com/porism-library/scan-to-pretext) and the volunteer's own Claude Code or Codex login, and hands the result back as a pull request.
-The command is `theon`.
+The volunteer worker for [Porism](https://porism-library.org), a library of public-domain mathematics converted to
+[PreTeXt](https://pretextbook.org). It takes a job from the [catalog](https://github.com/porism-library/porism-catalog),
+does it with [scan-to-pretext](https://github.com/porism-library/scan-to-pretext) and the volunteer's own Claude Code or
+Codex login, and hands the result back as a pull request. The command is `theon`.
 
-The plan is in the worker plan doc. The Tau Ceti worker is an analogy for it, not a
-template. Accuracy comes before speed: a result that fails its checks goes back, never
-into the library.
+**To lend your AI to Porism, you do not need this page.** Start here instead:
+
+- [Contribute](https://porism-library.org/contribute/): install the worker and start it, on a Mac, Linux or Windows.
+- [Your first job](https://porism-library.org/docs/your-first-job/): one short chapter, from start to finish.
+- [Costs, plans and models](https://porism-library.org/docs/costs-plans-models/) and
+  [When something goes wrong](https://porism-library.org/docs/when-something-goes-wrong/).
+
+The rest of this file is for people who read or change the code. It says how each kind of job works, and why.
+
+Accuracy comes before speed: a result that fails its checks goes back, never into the library.
+[Tau Ceti](https://github.com/TauCetiProject/TauCeti)'s worker is an analogy for this one, not a template.
 
 ## What it does
 
 `theon work --loop` takes one job per round until you stop it; `--once` does one job.
 Kinds of job so far: **entry** (one chapter, article, appendix or preface), **review** (of an
-entry someone else handed in), **figures** (redraw a book's scanned figures in PreFigure),
+entry someone else handed in), **figures** (redraw a book's scanned figures in [PreFigure](https://prefigure.org)),
 **survey** (one per volume) and **scout** (a batch of Internet Archive items from the catalog's
 backlog). A round:
 
 1. Renews the lease on any job this worker holds (every 6 hours, also while a job runs).
 2. Resumes a job it holds; otherwise takes the next open job it can do, preferring a book
    whose scan is already downloaded.
-3. Asks the pacer whether your plan has room (see Usage limits); if not, sleeps until it
+3. Asks the pacer whether your plan has room (see [The pacer](#the-pacer)); if not, sleeps until it
    does, renewing leases meanwhile.
 
 ### Survey, review, transcribe, review: no person in between
@@ -89,24 +96,18 @@ worker closes the pull request and leaves the issues for a person.
 
 ### Books scanned at HathiTrust
 
-Some books have no scan on the Internet Archive, only at HathiTrust, where a person has to download
-the PDF (a whole book can need a member library's login). Give your worker the file, unchanged:
+A person has to download these, and gives the file to their worker with `theon add-scan`
+([how](https://porism-library.org/docs/hathitrust-scans/)). What the code does with it:
 
-    theon add-scan hathitrust:uc1.b4319248 FILE.pdf --certify "who supplies it and why it is free to use"
-
-- The worker keeps a copy without HathiTrust's cover page and stamps, so PDF page N is `seq=N` in
-  HathiTrust's viewer, and links go there. HathiTrust stamps each download with the library and the
-  time, so the catalog pins the sha256 of the page images, not of the file: a second volunteer's
-  own download counts as the same scan.
-- `theon work --loop` offers a book's jobs only to workers that have its scan, so whoever added it
-  does all of them, unless someone else adds their own download. Keep the scan: reviews, figures
-  and later fixes need it too.
-- If the scan lacks a page, scan it from another copy and put it in its place in the PDF, leaving
-  HathiTrust's own pages as they are. The worker tells such pages by their having no stamp; the
-  catalog record lists them (`inserted`, PDF page numbers), so that links still land on the right page.
+- It keeps a copy without HathiTrust's cover page and stamps, so PDF page N is `seq=N` in HathiTrust's viewer, and
+  links go there. HathiTrust stamps each download with the library and the time, so the catalog pins the sha256 of the
+  page images, not of the file: a second volunteer's own download counts as the same scan.
+- `theon work --loop` offers a book's jobs only to workers that have its scan.
+- Pages put in from another copy are told by their having no stamp. The catalog record lists them (`inserted`, PDF
+  page numbers), so that links still land on the right page.
 - If the volume is marked Google-digitized, nothing cut from its page images is published. The book
   repository gets a blank stand-in for each figure (`assets/<entry>-figure-K.pdf` and `.svg`) and
-  where it is in the scan (`.json`); the figures job cuts it again on your machine and publishes
+  where it is in the scan (`.json`); the figures job cuts it again on the volunteer's machine and publishes
   only the redraw.
 
 ### Figures: redrawn in PreFigure, reviewed, swapped in
@@ -236,57 +237,27 @@ A scout job (`theon/jobs/scout.py`) proposes new volumes; it never adds them its
    duplicate with the reason. Merging the pull request is the approval
    and the volumes' rights sign-off.
 
-## Install and run
+## Work on the code
 
-Needs `git`, `gh` (logged in), Claude Code or Codex (logged in, or Claude Code with an [API key](#an-api-key-instead-of-a-plan)), Tesseract, and
-[`uv`](https://docs.astral.sh/uv/). On macOS: `brew install gh tesseract tesseract-lang uv`
-(`tesseract-lang` adds every language besides English; without it the worker skips volumes in
-other languages, and `theon doctor` lists what is missing).
-
-On Ubuntu or Debian: `sudo apt install git gh tesseract-ocr tesseract-ocr-all bubblewrap socat jing
-nodejs npm librsvg2-bin python3-venv python3-dev libcairo2-dev pkg-config` (`bubblewrap` and `socat`
-are for Claude Code's sandbox, the last four for `theon setup`). On
-Ubuntu 24.04 and later (not in WSL2), AppArmor may stop bubblewrap until unprivileged user namespaces
-are allowed.
-
-**Windows:** the worker runs in WSL2, Microsoft's Linux inside Windows. Run `wsl --install` in
-PowerShell as administrator, restart, open Ubuntu, and follow the Linux steps there; Claude Code,
-`gh` and `uv` must be installed and logged in inside Ubuntu, even if Windows has them already. The
-`Windows` workflow checks all of it except the logins on a real Windows machine: install, sandbox,
-`theon setup`, a scan's OCR and validation. The worker does not run on native Windows, because Claude
-Code's sandbox does not (Claude Code 2.1.355 answers "the Windows sandbox is not active on this
-session"), and it never runs an agent without one. Codex has a
-sandbox of its own on native Windows, but the worker's other parts still need Linux or macOS; in WSL2
-Codex uses its Linux sandbox, which the `Windows` workflow checks as well.
+Install the tools that the [Contribute page](https://porism-library.org/contribute/#worker) lists for your system, then
+run the worker from a checkout:
 
 ```sh
-uv tool install git+https://github.com/porism-library/porism-worker@TAG   # the newest release's tag
-theon doctor                 # tools and logins
-theon setup                  # gets the pinned scan-to-pretext, and PreTeXt at the books' version
-theon jobs                   # what is open, and who holds what
-theon work --once --dry-run  # a survey done locally: no claim, no PR, no comments
-theon work --once            # claim one job, do it, submit it
-theon work --loop            # keep going, within the usage you allow, until stopped
-theon --version              # which version this is, down to the commit
-theon work --loop --api --budget 20/day   # the same, billed to your Anthropic API key
-theon usage                  # your plan's usage windows and whether a job would start
-theon stop                   # stop a running worker after its current step
-theon clean                  # delete old logs and job folders, after asking
+uv run --extra test pytest -q            # the tests; they need no login and no AI
+uv run theon doctor                      # tools and logins
+uv run theon setup                       # gets the pinned scan-to-pretext, and PreTeXt at the books' version
+uv run theon work --once --dry-run       # a whole job done locally: no claim, no pull request, no comments
 ```
 
-The [newest release](https://github.com/porism-library/porism-worker/releases/latest) and the
-[Contribute page](https://porism-library.org/contribute/#run) give the first line with its tag
-filled in.
+A dry run uses the plan as a real job does. Work folders and logs are in `~/.local/state/theon/` (`work/`, `logs/`), and a
+dry run's result and pull request text are in `work/<job>/result/`. A later real run reuses the result if it still passes
+the checks, so the agent is not paid for twice. Settings come from the environment and are listed in `theon/config.py`.
 
-**Versions and updates.** The version is the date and UTC time of the commit the worker was built
-from, and the commit itself: `2026.12.23.1608+g122daef` is commit `122daef` of December 23, 2026,
-16:08 UTC. Every merge to `main` is therefore a new version, with no number to raise by hand
-(`theon/version.py`). A merge reaches no volunteer until a maintainer releases it: **Actions → Release →
-Run workflow** runs the tests, tags the newest commit on `main` (`v2026.12.23.1608`) and publishes a
-GitHub Release. `theon doctor`, and `theon work` when it starts and once an hour, say when a newer
-release is out and give the command to install it. To update, stop the worker, run that command, then
-`theon setup`, in case the pinned skills moved. (`uv tool upgrade` does nothing for a worker installed
-from a tag, which never changes.)
+**Windows.** The worker runs in WSL2, not on native Windows, because Claude Code's sandbox does not run there (Claude Code
+2.1.355 answers "the Windows sandbox is not active on this session"), and the worker never runs an agent without one. Codex
+has a sandbox of its own on native Windows, but the worker's other parts still need Linux or macOS. The `Windows` workflow
+checks everything except the logins on a real Windows machine: install, both agents' sandboxes in WSL2, `theon setup`, a
+scan's OCR and validation.
 
 **PreTeXt.** The worker checks transcriptions with the same PreTeXt, and draws figures with the same
 PreFigure, as the books are built with. The catalog names both in its `pretext-version.json`, which the
@@ -295,72 +266,57 @@ The worker's copy is in its own state folder; it neither uses nor changes the Pr
 scan-to-pretext skill keeps for use without the worker. `THEON_PRETEXT` names a checkout to use instead.
 
 Please give the version from `theon --version` when you report a problem.
+**When a job fails** with an error, the worker gives it back with `/release` and the error, does not take it again in this
+run, and goes on to the next job. Three errors in a row stop the loop, since then the trouble is usually this machine.
+Ctrl-C lets the current step finish and then stops; a second Ctrl-C stops at once and gives the job back. Work done so far
+stays in the job's folder.
 
-Ctrl-C lets the current step finish and then stops; a second Ctrl-C stops at once and
-gives the job back with `/release`. Work done so far stays in the job's folder.
+## Versions and releases
 
-If a job fails with an error, the worker gives it back with `/release` and the error, does not
-take it again in this run, and goes on to the next job. Three errors in a row stop the loop, since
-then the trouble is usually this machine.
+The version is the date and UTC time of the commit the worker was built from, and the commit itself:
+`2026.12.23.1608+g122daef` is commit `122daef` of December 23, 2026, 16:08 UTC. Every merge to `main` is therefore a new
+version, with no number to raise by hand (`theon/version.py`). A merge reaches no volunteer until a maintainer releases it:
+**Actions → Release → Run workflow** runs the tests, tags the newest commit on `main` (`v2026.12.23.1608`) and publishes a
+GitHub Release. `theon doctor`, and `theon work` when it starts and once an hour, say when a newer release is out and give
+the command to install it. The Contribute page fills in the newest tag by itself.
 
 ## Which models may write mathematics
 
-Entries, the survey's glyph census, and the review and fix jobs that correct an entry need a strong
-model: Claude Opus 5.5 or later, Claude Fable 5 or later, GPT-6.1 Sol or later, or GPT-6 Astra or later. A
-light model's entry can pass every check and still read look-alike symbols wrongly. Before claiming
-anything, `theon work` asks the agent which model it would run (this costs no tokens) and stops if it is
-below the floor, saying what to add. Some Claude plans start Claude Code on Sonnet: use
-`theon work --loop --model opus`. With Codex, name the model (`--model gpt-6.1-sol`), since its default
-changes between releases. A run also stops if another model answers part-way.
+Entries, the survey's glyph census, and the review and fix jobs that correct an entry need a strong model. The floor is the
+list in `theon/models.py`, and [Costs, plans and
+models](https://porism-library.org/docs/costs-plans-models/#which-models-can-do-the-work) says it in words: when you
+change one, change the other. A light model's entry can pass every check and still read look-alike symbols wrongly.
 
-To spend less, let Sonnet do the transcribing and keep the strong model for everything else:
-`theon work --loop --model opus --transcriber sonnet` (or `THEON_TRANSCRIBER=sonnet`; Sonnet 5.6 or later). The
-pull request names Sonnet, and whoever reviews it is told to look more closely: every look-alike letter, and where
-each bar, root and bracket ends. In trials on two chapters Sonnet read as well as Opus, and the whole job, review included,
-cost 22% less ($7.98 against $10.20 at list prices). In a third chapter it mixed up a and α.
+Before claiming anything, `theon work` asks the agent which model it would run (this costs no tokens) and stops if it is
+below the floor, saying what to add. A run also stops if another model answers part-way. Scouting and figures jobs run on
+any model. `--dry-run` does too, so that models can be compared with `theon score`; what a lighter model wrote in a dry run
+is never handed in. Every pull request names the agent and the model that made it.
 
-Scouting and figures jobs run on any model (`--kinds figures,scout`). `--dry-run` does too, so that models can be
-compared with `theon score`; what a lighter model wrote in a dry run is never handed in. The floor is the list in
-`theon/models.py`. Every pull request names the agent and the model that made it.
+`--transcriber sonnet` (or `THEON_TRANSCRIBER`; Sonnet 5.6 or later) gives only the transcribing to Sonnet
+([how](https://porism-library.org/docs/costs-plans-models/#which-models-can-do-the-work)). The pull request names Sonnet, and
+whoever reviews it gets `theon/prompts/review-closely.md`: every look-alike letter, and where each bar, root and bracket
+ends. In trials on two chapters Sonnet read as well as Opus, and the whole job, review included, cost 22% less ($7.98 against
+$10.20 at list prices). In a third chapter it mixed up a and α.
 
-## Claude Code or Codex
+## How Codex differs
 
-The worker runs Claude Code unless told otherwise: `theon work --agent codex` (or
-`THEON_AGENT=codex`) runs Codex instead, with the volunteer's ChatGPT plan. Install it with
-`npm i -g @openai/codex` or `brew install codex`, log in with `codex login`, and check with
-`theon doctor --agent codex`. Without a `codex` on PATH the worker uses the copy inside the
-Codex or ChatGPT app on macOS, if there is one; `THEON_CODEX` names another. Choose a strong model with `--model`: in the trials on Hardy's
-chapter II a light model misread look-alike relation signs (≻ as >, ≼ as ≺) that a strong
-one read correctly. The volunteer's own Codex settings are ignored, so without a
-choice Codex's own default model runs, which can be its most expensive one (in Codex 0.179 it
-is GPT-6.3 Astra).
+`--agent codex` runs Codex instead of Claude Code ([how to set it up](https://porism-library.org/docs/codex/)). Inside the
+worker, these things differ:
 
-**Fixing the model and effort.** Set both to hold every Codex run to one model and one
-reasoning effort, for every job kind, retry and review:
-
-```sh
-export THEON_CODEX_MODEL=gpt-6.1-sol THEON_CODEX_EFFORT=medium
-theon doctor --agent codex      # shows the choice, and whether Codex knows it
-```
-
-`--model` and `--effort` do the same for one command with `--agent codex`. The variables also
-cover the Codex reviewer that checks Claude Code's entries, which `--model` does not. The
-worker never falls back to another model: an unknown model or effort is refused before a job
-is claimed, Codex's fast mode is off, and a run stops if OpenAI's server answers with a
-different model. This matters on plans that show no usage meter and charge credits only for
-heavier models. Reviews by Claude Code are separate; `THEON_REVIEWERS=codex` leaves them out.
-
-What differs with Codex:
-
+- **Finding it.** Without a `codex` on PATH the worker uses the copy inside the Codex or ChatGPT app on macOS, if there is
+  one; `THEON_CODEX` names another.
+- **Model and effort.** The volunteer's own Codex settings are ignored, so without a choice Codex's own default model would
+  run, which changes between releases. The worker never falls back to another model: an unknown model or effort is refused
+  before a job is claimed, Codex's fast mode is off, and a run stops if OpenAI's server answers with a different model.
+  `THEON_CODEX_MODEL` and `THEON_CODEX_EFFORT` also cover the Codex reviewer that checks Claude Code's entries, which
+  `--model` does not. Reviews by Claude Code are separate; `THEON_REVIEWERS=codex` leaves them out.
 - **Permissions.** Codex's sandbox limits writing to the job's folder and cuts off the
   network, but it cannot hold the agent to named files and commands as Claude Code's rules
   do, and it lets the agent read files elsewhere on the machine. So the worker snapshots the
   job's folder before each run and fails the run if any file outside the job's list changed;
-  the job's own checks still apply. The container sandbox (see Safety) matters more here.
-- **Usage.** Read from `codex app-server` (`account/rateLimits/read`). The pacer treats
-  whichever windows the plan has (five hours, a week, or another length) like Claude's, with
-  the same `--max` and `--pace`; `theon usage --agent codex` shows them. Credits spent by
-  heavier models are not in this reading.
+  the job's own checks still apply. The container sandbox (see [Safety](#safety)) matters more here.
+- **Usage.** Read from `codex app-server` (`account/rateLimits/read`). The pacer treats whichever windows the plan has (five
+  hours, a week, or another length) like Claude's. Credits spent by heavier models are not in this reading.
 - **Cost.** Codex reports tokens, not dollars, and has no budget cap, so `--max-usd` does
   nothing; the job records and pull requests carry the tokens instead.
 - **Prompts.** The same prompts, with a preamble for Codex: it has no file-reading tool, so
@@ -387,41 +343,27 @@ take, and deletes them if you answer `y`.
 - The folder of a job that never finished goes too, once it has been idle that long. If you take that job again, it
   starts from the beginning.
 
-## Usage limits
+## The pacer
 
-The worker never spends past the share of your Claude plan you allow. For each usage
-window (the rolling five hours and the week), a job starts only while the share used is
-below a budget for the time elapsed in the window, with 5% kept free for the job itself
-(`--margin`). The default is a flat 50% (`--max 50`). `--pace 0:10,50:40,100:60` is a
-curve instead: 10% at once, 40% by half-way, 60% by the end. A window whose use cannot
-be read counts as full. Usage is read from Claude Code itself: the rate-limit events in
-each agent run's output, and `claude -p /usage` when no fresh reading is at hand. The
-rule follows Tau Ceti's worker; the code is written fresh.
+[Costs, plans and models](https://porism-library.org/docs/costs-plans-models/#how-much-of-your-plan-it-uses) explains
+`--max` and `--pace` to volunteers. In the code (`theon/pacer.py`), a job starts only while the share used of each usage
+window is below a budget for the time elapsed in the window, with 5% kept free for the job itself (`--margin`). A window
+whose use cannot be read counts as full. Usage is read from Claude Code itself: the rate-limit events in each agent run's
+output, and `claude -p /usage` when no fresh reading is at hand. The rule follows Tau Ceti's worker; the code is written
+fresh.
 
 Claude's and Codex's plans are counted separately. The limit holds for both: when the plan
 of the second reviewer is full, that review is skipped and the other one goes ahead.
 
-`--job 1` (an issue number or job id) or `--book <id>` picks a job; `--model` picks the
-model. Work folders and logs are in `~/.local/state/theon/` (`work/`, `logs/`; `theon clean` deletes old ones). A dry
-run's result, and its pull request text, are in `work/<job>/result/`; a later real run
-reuses its survey if it still passes the checks, so the agent is not paid for twice.
-
 ## An API key instead of a plan
 
-With a key from the [Claude Console](https://platform.claude.com) Claude Code bills every token, so the
-worker uses one only when you say so and say how much it may spend:
+[Costs, plans and models](https://porism-library.org/docs/costs-plans-models/#paying-with-an-api-key) explains `--api` and
+`--budget` to volunteers, and the Contribute page shows [how to claim a plan's monthly
+credits](https://porism-library.org/contribute/#api-credits). In the code (`theon/billing.py`):
 
-```sh
-export ANTHROPIC_API_KEY=...          # or THEON_ANTHROPIC_API_KEY, which your own Claude Code never sees
-theon doctor --api --budget 20/day    # does the API take the key?
-theon work --loop --api --budget 20/day
-theon usage --api --budget 20/day     # what was spent, and how long an entry fits
-```
-
-- **Credits you may already have.** Claude Max, Ultra and Team plans [include monthly API
-  credits](https://support.claude.com/en/articles/17154008-monthly-api-credits-for-max-ultra-and-team-plans), which must
-  be claimed and expire each month. Anthropic says that they cover `claude -p`, which is what the worker runs, when it uses a
-  key from the Console organization linked to the plan.
+- **The key** is `ANTHROPIC_API_KEY`, or `THEON_ANTHROPIC_API_KEY`, which the volunteer's own Claude Code never sees.
+  `theon doctor --api --budget 20/day` asks the API whether it takes the key. Anthropic says that a plan's monthly credits cover
+  `claude -p`, which is what the worker runs, when the key comes from the Console organization linked to the plan.
 - **The budget** is `20/day`, `100/week` or `300/month` (the last 24 hours, 7 days or 30 days), several
   of these with commas, or `50` for this run of the worker in all, which stops the loop when it is
   spent. `THEON_BILLING=api` and `THEON_BUDGET=20/day` say the same for every command.
@@ -465,18 +407,9 @@ worker sets its permissions itself, whatever the volunteer's own Claude Code set
 Claude Code's sandbox is not a security boundary on its own. Running the agent phase
 inside a container (as Tau Ceti's `--bubble` does) is planned next.
 
-## Next
-
-- The container sandbox.
-
-## License
-
-Apache License 2.0 (see `LICENSE`). scan-to-pretext is GPL and is run as a separate program,
-never vendored.
-
 ## Close-ups (a trial)
 
-On the Annals volume an entry cost about $2.85 and 90 turns, and two thirds of the cost was
+On the Annals volume an entry cost about $2.85 with Claude and 90 turns, and two thirds of the cost was
 context read again on every turn. Most turns were zooms: one turn to cut the image and one to
 open it, about three zooms a page. With `THEON_CLOSEUPS=1` an entry job renders every page of
 the entry at double size before the agent starts (`transcription/entries/<id>/closeups/`,
@@ -506,7 +439,7 @@ reviewer who follows the rule cannot see it. Two things guard against that:
 ## Long entries in parts
 
 Every turn of a session reads the whole session again, so a long chapter costs more than its
-length ($8 to $12, against $1 to $3 for a short entry). With `THEON_WINDOW_PAGES=8` an entry
+length (with Claude, $8 to $12, against $1 to $3 for a short entry). With `THEON_WINDOW_PAGES=8` an entry
 of 12 pages or more is cut into windows of about 8 pages. Each is transcribed by a fresh
 session that gets the last paragraphs of the part before it, the elements still open there,
 every `xml:id` used so far and the earlier parts' notes. The entry is the parts set one after
@@ -576,3 +509,7 @@ corrects and modernises, which the fidelity rule forbids.
 turns, cost, tokens read from cache (the context carried from turn to turn), peak context, and
 how many zooms, contact sheets and page images it opened.
 
+## License
+
+Apache License 2.0 (see `LICENSE`). scan-to-pretext is GPL and is run as a separate program,
+never vendored.
