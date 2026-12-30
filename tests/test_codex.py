@@ -139,6 +139,46 @@ def test_scan_project_without_text_is_made_again(tmp_path, monkeypatch):
     assert made and not project.exists()        # removed, then made again (here by the stub)
 
 
+def _german_scan(tmp_path, monkeypatch, conf):
+    """prepare() for a German scan that Tesseract reads with the given confidence per language."""
+    from theon.jobs import survey
+    made = []
+
+    def layout(cfg, pdf, project, model, lang):
+        made.append(lang)
+        t = project / "transcription"
+        t.mkdir(parents=True)
+        rows = ["page\tconf\ttext"] + [f"{p}\t{conf[lang]}\tWachſen" for p in range(1, 7) for _ in range(25)]
+        (t / "original-ocr.tsv").write_text("\n".join(rows))
+        (t / "original.txt").write_text(f"Wachſen {lang}")
+    monkeypatch.setattr(survey.skill, "new_transcription", layout)
+    monkeypatch.setattr(survey.tesseract, "has", lambda lang: True)
+
+    class Job:
+        language = "de"
+        slug = "x"
+    project = tmp_path / "scan"
+    for _ in range(2):                          # the second time finds the layout made
+        survey.prepare(None, Job(), tmp_path / "a.pdf", "m", project=project)
+    assert not (tmp_path / "scan-as-german").exists()
+    return made, (project / "transcription" / "original.txt").read_text()
+
+
+def test_a_german_scan_that_reads_badly_is_read_as_fraktur(tmp_path, monkeypatch):
+    made, text = _german_scan(tmp_path, monkeypatch, {"deu": 75, "frk": 90})
+    assert made == ["deu", "frk"] and text == "Wachsen frk"
+
+
+def test_a_scan_that_reads_no_better_as_fraktur_stays_german(tmp_path, monkeypatch):
+    made, text = _german_scan(tmp_path, monkeypatch, {"deu": 75, "frk": 60})
+    assert made == ["deu", "frk"] and text == "Wachſen deu"
+
+
+def test_a_german_scan_that_reads_well_is_read_once(tmp_path, monkeypatch):
+    made, _ = _german_scan(tmp_path, monkeypatch, {"deu": 93})
+    assert made == ["deu"]
+
+
 def test_link_scan_replaces_stale_links(tmp_path):
     from theon.jobs.entry import _link_scan
     scan = tmp_path / "scan" / "transcription"

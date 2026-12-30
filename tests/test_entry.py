@@ -80,7 +80,7 @@ def test_coverage_takes_the_scans_f_for_a_long_s():
     """The 1637 pages of Descartes's Geometry: the text layer has every long s as f."""
     scan = {1: "problefmes eftoit lefquelles connoift " * 5 + "foible sage " * 5}
     assert coverage(_tsv(scan), range(1, 2), "problesmes estoit lesquelles connoist foible sage")["overall"] == 1
-    assert coverage(_tsv(scan), range(1, 2), "probleſmes eſtoit leſquelles connoiſt foible ſage")["overall"] == 0.833
+    assert coverage(_tsv(scan), range(1, 2), "probleſmes eſtoit leſquelles connoiſt foible ſage")["overall"] == 1
     # Only that way round, and a word left out is still missed.
     assert coverage(_tsv({1: "soible estoit " * 10}), range(1, 2), "foible eftoit")["overall"] == 0
     assert coverage(_tsv(scan), range(1, 2), "problesmes estoit foible sage")["overall"] == 0.667

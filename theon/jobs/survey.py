@@ -69,7 +69,53 @@ def _prepare(cfg: Config, job: Job, pdf: Path, model_label: str, project: Path) 
             shutil.rmtree(project)              # a half-made project from an interrupted run
         lang = tesseract.lang_for(job.language)
         skill.new_transcription(cfg, pdf, project, model_label, lang)
+    if tesseract.lang_for(job.language) == "deu":
+        _in_fraktur(cfg, pdf, model_label, project)
     return project
+
+
+def _confidence(project: Path) -> float | None:
+    tsv = project / "transcription" / "original-ocr.tsv"
+    return ocr_quality(tsv.read_text(errors="replace")).get("median_prose_confidence") if tsv.exists() else None
+
+
+def _in_fraktur(cfg: Config, pdf: Path, model_label: str, project: Path) -> None:
+    """Read a German scan again with the data for Fraktur when the ordinary German data reads
+    it badly, and keep the reading Tesseract is surer of.  Dedekind's Stetigkeit (1872) reads
+    at 75 as German, below what a survey takes, and above 90 as Fraktur, from the same scan.
+
+    The second reading gets plain s for the long s, as the transcription does.  A file in the
+    project says that this was tried, so that later jobs do not try again on a scan that is simply bad."""
+    tried = "fraktur-tried"
+    before = _confidence(project)
+    if before is None or before >= MIN_PROSE_CONFIDENCE or (project / "transcription" / tried).exists():
+        return
+    lang = next((l for l in tesseract.FRAKTUR if tesseract.has(l)), None)
+    if lang is None:
+        print("The scan reads badly as modern German type. If it is printed in Fraktur, "
+              + tesseract.missing_message(tesseract.FRAKTUR[0]), flush=True)
+        return
+    print(f"The scan reads badly as modern German type (median confidence {before}); trying Fraktur ...", flush=True)
+    german = project.with_name(project.name + "-as-german")
+    shutil.rmtree(german, ignore_errors=True)
+    project.rename(german)
+    try:
+        skill.new_transcription(cfg, pdf, project, model_label, lang)
+        after = _confidence(project)
+    except BaseException:
+        shutil.rmtree(project, ignore_errors=True)
+        german.rename(project)
+        raise
+    if after is not None and after > before:
+        for name in ("original-ocr.tsv", "original.txt"):
+            f = project / "transcription" / name
+            f.write_text(f.read_text(errors="replace").replace("ſ", "s"))
+        shutil.rmtree(german)
+    else:
+        shutil.rmtree(project)
+        german.rename(project)
+    (project / "transcription" / tried).write_text(f"median prose confidence: {before} as German, {after} as Fraktur\n")
+    print(f"Median confidence as Fraktur: {after}", flush=True)
 
 
 def page_texts(project: Path, name: str = "original.txt") -> list[str] | None:

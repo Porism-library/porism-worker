@@ -13,6 +13,11 @@ from pathlib import Path
 from theon.config import TESSERACT_LANG
 
 
+# Data for German in Fraktur, the better first: script/Fraktur more often reads "nicht" as "niht".
+# Homebrew's tesseract-lang has both; on Debian, tesseract-ocr-frk and tesseract-ocr-script-frak.
+FRAKTUR = ("frk", "script/Fraktur")
+
+
 def lang_for(language: str | None) -> str:
     """The Tesseract language for a catalog language code (eng when unknown)."""
     return TESSERACT_LANG.get(language or "en", "eng")
