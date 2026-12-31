@@ -27,7 +27,7 @@ from pathlib import Path
 from theon import __version__, agent, gh, skill
 from theon.catalog import Job, Scan, load_yaml, read_file
 from theon.config import Config, public_domain_cutoff
-from theon.record import dumps, yaml
+from theon.record import dumps, load_written, yaml
 from theon.sources import fetch, ia_check
 from theon.sources.links import ScanLinks
 
@@ -402,7 +402,7 @@ def run(cfg: Config, job: Job, *, model: str | None = None, dry_run: bool = Fals
         made_by += f", {res.agent or 'Claude Code'}" + (f" ({res.model})" if res.model else "")
         read = {}
         if out.exists():
-            read = {str(i.get("ia_id")): i for i in (yaml().load(out.read_text()) or {}).get("items") or []}
+            read = {str(i.get("ia_id")): i for i in (load_written(out) or {}).get("items") or []}
         for ident in pending:
             item = read.get(ident)
             if item is None:

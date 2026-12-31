@@ -15,6 +15,7 @@ from pathlib import Path
 
 from theon import agent, skill, tools
 from theon.catalog import Job, choose_scan, load_yaml, read_file
+from theon.record import load_written
 from theon.config import Config
 from theon.jobs.entry import _link_scan, book_repo, pdf_range
 
@@ -101,7 +102,7 @@ def run(cfg: Config, job: Job, ref: str, *, tag: str = "", conventions_ref: str 
     if (work / "source" / "entries" / f"{eid}.ptx").read_bytes() != before:
         log("warning: the reviewer changed the transcription; its findings are kept, the change is not")
     findings_file = rdir / "findings.yml"
-    findings = load_yaml(findings_file.read_text()) if findings_file.exists() else None
+    findings = load_written(findings_file) if findings_file.exists() else None
     out_dir = cfg.state / "reviews"
     out_dir.mkdir(parents=True, exist_ok=True)
     result = {"book_id": job.book_id, "entry": eid, "reviewed": sha, "agent": cfg.agent, "model": res.model,
@@ -148,7 +149,7 @@ def run_survey(cfg: Config, book_id: str, ref: str, *, tag: str = "", model: str
     res = agent.run(prompt, work, logfile, readable=[cfg.skill], writable=["transcription/review/**"],
                     commands=[scan_cmd], model=model, max_usd=max_usd, backend=cfg.agent)
     findings_file = rdir / "findings.yml"
-    findings = load_yaml(findings_file.read_text()) if findings_file.exists() else None
+    findings = load_written(findings_file) if findings_file.exists() else None
     out_dir = cfg.state / "reviews"
     out_dir.mkdir(parents=True, exist_ok=True)
     result = {"book_id": book_id, "survey_ref": ref, "agent": cfg.agent, "model": res.model, "ok": res.ok,

@@ -1,3 +1,5 @@
+import pytest
+
 from theon.record import dumps, merge_contents, yaml
 
 REC = """id: hardy
@@ -50,3 +52,50 @@ def test_pages_that_are_not_a_range_are_left_out():
     got = {e["id"]: e.get("pages") for e in rec["contents"]}
     assert got == {"works": None, "ch1": "1-55", "intro": "xv", "pref": "[v]-[viii]", "toc": None}
     assert "unnumbered" not in dumps(rec)
+
+
+# What an agent wrote about Riemann's Selbstanzeige: primes of LaTeX as they are, in single quotes.
+WITH_PRIMES = r"""entry: ch5
+decisions:
+  - pdf_page: 103
+    where: "Anmerkung (2), 'in dem Viereck'"
+    printed: 'a_{\gamma}'
+    reason: 'The list names $\alpha_{\beta}, \ldots, \alpha'_{\gamma'}$ of Anmerkung (1).'
+    means: '$f''$ and $g'$'
+    note: 'it''s right, on
+      two lines'
+    prints: 'x''y'        # a comment
+  - 'a list's item'
+summary: "Both are slips."
+"""
+
+
+def test_apostrophes_in_single_quotes_are_mended(tmp_path):
+    from theon.record import load_written, yaml
+    with pytest.raises(Exception):
+        yaml().load(WITH_PRIMES)
+    f = tmp_path / "resolution.yml"
+    f.write_text(WITH_PRIMES)
+    d, item = load_written(f)["decisions"]
+    assert d["reason"] == r"The list names $\alpha_{\beta}, \ldots, \alpha'_{\gamma'}$ of Anmerkung (1)."
+    assert d["means"] == "$f''$ and $g'$"            # a double prime stays one
+    assert d["note"] == "it's right, on two lines" and d["prints"] == "x'y" and d["printed"] == r"a_{\gamma}"
+    assert d["where"] == "Anmerkung (2), 'in dem Viereck'" and item == "a list's item"
+    assert yaml().load(f.read_text())["decisions"][0]["means"] == "$f''$ and $g'$"      # mended in the file too
+
+
+def test_a_string_that_ends_in_a_prime_and_one_over_several_lines(tmp_path):
+    from theon.record import parse_written
+    data, _ = parse_written("means: '$\\alpha''\nwhy: 'the root's sign,\n  and its root''s'\nn: 1\n")
+    assert data == {"means": "$\\alpha'", "why": "the root's sign, and its root''s", "n": 1}
+
+
+def test_a_list_that_parses_is_left_alone_and_a_broken_one_still_fails(tmp_path):
+    from theon.record import load_written
+    f = tmp_path / "x.yml"
+    f.write_text("a: 'it''s'   # as it's written\n")
+    assert load_written(f) == {"a": "it's"} and f.read_text() == "a: 'it''s'   # as it's written\n"
+    f.write_text("a: [1, 2\nb: 'it's'\n")
+    with pytest.raises(Exception):
+        load_written(f)
+    assert f.read_text() == "a: [1, 2\nb: 'it's'\n"

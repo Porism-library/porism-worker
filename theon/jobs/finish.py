@@ -24,7 +24,7 @@ from pathlib import Path
 from theon import agent, corrections, gh, models, questions as asking, readings, skill, tools
 from theon.catalog import Job, load_yaml
 from theon.config import Config
-from theon.record import dumps
+from theon.record import dumps, load_written
 
 PILOT_RULES = ("This is the book's first entry (its pilot): the entries after it are transcribed "
                "in parallel and follow conventions.md alone. Where a finding shows a book-wide "
@@ -215,7 +215,7 @@ def second_look(cfg: Config, work: Path, eid: str, text: str, asked: list[dict],
                     writable=["transcription/second/**"], commands=[cmd], model=model, max_usd=max_usd,
                     backend=cfg.agent, floor=True)
     try:
-        got = load_yaml((out / "checks.yml").read_text()) if res.ok else None
+        got = load_written(out / "checks.yml") if res.ok else None
     except Exception:  # noqa: BLE001  (not there, or not YAML: nothing is confirmed)
         got = None
     return [c for c in (got.get("checks") if isinstance(got, dict) else None) or [] if isinstance(c, dict)]
@@ -254,7 +254,7 @@ def last_look(work: Path, eid: str, text: str, decisions: list[dict], run_agent,
     new_text = entry.read_text() if entry.exists() else text
     entry.write_text(text)
     try:
-        got = load_yaml(resolution.read_text()) if done else None
+        got = load_written(resolution) if done else None
     except Exception:  # noqa: BLE001  (a file that no longer parses: the first answer stands)
         got = None
     found = (got.get("decisions") if isinstance(got, dict) else None) or []
@@ -476,7 +476,7 @@ def run(cfg: Config, book_id: str, eid: str, pr: int, *, reviewers=("claude", "c
     res = agent.run(prompt_text(eid, pilot, proposed), work, logfile, readable=[cfg.skill], writable=writable,
                     commands=[scan_cmd], model=model, max_usd=max_usd, backend=cfg.agent, floor=True)
     resolution_file = rdir / "resolution.yml"
-    resolution = load_yaml(resolution_file.read_text()) if resolution_file.exists() else None
+    resolution = load_written(resolution_file) if resolution_file.exists() else None
     if not (res.ok and isinstance(resolution, dict)):
         return {"ok": False, "message": "the fixing agent wrote no resolution.yml", "log": str(logfile)}
     decisions = [d for d in resolution.get("decisions") or [] if isinstance(d, dict)]
@@ -806,7 +806,7 @@ def run_survey(cfg: Config, job: Job, pr: int, *, merge: bool = True, model: str
                         writable=["transcription/survey.yml", "transcription/zoom/**", "transcription/review/**"],
                         commands=[scan_cmd], model=model, max_usd=max_usd, backend=cfg.agent, floor=True)
         rfile = rdir / "survey-resolution.yml"
-        resolution = load_yaml(rfile.read_text()) if rfile.exists() else None
+        resolution = load_written(rfile) if rfile.exists() else None
         if not (res.ok and isinstance(resolution, dict)):
             return {"ok": False, "message": "the fixing agent wrote no survey-resolution.yml"}
         decisions = [d for d in resolution.get("decisions") or [] if isinstance(d, dict)]

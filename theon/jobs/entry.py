@@ -29,6 +29,7 @@ from pathlib import Path
 
 from theon import __version__, agent, markup, models, skill, tesseract, tools, windows
 from theon.catalog import Job, load_yaml, read_file
+from theon.record import parse_written
 from theon.checks import PROSE_WORD
 from theon.config import Config
 from theon.sources import fetch
@@ -192,7 +193,7 @@ class LeftOut:
 def left_out(text: str | None) -> list[LeftOut]:
     """left-out.yml as the agent wrote it; anything unusable in it is passed over."""
     try:
-        rows = load_yaml(text or "") or []
+        rows = parse_written(text or "")[0] or []
     except Exception:  # noqa: BLE001 - whatever the parser says, it counts for nothing
         return []
     out = []

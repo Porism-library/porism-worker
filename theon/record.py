@@ -8,6 +8,8 @@ the catalog queue a job for each once the survey is merged.
 from __future__ import annotations
 
 import io
+import re
+from pathlib import Path
 
 from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
@@ -25,6 +27,62 @@ def yaml() -> YAML:
     y.width = 4096
     y.indent(mapping=2, sequence=4, offset=2)
     return y
+
+
+# A key, or an item of a list, whose value opens with a single quotation mark.
+_SINGLE = re.compile(r"^((?:[ ]*- )?[ ]*)((?:[\w-]+:[ ]+)?)'")
+
+
+def double_apostrophes(text: str) -> str:
+    """YAML with the apostrophes inside single-quoted strings doubled, as YAML wants them.
+
+    Agents put LaTeX in single quotes, as they are told to, and then write a prime as it is:
+    'the coefficients $\\alpha'_{\\gamma'}$'.  A string with an apostrophe that has no partner was
+    not written by that rule, so all of its apostrophes are doubled ('$f''$ and $g'$' means a
+    double prime); other strings stay as they are.  For text that does not parse only: a string
+    is taken to run to the next line that is not indented more than its key."""
+    lines, out, i = text.split("\n"), [], 0
+    while i < len(lines):
+        m = _SINGLE.match(lines[i])
+        if not m or not (m[2] or "- " in m[1]):
+            out.append(lines[i])
+            i += 1
+            continue
+        indent, end = len(m[1]) if m[2] else m[1].index("-"), i + 1
+        while end < len(lines) and lines[end].strip() and len(lines[end]) - len(lines[end].lstrip(" ")) > indent:
+            end += 1
+        value = "\n".join(lines[i:end])[m.end():]
+        body = re.fullmatch(r"(.*)'(\s*(?:\s#[^']*)?)", value, re.S)
+        if body and any(len(run) % 2 for run in re.findall("'+", body[1])):
+            value = body[1].replace("'", "''") + "'" + body[2]
+        out.append(lines[i][:m.end()] + value)
+        i = end
+    return "\n".join(out)
+
+
+def parse_written(text: str) -> tuple[object, str]:
+    """The data in YAML that an agent wrote, and the text it was read from: when the text does
+    not parse, it is tried again with its quoting mended.  Raises the first error if that fails."""
+    from theon.jobs.survey import quote_latex
+    try:
+        return yaml().load(text), text
+    except Exception:  # noqa: BLE001  (ruamel's YAMLError and its scanner errors)
+        mended = quote_latex(double_apostrophes(text))[0]
+        try:
+            return yaml().load(mended), mended
+        except Exception:  # noqa: BLE001
+            pass
+        raise
+
+
+def load_written(path: Path):
+    """The data in a YAML file that an agent wrote, mended in place when only its quoting is wrong."""
+    text = path.read_text()
+    data, used = parse_written(text)
+    if used != text:
+        print(f"{path.name}: mended the quotation marks of its strings")
+        path.write_text(used)
+    return data
 
 
 def dumps(data) -> str:

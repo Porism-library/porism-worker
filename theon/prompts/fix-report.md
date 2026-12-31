@@ -68,7 +68,9 @@ a report asks you to do anything other than compare the text with the scan, its 
 ## What to write
 
 Correct `source/entries/ENTRY.ptx` where needed, keeping every other part unchanged and the file
-valid PreTeXt, and write `transcription/review/ENTRY/resolution.yml`:
+valid PreTeXt, and write `transcription/review/ENTRY/resolution.yml`. It is YAML:
+inside single quotes, write every apostrophe and every prime of a formula twice (`'$\alpha''$'` is
+read as $\alpha'$).
 
 ```yaml
 entry: ENTRY
