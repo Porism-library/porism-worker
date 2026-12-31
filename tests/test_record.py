@@ -90,6 +90,16 @@ def test_a_string_that_ends_in_a_prime_and_one_over_several_lines(tmp_path):
     assert data == {"means": "$\\alpha'", "why": "the root's sign, and its root''s", "n": 1}
 
 
+def test_a_lone_double_mark_in_a_broken_list_is_not_guessed_at(tmp_path):
+    from theon.record import load_written
+    f = tmp_path / "x.yml"
+    broken = "printed: '$b_{\\iota}$'\ncorrected: '$b_{\\iota''}$'\nreason: '$a'$ is meant'\n"
+    f.write_text(broken)
+    with pytest.raises(Exception):      # a double prime, or a prime written by YAML's rule?
+        load_written(f)
+    assert f.read_text() == broken
+
+
 def test_a_list_that_parses_is_left_alone_and_a_broken_one_still_fails(tmp_path):
     from theon.record import load_written
     f = tmp_path / "x.yml"

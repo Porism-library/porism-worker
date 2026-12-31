@@ -33,14 +33,16 @@ def yaml() -> YAML:
 _SINGLE = re.compile(r"^((?:[ ]*- )?[ ]*)((?:[\w-]+:[ ]+)?)'")
 
 
-def double_apostrophes(text: str) -> str:
+def double_apostrophes(text: str) -> str | None:
     """YAML with the apostrophes inside single-quoted strings doubled, as YAML wants them.
 
     Agents put LaTeX in single quotes, as they are told to, and then write a prime as it is:
     'the coefficients $\\alpha'_{\\gamma'}$'.  A string with an apostrophe that has no partner was
     not written by that rule, so all of its apostrophes are doubled ('$f''$ and $g'$' means a
-    double prime); other strings stay as they are.  For text that does not parse only: a string
-    is taken to run to the next line that is not indented more than its key."""
+    double prime).  '$f''$' alone could be a double prime, or a prime written by the rule: None
+    then, since a guess could put a wrong formula into a book.  Between letters (it''s) it is an
+    apostrophe.  For text that does not parse only: a string is taken to run to the next line that
+    is not indented more than its key."""
     lines, out, i = text.split("\n"), [], 0
     while i < len(lines):
         m = _SINGLE.match(lines[i])
@@ -55,6 +57,8 @@ def double_apostrophes(text: str) -> str:
         body = re.fullmatch(r"(.*)'(\s*(?:\s#[^']*)?)", value, re.S)
         if body and any(len(run) % 2 for run in re.findall("'+", body[1])):
             value = body[1].replace("'", "''") + "'" + body[2]
+        elif body and "''" in re.sub(r"(?<=[^\W\d_])''(?=[^\W\d_])", "", body[1]):
+            return None
         out.append(lines[i][:m.end()] + value)
         i = end
     return "\n".join(out)
@@ -67,11 +71,13 @@ def parse_written(text: str) -> tuple[object, str]:
     try:
         return yaml().load(text), text
     except Exception:  # noqa: BLE001  (ruamel's YAMLError and its scanner errors)
-        mended = quote_latex(double_apostrophes(text))[0]
-        try:
-            return yaml().load(mended), mended
-        except Exception:  # noqa: BLE001
-            pass
+        doubled = double_apostrophes(text)
+        if doubled is not None:
+            mended = quote_latex(doubled)[0]
+            try:
+                return yaml().load(mended), mended
+            except Exception:  # noqa: BLE001
+                pass
         raise
 
 
