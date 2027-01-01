@@ -27,6 +27,7 @@ from pathlib import Path
 
 from theon import __version__, agent, corrections, fixcheck, gh, models, questions, skill, tools
 from theon.catalog import Job, load_reviewers, load_yaml
+from theon.record import load_written
 from theon.config import Config
 from theon.jobs.entry import Outcome, _link_scan, _read, book_repo, pdf_range, run_validation
 from theon.sources.links import ScanLinks
@@ -268,7 +269,7 @@ def ask_agent(cfg: Config, desk: Desk, prompt: str, writable: list[str], tag: st
 def read_list(path: Path, key: str) -> tuple[dict, list[dict]] | None:
     """A file the agent wrote, and its list; None when it is missing or not in that form."""
     try:
-        data = load_yaml(path.read_text())
+        data = load_written(path)
     except Exception:  # noqa: BLE001  (not there, or not YAML)
         return None
     if not isinstance(data, dict) or not isinstance(data.get(key), list):

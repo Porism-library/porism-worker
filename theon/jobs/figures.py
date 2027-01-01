@@ -39,6 +39,7 @@ from pathlib import Path
 
 from theon import __version__, agent, billing, models, skill, tools
 from theon.catalog import Job, load_yaml
+from theon.record import load_written
 from theon.config import Config
 from theon.jobs.entry import Outcome, _git, book_repo, run_validation
 from theon.sources import fetch
@@ -224,7 +225,7 @@ def read_review(path: Path) -> dict:
     if not path.exists():
         return {"ok": False, "findings": [], "must_fix": None, "why": "the reviewer wrote no review.yml"}
     try:
-        data = load_yaml(path.read_text()) or {}
+        data = load_written(path) or {}
         findings = [dict(f) for f in (data.get("findings") or [])]
     except Exception as e:  # noqa: BLE001
         return {"ok": False, "findings": [], "must_fix": None, "why": f"review.yml cannot be read: {e}"}

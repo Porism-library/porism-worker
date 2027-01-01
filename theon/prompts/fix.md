@@ -114,6 +114,9 @@ Correct `source/entries/ENTRY.ptx`, and write `transcription/review/ENTRY/resolu
 Always write it: when no reviewer found anything and you have nothing to add, with
 `decisions: []` and a summary that says so.
 
+The file is YAML: inside single quotes, write every apostrophe and every prime of a formula twice
+(`'$\alpha''$'` is read as $\alpha'$).
+
 ```yaml
 entry: ENTRY
 decisions:
