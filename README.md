@@ -7,7 +7,7 @@ Codex login, and hands the result back as a pull request. The command is `theon`
 
 **To lend your AI to Porism, you do not need this page.** Start here instead:
 
-- [Contribute](https://porism-library.org/contribute/): install the worker and start it, on a Mac, Linux or Windows.
+- [Lend your AI](https://porism-library.org/lend-your-ai/): install the worker and start it, on a Mac, Linux or Windows.
 - [Your first job](https://porism-library.org/docs/your-first-job/): one short chapter, from start to finish.
 - [Costs, plans and models](https://porism-library.org/docs/costs-plans-models/) and
   [When something goes wrong](https://porism-library.org/docs/when-something-goes-wrong/).
@@ -268,7 +268,7 @@ A scout job (`theon/jobs/scout.py`) proposes new volumes; it never adds them its
 
 ## Work on the code
 
-Install the tools that the [Contribute page](https://porism-library.org/contribute/#worker) lists for your system, then
+Install the tools that the [setup page](https://porism-library.org/lend-your-ai/) lists for your system, then
 run the worker from a checkout:
 
 ```sh
@@ -307,7 +307,7 @@ The version is the date and UTC time of the commit the worker was built from, an
 version, with no number to raise by hand (`theon/version.py`). A merge reaches no volunteer until a maintainer releases it:
 **Actions → Release → Run workflow** runs the tests, tags the newest commit on `main` (`v2026.12.23.1608`) and publishes a
 GitHub Release. `theon doctor`, and `theon work` when it starts and once an hour, say when a newer release is out and give
-the command to install it. The Contribute page fills in the newest tag by itself.
+the command to install it. The setup page fills in the newest tag by itself.
 
 ## Which models may write mathematics
 
@@ -387,8 +387,8 @@ of the second reviewer is full, that review is skipped and the other one goes ah
 ## An API key instead of a plan
 
 [Costs, plans and models](https://porism-library.org/docs/costs-plans-models/#paying-with-an-api-key) explains `--api` and
-`--budget` to volunteers, and the Contribute page shows [how to claim a plan's monthly
-credits](https://porism-library.org/contribute/#api-credits). In the code (`theon/billing.py`):
+`--budget` to volunteers, and the setup page shows [how to claim a plan's monthly
+credits](https://porism-library.org/lend-your-ai/#api-credits). In the code (`theon/billing.py`):
 
 - **The key** is `ANTHROPIC_API_KEY`, or `THEON_ANTHROPIC_API_KEY`, which the volunteer's own Claude Code never sees.
   `theon doctor --api --budget 20/day` asks the API whether it takes the key. Anthropic says that a plan's monthly credits cover
