@@ -126,6 +126,10 @@ findings:
 summary: "<two sentences: how good the transcription is, what kind of errors>"
 ```
 
+The file is YAML. A string in quotation marks ends at its closing mark: put a remark inside the
+marks, not after them. Quote several lines of source as a block (`transcribed: |2-`), with every
+line indented by at least two spaces more than its key; the 2 keeps the source's own indentation.
+
 Report each problem once, with the exact text. Before reporting, reread the line and any
 comment beside it. Don't report what the file already has or a comment already explains.
 Still report a doubtful symbol that no comment mentions. No findings is a valid result if, after

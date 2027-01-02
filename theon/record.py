@@ -64,16 +64,77 @@ def double_apostrophes(text: str) -> str | None:
     return "\n".join(out)
 
 
+# A key, or an item of a list, and what stands after it on the line.
+_VALUE = re.compile(r"^([ ]*(?:- +)*)((?:[\w-]+:[ ]+)?)(\S.*)$")
+_BLOCK = re.compile(r"[|>]([+-]?)\s*(?:\s#.*)?$")
+_TEXT_AFTER = re.compile(r'"(?:[^"\\]|\\.)*"\s*[^\s#].*$')
+
+
+def mend_strings(text: str) -> str | None:
+    """YAML with two slips of agents mended, and the LaTeX in its double quotes (`quote_latex`).
+
+    A block (`transcribed: |-`) whose first line is indented more than a later one, as a quoted
+    piece of source often is, gets the indentation it has as a number (`|2-`).  A double-quoted
+    string on one line with more text after its closing mark ("five circles" (Figure 2: ...)) becomes a block
+    that holds the line as it was written.  None when there is neither.  For text that does not
+    parse only.  A string with a doubled backslash is left alone, since it could mean one or two; so is
+    one in single quotes, where the "closing" mark may be a prime (`double_apostrophes`)."""
+    from theon.jobs.survey import quote_latex
+    lines, out, plain, i, changed = text.split("\n"), [], [], 0, False
+
+    def flush() -> None:
+        # The LaTeX of a block is already as it should be: only what stands between blocks is quoted.
+        if plain:
+            out.append(quote_latex("\n".join(plain))[0])
+            plain.clear()
+
+    def depth(line: str) -> int:
+        return len(line) - len(line.lstrip(" "))
+
+    while i < len(lines):
+        m = _VALUE.match(lines[i])
+        if not m or not (m[2] or "- " in m[1]):
+            plain.append(lines[i])
+            i += 1
+            continue
+        # What belongs to the value is indented more than its key, or than the dash of its item.
+        indent, end = len(m[1]) if m[2] else m[1].rindex("-"), i + 1
+        while end < len(lines) and (not lines[end].strip() or depth(lines[end]) > indent):
+            end += 1
+        block, body = _BLOCK.match(m[3]), [depth(x) for x in lines[i + 1:end] if x.strip()]
+        if block:
+            head = lines[i]
+            if body and min(body) < body[0]:
+                at = len(m[1]) + len(m[2]) + 1
+                head = head[:at] + str(min(9, min(body) - indent)) + head[at:]
+                changed = True
+            flush()
+            out += [head, *lines[i + 1:end]]
+            i = end
+            continue
+        if not body and _TEXT_AFTER.match(m[3]) and "\\\\" not in m[3] and '\\"' not in m[3]:
+            flush()
+            out += [f"{m[1]}{m[2]}|-", " " * (indent + 2) + m[3].rstrip()]
+            changed = True
+        else:
+            plain.append(lines[i])
+        i += 1
+    flush()
+    return "\n".join(out) if changed else None
+
+
 def parse_written(text: str) -> tuple[object, str]:
     """The data in YAML that an agent wrote, and the text it was read from: when the text does
-    not parse, it is tried again with its quoting mended.  Raises the first error if that fails."""
+    not parse, it is tried again with its strings mended.  Raises the first error if that fails."""
     from theon.jobs.survey import quote_latex
     try:
         return yaml().load(text), text
     except Exception:  # noqa: BLE001  (ruamel's YAMLError and its scanner errors)
         doubled = double_apostrophes(text)
-        if doubled is not None:
-            mended = quote_latex(doubled)[0]
+        for mended in (quote_latex(doubled)[0] if doubled is not None else None, mend_strings(text),
+                       mend_strings(doubled) if doubled is not None else None):
+            if mended is None:
+                continue
             try:
                 return yaml().load(mended), mended
             except Exception:  # noqa: BLE001
@@ -82,11 +143,11 @@ def parse_written(text: str) -> tuple[object, str]:
 
 
 def load_written(path: Path):
-    """The data in a YAML file that an agent wrote, mended in place when only its quoting is wrong."""
+    """The data in a YAML file that an agent wrote, mended in place when only the form of its strings is wrong."""
     text = path.read_text()
     data, used = parse_written(text)
     if used != text:
-        print(f"{path.name}: mended the quotation marks of its strings")
+        print(f"{path.name}: mended the form of its strings")
         path.write_text(used)
     return data
 
