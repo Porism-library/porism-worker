@@ -109,3 +109,30 @@ def test_a_list_that_parses_is_left_alone_and_a_broken_one_still_fails(tmp_path)
     with pytest.raises(Exception):
         load_written(f)
     assert f.read_text() == "a: [1, 2\nb: 'it's'\n"
+
+
+def test_a_block_whose_first_line_is_indented_most_is_mended(tmp_path):
+    # Codex's findings on Newton's Principia, PR 12.
+    from theon.record import load_written, yaml
+    f = tmp_path / "findings.yml"
+    f.write_text("findings:\n  - pdf_page: 209\n    transcribed: |-\n              Make $\\alpha$ \"\\beta\" as the\n"
+                 "          </p>\n\n        <figure>\n    scan_shows: \"$\\psi$\"\n  - pdf_page: 210\nsummary: \"x\"\n")
+    with pytest.raises(Exception):
+        yaml().load(f.read_text())
+    got = load_written(f)
+    first, second = got["findings"]
+    assert first["transcribed"] == "      Make $\\alpha$ \"\\beta\" as the\n  </p>\n\n<figure>"
+    assert first["scan_shows"] == "$\\psi$" and second["pdf_page"] == 210 and got["summary"] == "x"
+    assert yaml().load(f.read_text()) == got
+
+
+def test_text_after_the_closing_mark_of_a_string_is_kept(tmp_path):
+    # Claude's findings on Newton's Principia, PR 28.
+    from theon.record import load_written, parse_written
+    f = tmp_path / "findings.yml"
+    f.write_text("findings:\n  - where: \"Figure 2\"   # a remark\n    transcribed: \"Circles F, G.\"  (Figure 2: \"five $\\psi$\")\n  - \"c\" or d\n")
+    first, second = load_written(f)["findings"]
+    assert first == {"where": "Figure 2", "transcribed": "\"Circles F, G.\"  (Figure 2: \"five $\\psi$\")"}
+    assert second == '"c" or d'
+    with pytest.raises(Exception):          # is the formula \psi, or a line break and psi?
+        parse_written("a: \"$\\\\psi$\" (so printed)\n")
